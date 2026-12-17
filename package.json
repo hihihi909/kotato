@@ -1,0 +1,27 @@
+{
+  "name": "kotato",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kotato — Spore Siege",
+  "author": "Kotato",
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "43.10.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "games.kotato.sporesiege",
+    "productName": "Kotato",
+    "files": ["desktop.cjs", "index.html", "style.css", "mini-rules.js", "game.js", "LICENSE-BROTATO-MINI.txt"],
+    "directories": { "output": "release" },
+    "artifactName": "Kotato-${os}-${arch}.${ext}",
+    "win": { "target": "nsis" },
+    "nsis": { "artifactName": "Kotato-Windows-${arch}.exe" },
+    "linux": { "target": "AppImage", "category": "Game", "artifactName": "Kotato-Linux-${arch}.AppImage" },
+    "mac": { "target": "dmg", "category": "public.app-category.games", "artifactName": "Kotato-macOS-${arch}.dmg", "identity": "-", "notarize": false }
+  }
+}

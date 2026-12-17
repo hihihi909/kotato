@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191129">
+  <title>Kotato — Spore Siege</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="mini-rules.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="cabinet">
+    <header class="masthead">
+      <div class="wordmark"><span class="mark" aria-hidden="true">K</span> KOTATO</div>
+      <div class="tools">
+        <button type="button" id="sound" aria-pressed="false" aria-label="Mute sound">♪ <span>Sound on</span></button>
+        <button type="button" id="pause" disabled>Ⅱ <span>Pause</span></button>
+      </div>
+    </header>
+    <section class="hud" aria-label="Run status">
+      <div class="telemetry"><span class="label">HEALTH</span><strong id="hp">34 / 34</strong><div class="track"><i id="health-bar"></i></div></div>
+      <div class="telemetry timer"><span class="label" id="wave">WAVE 01 / 20</span><strong id="timer">00:21</strong></div>
+      <div class="telemetry last"><span class="label">SEEDS</span><strong id="scrap">0</strong><div class="track"><i id="xp-bar"></i></div><span class="label" id="level">LV 1</span></div>
+    </section>
+    <section class="stage" id="stage" aria-label="Kotato arena">
+      <canvas id="arena" width="1000" height="680" aria-label="Battlefield"></canvas>
+      <div class="touch" id="touch" hidden>
+        <div id="stick" aria-hidden="true"><i id="thumb"></i></div>
+      </div>
+      <div id="banner" role="status" hidden></div>
+      <div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+    </section>
+    <footer>
+      <div class="control desktop"><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Move <kbd>ESC</kbd> Pause</div>
+      <div class="control mobile">Drag the stick to move</div>
+      <div class="control passive"><span id="passive-label">HEAT</span><div class="track"><i id="passive-bar"></i></div></div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191129">
+  <title>Download Kotato</title>
+  <style>
+    :root { color-scheme: dark; color: #ffefd9; background: #191129; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 25% 0%, #4b2d5d, #191129 67%); }
+    main { width: min(900px, 100% - 36px); margin: 0 auto; padding: clamp(48px, 10vw, 116px) 0 70px; }
+    h1 { color: #ffc27a; font-size: clamp(3.2rem, 10vw, 6.4rem); line-height: .97; letter-spacing: -.075em; margin: 0 0 32px; }
+    h2 { margin: 0 0 16px; font-size: 1.35rem; }
+    .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px; }
+    section { padding: 22px; background: #261b36; border: 1px solid #614774; border-radius: 12px; }
+    .platforms a { display: block; margin-top: 8px; padding: 11px 13px; text-decoration: none; border-radius: 6px; background: #e5ef9e; color: #24192e; font-weight: 750; }
+    .platforms a:hover { background: #f3fac9; }
+    a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    footer { margin-top: 24px; }
+    footer a { color: #e6ccf7; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Download Kotato</h1>
+    <div class="platforms">
+      <section aria-labelledby="windows"><h2 id="windows">Windows</h2><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-x64.exe">Download 64-bit (x64)</a><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-ia32.exe">Download 32-bit (x86)</a></section>
+      <section aria-labelledby="mac"><h2 id="mac">Mac</h2><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-arm64.dmg">Download Apple Silicon</a><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-x64.dmg">Download Intel</a></section>
+      <section aria-labelledby="linux"><h2 id="linux">Linux</h2><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Linux-x64.AppImage">Download 64-bit AppImage</a></section>
+    </div>
+    <footer><a href="https://github.com/hihihi909/kotato/releases/latest">Release and checksums</a></footer>
+  </main>
+</body>
+</html>

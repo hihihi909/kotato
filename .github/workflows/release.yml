@@ -1,0 +1,68 @@
+name: Desktop release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        default: v1.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, target: win, arch: x64, file: Kotato-Windows-x64.exe }
+          - { runner: windows-latest, target: win, arch: ia32, file: Kotato-Windows-ia32.exe }
+          - { runner: ubuntu-24.04, target: linux, arch: x64, file: Kotato-Linux-x64.AppImage }
+          - { runner: macos-15, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
+          - { runner: macos-15, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --check desktop.cjs
+      - run: npm run package -- --${{ matrix.target }} --${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: release/${{ matrix.file }}
+          if-no-files-found: error
+
+  publish:
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: Publish verified files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KOTATO_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          cd downloads
+          files=(Kotato-Windows-x64.exe Kotato-Windows-ia32.exe Kotato-Linux-x64.AppImage Kotato-macOS-x64.dmg Kotato-macOS-arm64.dmg)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato $KOTATO_TAG" --notes 'Desktop downloads for Windows, Linux, and Mac. Windows installers are unsigned. The Mac builds are ad hoc signed and are not notarized by Apple.'
+          fi
