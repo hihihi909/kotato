@@ -1,6 +1,6 @@
 {
   "name": "kotato",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Kotato — Spore Siege",
   "author": "Kotato",
@@ -21,7 +21,7 @@
     "artifactName": "Kotato-${os}-${arch}.${ext}",
     "win": { "target": "nsis" },
     "nsis": { "artifactName": "Kotato-Windows-${arch}.exe" },
-    "linux": { "target": "AppImage", "category": "Game", "artifactName": "Kotato-Linux-${arch}.AppImage" },
+    "linux": { "target": "AppImage", "category": "Game", "artifactName": "Kotato-Linux-x64.AppImage" },
     "mac": { "target": "dmg", "category": "public.app-category.games", "artifactName": "Kotato-macOS-${arch}.dmg", "identity": "-", "notarize": false }
   }
 }
