@@ -1,9 +1,9 @@
 'use strict';
 
-const cacheName = 'kotato-quarry-app-v8';
+const cacheName = 'kotato-quarry-app-v9';
 const scope = new URL('./', self.location.href);
 const appFiles = [
-  './', 'style.css?v=11', 'rooms.js?v=11', 'accounts.js?v=11', 'content.js?v=11', 'gear-art.js?v=11', 'game.js?v=11', 'install.js?v=11',
+  './', 'style.css?v=12', 'rooms.js?v=12', 'accounts.js?v=12', 'content.js?v=12', 'gear-art.js?v=12', 'game.js?v=12', 'install.js?v=12',
   'manifest.webmanifest', 'quarry-floor.jpg', 'icons/icon-180.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'music/battle.mp3', 'music/boss.mp3'
 ].map(path => new URL(path, scope).href);

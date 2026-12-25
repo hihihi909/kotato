@@ -7,12 +7,19 @@ const quarryRooms = (() => {
     if (location.protocol === 'file:') throw new Error('Open the hosted Kotato Online page to create or join a room.');
     const headers = { 'Content-Type': 'application/json' };
     if (key) headers['X-Kotato-Key'] = key;
-    const response = await fetch(`${server}/api/room/${action}`, {
-      method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store', keepalive,
-      signal: keepalive ? undefined : AbortSignal.timeout(4500),
-    }).catch(() => {
+    const controller = !keepalive && !globalThis.AbortSignal?.timeout ? new AbortController() : null;
+    const timeout = controller && setTimeout(() => controller.abort(),4500);
+    let response;
+    try {
+      response = await fetch(`${server}/api/room/${action}`, {
+        method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store', keepalive,
+        signal: keepalive ? undefined : controller?.signal ?? AbortSignal.timeout(4500),
+      });
+    } catch {
       throw new Error('Cannot reach online rooms on this connection. You can still play solo or use local co-op.');
-    });
+    } finally {
+      if (controller) clearTimeout(timeout);
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(data.error || 'Unable to reach the room server.');

@@ -30,6 +30,7 @@ function runMode(config=run?.config??options){
 }
 function isRaid(config=run?.config??options){return runMode(config)==='raid';}
 function isCompetitive(config=run?.config??options){return runMode(config)==='competitive';}
+function isSurvival(config=run?.config??options){return !isRaid(config)&&!isCompetitive(config);}
 function waveLimit(config=run?.config??options){
   const selected=runMode(config);
   return selected==='endless'?Infinity:selected==='raid'?4:selected==='competitive'?10:campaignWaves;
@@ -96,8 +97,9 @@ let upgradeSeat = 0;
 let spectatorSeat = -1;
 let tradeDraft = {};
 
-function progress() {
+function progress(includeGuest = true) {
   const defaults = { best: 0, wave: 0, level: 1, wins: 0, totalKills:0, highestDifficulty:0, onlineWins:0, revives:0, boardId:'', sound: true, effects: true, wide: true };
+  if (!includeGuest) return defaults;
   try {
     defaults.best = Number(localStorage.getItem('potato-quarry-best')) || 0;
     const saved = JSON.parse(localStorage.getItem('kotato-quarry-v2'));
@@ -270,13 +272,16 @@ function renderAccount() {
     const previous = save.wave || save.totalKills || save.best || save.level > 1 || save.wins ||
       !save.sound || !save.wide || !save.effects;
     panel.innerHTML = `${hero}<h2>${title}</h2>
-      <form id="kotato-login" class="account-form" method="post">
-        <label>Email<input name="email" type="email" placeholder="you@gmail.com" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+      <form id="kotato-login" class="account-form" method="post" novalidate>
+        <label>Email<input name="email" type="email" placeholder="you@gmail.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" aria-describedby="email-hint" required>
+          <small id="email-hint" role="status" hidden>Enter your full email address, like you@gmail.com.</small></label>
         <label>Kotato password<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" ${signup?'minlength="15"':''} maxlength="256" required></label>
         ${signup ? '<small>Create a separate Kotato password of at least 15 characters. Keep it safe. There’s no email reset.</small>' : ''}
         ${signup && previous ? `<label class="import-progress"><input type="checkbox" name="importSave" checked>Include this device’s guest progress and settings (level ${Number(save.level)}, best ${Number(save.best)}).</label>` : ''}
+        ${!signup && kotatoAccount.hasPendingRegistration() ? '<label class="import-progress"><input type="checkbox" name="cloudOnly">Open my cloud save instead of a pending device save.</label>' : ''}
         <p class="account-status" id="account-status" role="status"></p>
         <button type="submit" class="primary">${title}</button>
+        <button type="button" id="account-offline" data-command="${signup?'save-device':'guest'}" hidden>${signup?'Save on this device':'Play as guest'}</button>
         <button type="button" data-command="welcome">Back</button>
       </form>`;
   }
@@ -291,26 +296,49 @@ function startProfile(profile) {
   void resumeSession();
 }
 
-async function submitAccount(form) {
+function checkEmail(field) {
+  const valid = kotatoAccount.validEmail(field.value) && !field.validity?.typeMismatch;
+  $('email-hint').hidden = valid;
+  field.setAttribute('aria-invalid',String(!valid));
+  return valid;
+}
+
+async function submitAccount(form,device = false) {
   if (form.dataset.busy) return;
   const status = $('account-status');
-  const action = mode;
+  const action = device ? 'device' : mode;
   const fields = form.elements;
-  form.dataset.busy = 'true';
-  status.textContent = action === 'signup' ? 'Creating your save…' : 'Loading your progress…';
   const password = fields.password.value;
   const email = fields.email.value;
-  const initial = fields.importSave?.checked ? save : {};
+  if (!checkEmail(fields.email)) {
+    fields.email.focus();
+    return;
+  }
+  if (!password || (mode === 'signup' && Array.from(password).length < 15)) {
+    status.textContent = mode === 'signup' ? 'Use at least 15 characters for your Kotato password.' : 'Enter your Kotato password.';
+    fields.password.focus();
+    return;
+  }
+  form.dataset.busy = 'true';
+  status.textContent = action === 'signin' ? 'Loading your progress…' : 'Creating your save…';
+  const initial = fields.importSave?.checked ? save : progress(false);
   for (const field of fields) field.disabled = true;
   try {
-    const profile = await kotatoAccount.authenticate(action,email,password,initial);
+    const profile = await kotatoAccount.authenticate(action,email,password,initial,form.retrySalt,fields.cloudOnly?.checked);
     fields.password.value = '';
     startProfile(profile);
   } catch (error) {
     delete form.dataset.busy;
     for (const field of fields) field.disabled = false;
-    fields.password.value = '';
-    status.textContent = error.message;
+    form.retrySalt = error.retrySalt;
+    if (error.status === 401) fields.password.value = '';
+    $('account-offline').hidden = !error.unavailable;
+    if (error.unavailable) {
+      form.querySelector('[type=submit]').textContent = 'Try again';
+      status.textContent = error.retrySalt
+        ? 'Cloud unavailable. Save here to start playing. Kotato will retry sign-up when you reconnect.'
+        : 'Cloud unavailable. Try another network or play as a guest on this device.';
+    } else status.textContent = error.message;
   }
 }
 
@@ -343,7 +371,7 @@ function show(next) {
   panel.classList.toggle('account', accountScreen);
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${waveIntroductions.length} designs</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${waveIntroductions.length} designs</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.pendingSignup?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -949,11 +977,18 @@ function spawnSlime(warning){
   const wave=isRaid()?run.wave*3+3:run.wave;
   const spec=monsterSpecs[type]??monsterSpecs.crawler;
   const r=spawnRadius(type),x=warning.x,y=warning.y;
-  const toughness=wave*2.6+wave*wave*.105;
+  // Let everyone build a kit before the first boss. Pressure rises fastest
+  // between the first two bosses, then tapers as the mixed packs get denser.
+  const survival=isSurvival();
+  const pressure=survival?minmax(wave-2,0,8)+.2*Math.max(0,wave-10):0;
+  const toughness=wave*2.6+wave*wave*.105+2*pressure*pressure;
+  const partyScale=1+(run.team.length-1)*.4*Math.min(1,pressure*.2);
+  const bossScale=survival?1+minmax(wave-4,0,7)*.25:1;
+  const pace=survival?Math.min(75,wave*6):Math.min(68,wave*2.6);
   const elite=Boolean(spec.eliteType);
-  const hp=boss?(isRaid()?540+run.wave*350:350+run.wave*105)*(1+(run.team.length-1)*.52)*tuning.hp:
-    Math.round((spec.hp+toughness*(elite?1.65:1))*tuning.hp);
-  const speed=(boss?[104,96,126,112][bossIndex]:spec.speed+Math.min(68,wave*2.6)+Math.random()*12)*tuning.speed;
+  const hp=boss?(isRaid()?540+run.wave*350:(350+run.wave*105)*bossScale)*(1+(run.team.length-1)*.52)*tuning.hp:
+    Math.round((spec.hp+toughness*(elite?1.65:1))*tuning.hp*partyScale);
+  const speed=(boss?[104,96,126,112][bossIndex]:spec.speed+pace+Math.random()*12)*tuning.speed;
   const enemy={id:++run.serial,type,x,y,r,hp,maxHp:hp,speed,hit:0,seed:Math.random()*fullCircle,
     brute:boss||Boolean(spec.brute),runner:Boolean(spec.runner),elite:!boss&&elite,shooter:!boss&&Boolean(spec.shooter),splitter:!boss&&Boolean(spec.splitter),eliteType:boss?null:spec.eliteType??null,
     eliteShield:type==='bulwark'?Math.ceil(hp*.24):0,face:0,volley:boss?1.8:1.15+Math.random()*1.2,sprint:0,spawnMark:.4,spawnX:x,spawnY:y};
@@ -1101,10 +1136,12 @@ function damageSlime(enemy, damage, critical = false, owner = null) {
   if(owner)owner.kills=(owner.kills??0)+1;
   const luck=Math.min(.9,Math.max(0,owner?.luck??0));
   const bonus=Math.random()<luck*.25?1:0;
-  run.drops.push({ x: enemy.x, y: enemy.y, type: 'xp', value: (enemy.boss?20:enemy.elite?8:enemy.brute ? 3 : 1)+bonus });
+  const survival=isSurvival();
+  const reward=survival?(enemy.boss?10:enemy.elite?3:enemy.brute?2:1):(enemy.boss?20:enemy.elite?8:enemy.brute?3:1);
+  run.drops.push({ x: enemy.x, y: enemy.y, type: 'xp', value: reward+bonus });
   if(run.effects.length<200)run.effects.push({type:'death',x:enemy.x,y:enemy.y,radius:enemy.r,life:.5,color:enemy.boss?'#8cdb67':enemy.elite?'#c8d86a':'#79bf4e',variant:enemy.eliteType??(enemy.boss?'boss':'slime')});
   if(enemy.splitter&&run.enemies.length<135)for(let i=0;i<2;i++)queueSlime('runner',{x:enemy.x+(i*2-1)*34,y:enemy.y+16});
-  if (Math.random() < .13+luck*.23) run.drops.push({ x: enemy.x + 15, y: enemy.y - 10, type: 'heal' });
+  if (Math.random() < (survival ? .07+luck*.16 : .13+luck*.23)) run.drops.push({ x: enemy.x + 15, y: enemy.y - 10, type: 'heal' });
 }
 
 function igniteEnemy(enemy, power, duration, player){
@@ -1134,7 +1171,8 @@ function hurtPlayer(p,damage,e) {
     combatNumber(p.x,p.y-30,'DODGE');
     return;
   }
-  const scaled = damage * difficulties[run.config.difficulty].damage;
+  const pressure = isSurvival() ? 1 + minmax(run.wave-4,0,5)*.2 : 1;
+  const scaled = damage * pressure * difficulties[run.config.difficulty].damage;
   const armorMultiplier = p.armor >= 0 ? 100 / (100 + p.armor * 7) : 1 + Math.min(.75, -p.armor * .07);
   const received = Math.max(1, Math.round(scaled * armorMultiplier));
   p.hp = Math.max(0, p.hp - received);
@@ -1380,7 +1418,12 @@ function nearestFighter(party, point) {
 }
 
 function collectSalvage(player, value) {
-  run.xpFraction += value * player.xp;
+  // Larger waves and extra teammates produce far more drops. Bank the
+  // fractional rewards so every pickup still counts toward the next upgrade.
+  const survival=isSurvival();
+  if (survival) value /= 1.8 + run.wave*.4;
+  const xpShare = survival ? .7 / (1 + (run.team.length-1)*.4) : 1;
+  run.xpFraction += value * player.xp * xpShare;
   const xp = Math.floor(run.xpFraction+1e-7);
   gainXp(xp);
   run.xpFraction = Math.max(0,run.xpFraction-xp);
@@ -1431,7 +1474,8 @@ function fight(dt) {
     const batch = Math.max(2,Math.round((2+run.wave*.24+(run.team.length-1)*.95+(raid?1.8:0))*tuning.density*surge));
     const amount = Math.min(run.time ? 16 : 5,batch,140-run.enemies.length-run.warnings.length);
     for (let i = 0; i < amount; i++) queueSlime();
-    run.spawnIn = Math.max(.45,.95-run.wave*.022) * (run.time ? 1 : 1.7);
+    const interval=run.wave===0 && isSurvival()?1.1:Math.max(.45,.95-run.wave*.022);
+    run.spawnIn = interval * (run.time ? 1 : 1.7);
   }
   run.warnings = run.warnings.filter(w => {
     w.time -= dt;
@@ -3162,8 +3206,8 @@ async function loadLeaderboard(){try{const out=await quarryRooms.request('leader
 async function loadPublicRooms(){try{const out=await quarryRooms.request('lobbies',{});if(mode!=='rooms')return;$('room-list').innerHTML=out.rooms.length?out.rooms.filter(r=>/^[a-f0-9]{12}$/.test(r.code)).map(r=>`<button class="setup-card" data-public-code="${r.code}">Room ${r.code.slice(0,6)} · ${r.players}/4 players</button>`).join(''):'No public lobbies yet.';}catch{if(mode==='rooms')$('room-list').textContent='Public rooms unavailable.';}}
 async function submitRecord(won){
   if(isRaid()||isCompetitive())return;
-  if(!globalThis.crypto?.randomUUID)return;
-  if(!save.boardId){save.boardId=crypto.randomUUID();persist();}
+  if(!globalThis.crypto?.getRandomValues)return;
+  if(!save.boardId){save.boardId=kotatoAccount.uuid();persist();}
   const mine=online?.role==='guest'?run.team.find(p=>p.peer===online.id):run.team[0];
   try{await quarryRooms.request('score',{id:save.boardId,label:`${mine?.profile.name??'Quarryhand'}-${save.boardId.slice(0,4)}`,wave:won?campaignWaves:run.wave+1,kills:run.kills,difficulty:run.config.difficulty,mode:online?'online':run.team.length>1?'local':'solo'});}catch{}
 }
@@ -3198,6 +3242,22 @@ function requestTradeCommand(command){
     if(!online.command){online.command={...command,seq:++online.sequence};renderMarket();}
   }else teamTrade(seat,command);
 }
+panel.addEventListener('input', event => {
+  const field = event.target;
+  const form = field.form;
+  if (form?.id !== 'kotato-login' || form.dataset.busy) return;
+  $('account-status').textContent = '';
+  $('account-offline').hidden = true;
+  form.querySelector('[type=submit]').textContent = mode === 'signup' ? 'Sign up' : 'Sign in';
+  if (field.name === 'email') {
+    form.retrySalt = undefined;
+    if (!$('email-hint').hidden) checkEmail(field);
+  }
+});
+panel.addEventListener('focusout', event => {
+  const field = event.target;
+  if (field.form?.id === 'kotato-login' && field.name === 'email' && field.value) checkEmail(field);
+});
 panel.addEventListener('submit', event => {
   if (event.target.id === 'kotato-login') {
     event.preventDefault();
@@ -3220,6 +3280,8 @@ panel.addEventListener('click', event => {
     return;
   }
   if (control.dataset.command === 'guest') { startProfile(progress()); return; }
+  if (control.dataset.command === 'save-device' && mode === 'signup') { void submitAccount(control.form,true); return; }
+  if (control.dataset.command === 'sync-now') { void kotatoAccount.flush(); return; }
   if (control.dataset.command === 'signout') { void exitProfile(); return; }
   if (!soundtrack&&typeof Audio==='function') {soundtrack=new Audio();soundtrack.loop=true;soundtrack.volume=.24;}
   const { command, upgrade, upgradeReroll, upgradeSeat: chosenSeat, classChoice, weaponChoice, setting, market, slot, seat,publicCode,tradeAction } = control.dataset;
