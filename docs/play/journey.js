@@ -1,0 +1,286 @@
+'use strict';
+
+// Permanent progress lives in the account. An interrupted local battle stays
+// with the browser that played it, separate from the online room ticket.
+globalThis.kotatoJourney = (() => {
+  const thresholds = [0, 40, 125, 300, 600, 1000];
+  const finishes = [
+    ['Plain', '#d2cdb2', 1], ['Copper wings', '#e89259', 2],
+    ['Jade laurel', '#91da83', 3], ['Ember crest', '#ff6546', 5],
+    ['Amethyst', '#ce9bff'], ['Frost ring', '#83dcff'], ['Sun crown', '#ffcd53']
+  ];
+  const goals = [
+    ['Clear 3 waves', 'waves', 3], ['Defeat 45 monsters', 'kills', 45],
+    ['Reach level 6', 'level', 6], ['Defeat 75 monsters', 'kills', 75],
+    ['Clear 5 waves', 'waves', 5], ['Reach level 8', 'level', 8],
+    ['Defeat 60 monsters', 'kills', 60]
+  ];
+  const number = n => Math.max(0,Math.floor(Number(n)||0));
+  const indexOf = p => classes.findIndex(c=>c.name===p.profile.name);
+  const xp = i => number(save.mastery?.[i]);
+  const level = i => thresholds.filter(n=>n<=xp(i)).length;
+  const open = i => !!classes[i] && (!classes[i].opens || classes[i].opens(save));
+  const unlocked = (i,id) => finishes[id] && (id<4 ? level(i)>=finishes[id][2] : !!(save.rewardMask & (1<<id)));
+  const chosen = i => unlocked(i,save.cosmetics?.[i]) ? save.cosmetics[i] : 0;
+  const dayId = () => Math.floor(Date.now()/86400000);
+  let selected=0, selectedBackup='', backupPage=0, lastResult='', checkpointWarning='';
+  const stages = ['play','pause','market','upgrade'];
+
+  function daily() {
+    const d = dayId();
+    const [text,field,goal] = goals[d%goals.length];
+    const score = save.dailyDay===d ? Math.min(number(save.dailyScore),goal) : 0;
+    const reward = 4+d%3;
+    return {d,text,field,goal,score,reward,done:score>=goal};
+  }
+
+  function trackDaily(ending=false) {
+    const task = daily();
+    if (task.done || !isSurvival() || !run.team.length) return false;
+    const p = online?.role==='guest' ? run.team.find(player=>player.peer===online.id) : run.team[0];
+    if(!p)return false;
+    const current = task.field==='level' ? run.level : task.field==='kills' ?
+      (online ? p.kills : run.kills) : Math.max(run.wave,p.survivedWaves||0);
+    const score = Math.min(number(current),task.goal);
+    if (score<=task.score) return false;
+    save.dailyDay=task.d;
+    save.dailyScore=score;
+    if(score===task.goal){
+      save.rewardMask = (save.rewardMask||0)|(1<<task.reward);
+      run.dailyReward = task.reward;
+    }
+    if (!ending) persist();
+    return true;
+  }
+
+  function finish(seat) {
+    trackDaily(true);
+    const players = online ? [run.team[seat]] : run.team;
+    const lines=[];
+    const points={...save.mastery};
+    for(const p of players){
+      if(!p)continue;
+      const i=indexOf(p);
+      if (i<0) continue;
+      const gain=number(p.kills)+number(p.survivedWaves)*10;
+      if(!gain)continue;
+      points[i]=number(points[i])+gain;
+      lines.push(classes[i].name+' +'+gain+' mastery XP');
+    }
+    save.mastery=points;
+    if (run.dailyReward && finishes[run.dailyReward]) lines.push('Daily reward · '+finishes[run.dailyReward][0]);
+    lastResult=lines.join(' · ');
+    if (!online) {
+      try { localStorage.removeItem(checkpointKey()); } catch {}
+    }
+  }
+
+  function drawStyle(g,id,now=0) {
+    if (!id || !finishes[id]) return;
+    const tone=finishes[id][1];
+    g.save();
+    g.lineJoin='round';
+    g.strokeStyle='#211a14';
+    function shape(pts,color=tone) {
+      g.fillStyle=color;g.lineWidth=1.35;g.beginPath();
+      pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+      g.closePath();g.fill();g.stroke();
+    }
+    // The ornaments frame the silhouette. Armor, hands and face stay visible.
+    if (id===1 || id===2) {
+      for (const side of [-1,1]) {
+        g.save();g.scale(side,1);
+        if(id===1) {
+          for(let i=0;i<3;i++)shape([[19,0+i*5],[36-i*2,-9+i*7],[32-i*2,-2+i*7],[19,6+i*4]]);
+        } else {
+          for(let i=0;i<5;i++){
+            g.save();g.rotate(.66-i*.32);
+            shape([[20,2],[26,-7],[29,-9],[28,-2],[24,4]],i%2?'#4da864':tone);
+            g.restore();
+          }
+        }
+        g.restore();
+      }
+    } else if(id===3 || id===6) {
+      shape([[-16,-17],[-19,-30],[-9,-24],[-5,-33],[0,-26],[7,-34],[10,-24],[19,-30],[15,-17],[0,-20]]);
+      shape([[-15,-21],[0,-24],[15,-21],[14,-16],[0,-18],[-14,-16]],id===3?'#942b28':'#c48827');
+      shape([[-4,-21],[0,-26],[4,-21],[0,-16]],id===3?'#ffe065':'#fffaaf');
+    } else {
+      g.rotate(save.effects?now*.00055:0);
+      g.strokeStyle=tone;g.lineWidth=1.4;
+      const n=id===4?4:6;
+      for(let i=0;i<n;i++){
+        g.rotate(fullCircle/n);
+        if(id===5){g.beginPath();g.arc(0,0,27,.15,.9);g.stroke();}
+        g.save();g.strokeStyle='#1c212e';
+        shape([[24,0],[29,-3],[35,0],[29,3]]);
+        ellipse(g,'#fff7d7',29,0,1.4,1.4);g.restore();
+      }
+    }
+    g.restore();
+  }
+
+  const meter = (value,total) => `<progress class="progress-track" max="${total}" value="${Math.min(value,total)}"></progress>`;
+  function mastery() {
+    if(!open(selected))selected=0;
+    const i=selected,c=classes[i],rank=level(i),next=thresholds[rank];
+    panel.innerHTML=`<div class="journey-head"><div><span class="eyebrow">Character collection</span><h2>Mastery</h2></div>
+      <button data-command="title">Back</button></div>
+      <div class="mastery-wrap"><section class="mastery-preview">
+      <canvas width="360" height="288" data-portrait="${i}" aria-label="${c.name}"></canvas>
+      <h3>${c.name}</h3><strong>Rank ${rank} · ${xp(i)}${next?' / '+next:''} XP</strong>
+      ${meter(next?xp(i)-thresholds[rank-1]:1,next?next-thresholds[rank-1]:1)}
+      <p>Finish a run to earn 1 XP per kill and 10 per wave survived with this potato.</p>
+      <label>Character<select data-mastery-select>${classes.map((item,k)=>`<option value="${k}" ${k===i?'selected':''} ${open(k)?'':'disabled'}>${item.name} · ${open(k)?'Rank '+level(k):'Locked'}</option>`).join('')}</select></label>
+      </section><section class="style-list"><h3>Cosmetics</h3>
+        ${finishes.map(([name,tint,required],id)=>`<button data-style="${id}" aria-pressed="${chosen(i)===id}" ${unlocked(i,id)?'':'disabled'}>
+          <i style="--stone:${tint}"></i><b>${name}</b><small>${chosen(i)===id?'Equipped':unlocked(i,id)?'Equip':required?'Rank '+required:'Daily challenge'}</small></button>`).join('')}
+        <button data-command="daily">Today’s challenge</button>
+      </section></div>`;
+    drawPortraits();
+  }
+
+  function challenge() {
+    const t=daily();
+    const date=new Date(t.d*86400000).toLocaleDateString('en',{month:'short',day:'numeric',timeZone:'UTC'});
+    panel.innerHTML=`<span class="eyebrow">Daily challenge · ${date} UTC</span>
+      <h2>${t.text}</h2><p>In one Campaign or Endless run. Solo and co-op both count. A new challenge arrives at midnight UTC.</p>
+      <div class="daily-medal"><canvas width="240" height="194" data-portrait="0" data-style-preview="${t.reward}" aria-hidden="true"></canvas>
+      <div><small>Permanent cosmetic</small><h3>${finishes[t.reward][0]}</h3>
+      <b>${t.done?'Completed':t.score+' / '+t.goal}</b>${meter(t.score,t.goal)}</div></div>
+      <p>${t.done?'Equip this reward on any unlocked character in Mastery.':(save.rewardMask & (1<<t.reward))?'You already own this reward. Beat today’s goal for the challenge.':'Progress is automatic. A clear or defeat records your best attempt.'}</p>
+      <div class="journey-actions"><button class="primary" data-command="daily-start">Play campaign</button><button data-command="mastery">Mastery</button><button data-command="title">Back</button></div>`;
+    drawPortraits();
+  }
+
+  const checkpointKey=()=> 'kotato-local-run-v1-'+kotatoAccount.checkpointOwner;
+  function checkpoint() {
+    if(online || !stages.includes(mode) || !run?.team?.length || run.team.some(p=>p.peer)) return;
+    try {
+      const state={v:1,mode,shopSeat,upgradeSeat,inspectedSlot,
+        run:{...run,particles:[],effects:[],scorches:[]},at:Date.now(),
+        loadouts:loadouts.map(({profile,weapon,cosmetic})=>({character:classes.indexOf(profile),arm:weapons.indexOf(weapon),cosmetic}))};
+      localStorage.setItem(checkpointKey(),JSON.stringify(state));
+      checkpointWarning='';
+    } catch { checkpointWarning='Device storage unavailable. Keep the game open to continue.'; }
+  }
+
+  function readCheckpoint() {
+    try {
+      const snapshot=JSON.parse(localStorage.getItem(checkpointKey()));
+      if(snapshot?.v!==1 || !stages.includes(snapshot.mode))return null;
+      const game=snapshot.run;
+      if(!Number.isSafeInteger(game.wave)||game.wave<0||!game.config||!Number.isFinite(game.time)||
+        ![1,2].includes(game.team.length)||!game.team.every(p=>!p.peer && indexOf(p)>=0 &&
+        Array.isArray(p.kit)&&p.kit.every(slot=>weapons[slot.id])))return null;
+      return snapshot;
+    } catch { return null; }
+  }
+
+  function resumeLocal() {
+    if(online)return;
+    const snap=readCheckpoint();
+    if(!snap){show('title');return;}
+    run=snap.run;
+    run.config=normalizeConfig(run.config);
+    Object.assign(options,run.config);
+    playerCount=run.team.length;setupPlayer=0;onlineIntent='';joining='';
+    shopSeat=snap.shopSeat||0;upgradeSeat=snap.upgradeSeat||0;inspectedSlot=snap.inspectedSlot||0;tradeDraft={};
+    loadouts=run.team.map((p,i)=>{
+      const orig=snap.loadouts?.[i];
+      p.profile=classes[indexOf(p)];
+      p.weapon=weapons[orig?.arm] || weapons[p.kit[0]?.id] || weapons[0];
+      return {profile:p.profile,weapon:p.weapon,cosmetic:p.cosmetic||0};
+    });
+    paintFloor();
+    show(snap.mode==='play'?'pause':snap.mode);
+  }
+
+  function resumeCard(){
+    const snapshot=readCheckpoint();
+    if(!snapshot)return '';
+    const state=snapshot.run;
+    return `<button data-command="continue-run" class="continue-card"><b>Continue run</b><small>${state.team.length>1?'Local co-op':state.team[0].profile.name} · Wave ${state.wave+1}</small></button>`;
+  }
+
+  function chooseRun(count) {
+    if(readCheckpoint()){
+      show('replace-run');
+      panel.innerHTML=`<span class="eyebrow">Local checkpoint</span><h2>Start a new run?</h2>
+        <p>Your current checkpoint will be replaced when the new battle starts.</p>
+        <div class="journey-actions">${resumeCard()}<button data-new-count="${count}">New run</button><button data-command="title">Back</button></div>`;
+      return;
+    }
+    setup(count);
+  }
+
+  async function backups(op='list',id) {
+    const page=++backupPage;
+    panel.innerHTML=`<span class="eyebrow">Account</span><h2>Cloud backups</h2>
+      <div class="backup-list" id="saved-versions" role="status"></div><div class="journey-actions"><button data-command="settings">Back</button></div>`;
+    const region=$('saved-versions');
+    if (!kotatoAccount.signedIn) { region.textContent='Sign in or create a Kotato account to save backups. Guest progress stays on this device.';return; }
+    region.textContent='Syncing saves…';
+    try {
+      if(op!=='list')await kotatoAccount.backups(op,id);
+      const data=await kotatoAccount.backups('list');
+      if(page!==backupPage || mode!=='backups')return;
+      region.innerHTML=`<p>${op==='recover'?'Recovered your settings and kept your highest records. ':op==='create'?'Backup saved. ':''}Keep three manual saves and five automatic snapshots. Backups include profile progress and settings. An active run stays on this device.</p>
+        <button class="primary" data-backup-create>Back up now</button>
+        ${data.backups.map(b=>`<button class="save-slot" data-backup-id="${b.id}"><b>${b.manual?'Manual':'Auto'} · ${new Date(b.created).toLocaleString()}</b>
+          <small>Wave ${b.wave} · Level ${b.level} · ${b.totalKills} kills</small></button>`).join('')||'<p>No backups yet.</p>'}`;
+    } catch(error) {
+      if(page!==backupPage || mode!=='backups')return;
+      region.textContent=error.message;
+    }
+  }
+
+  function handle(control) {
+    const data=control.dataset;
+    if(data.command==='continue-run'){resumeLocal();return true;}
+    if(data.newCount && mode==='replace-run'){setup(data.newCount==='2'?2:1);return true;}
+    if(data.command==='daily-start'){onlineIntent='';options.mode='campaign';options.endless=false;chooseRun(1);return true;}
+    if(data.style!==undefined && mode==='mastery'){
+      const id=Number(data.style);
+      if(unlocked(selected,id)){
+        save.cosmetics={...save.cosmetics,[selected]:id};
+        persist();mastery();
+      }
+      return true;
+    }
+    if(data.backupCreate!==undefined && mode==='backups'){void backups('create');return true;}
+    if(data.backupId && mode==='backups'){
+      selectedBackup=data.backupId;
+      $('saved-versions').innerHTML=`<p>Restore this backup’s settings and equipped cosmetics? Newer kills, mastery, unlocks and best results will be kept. A copy of the current profile will take one manual slot.</p>
+        <div class="journey-actions"><button class="primary" data-recover>Restore backup</button><button data-command="backups">Cancel</button></div>`;
+      return true;
+    }
+    if(data.recover!==undefined && mode==='backups'){void backups('recover',selectedBackup);return true;}
+    return false;
+  }
+
+  function screen(next) {
+    if(next==='mastery')mastery();
+    if(next==='daily')challenge();
+    if(next==='backups')void backups();
+    if(next==='welcome'){selected=0;lastResult='';selectedBackup='';}
+    if(next==='market'||next==='upgrade')trackDaily();
+    if(stages.includes(next))checkpoint();
+    if(next==='pause' && !online && $('checkpoint-status'))$('checkpoint-status').textContent=checkpointWarning||'Checkpoint saved on this device';
+  }
+
+  function bind() {
+    panel.addEventListener('change',e=>{
+      if(mode==='mastery' && e.target.dataset.masterySelect!==undefined){
+        selected=Number(e.target.value);mastery();
+      }
+    });
+    // Record shop interactions after their normal handlers have applied.
+    panel.addEventListener('click',()=>{if(mode==='market'||mode==='upgrade')checkpoint();});
+    addEventListener('pagehide',checkpoint);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();});
+    setInterval(()=>{if(mode==='play')checkpoint();},4000);
+  }
+  return {screen,handle,bind,drawStyle,chosen,level,finish,daily,resumeCard,chooseRun,
+    summary:()=>lastResult, select:i=>{selected=i;}};
+})();

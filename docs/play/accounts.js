@@ -1,11 +1,17 @@
 'use strict';
 
-// Cloud credentials are memory-only. Pending registrations keep a separate
-// device verifier and game progress, never the password, proof or session key.
+// Ordinary saves hold progress and a local verifier. Only an explicit device
+// session can reopen the account after the app closes.
 const kotatoAccount = (() => {
   const records = ['best','level','wave','highestDifficulty','discoveredWave'];
   const totals = ['wins','totalKills','revives','onlineWins','competitiveWins','raidWins'];
   const settings = ['sound','wide','effects','lastRoomResult'];
+  const grouped = ['mastery','monsterKills','cosmetics'];
+  function snapshot(save) {
+    const copy = {...save};
+    for (const field of grouped) if (save[field]) copy[field] = {...save[field]};
+    return copy;
+  }
   let active = null;
   let connecting = false;
   const offline = () => globalThis.navigator?.onLine === false;
@@ -32,7 +38,7 @@ const kotatoAccount = (() => {
   }
 
   function needsSync(session) {
-    return Boolean(session && !session.conflict && (!session.token || session.outbox.length || session.registration));
+    return Boolean(session && !session.conflict && (!session.token || session.validate || session.outbox.length || session.registration));
   }
 
   function unavailable() {
@@ -45,7 +51,7 @@ const kotatoAccount = (() => {
     // avoid depending on a separate OPTIONS request on mobile networks.
     const remote = quarryRooms.server;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), token ? 10000 : 6000);
+    const timeout = setTimeout(() => controller.abort(), action==='resume' ? 3500 : token ? 10000 : 6000);
     try {
       const response = await fetch(`${remote}/api/account/${action}`, {
         method:'POST', headers:{'Content-Type':remote ? 'text/plain;charset=UTF-8' : 'application/json'},
@@ -79,7 +85,7 @@ const kotatoAccount = (() => {
     return false;
   }
 
-  async function authenticate(action, address, password, initial = {}, retrySalt, cloudOnly = false, autoLocal = false) {
+  async function authenticate(action, address, password, initial = {}, retrySalt, cloudOnly = false, autoLocal = false, keep = false) {
     if (active || connecting) throw new Error('A sign-in is already active.');
     const email = address.trim().toLowerCase();
     if (!validEmail(email)) throw new Error('Enter a full email address, like you@gmail.com.');
@@ -107,13 +113,14 @@ const kotatoAccount = (() => {
         salt:encoder.encode(`kotato-save-v1:${id}:${salt}`)
       },material,256));
       const verifyDevice = async proof => hex(await crypto.subtle.digest('SHA-256',encoder.encode('kotato-device-v1:' + proof)));
-      const openDraft = (draft,proof) => {
+      const openDraft = async (draft,proof) => {
         const session = openSession(id,draft.current);
         session.registration = {key,draft,proof};
         session.outbox = draft.updates;
         session.status = offlineLabel;
-        session.local = {...draft.current};
+        session.local = snapshot(draft.current);
         active = session;
+        if (keep) await keepSession(session,true);
         if (!offline()) {
           if (action === 'signin') void flush();
           else session.retry = setTimeout(flush,15000);
@@ -129,7 +136,7 @@ const kotatoAccount = (() => {
             draft = {salt,check,initial:changes({},initial),current:{...initial},updates:[]};
             storeDraft(key,draft);
           }
-          return openDraft(draft,proof);
+          return await openDraft(draft,proof);
         }
         // A different password may belong to a real cloud account. It must
         // authenticate independently and must never import the device save.
@@ -139,7 +146,7 @@ const kotatoAccount = (() => {
       // verify the password locally without storing a reusable credential.
       const local = !signup && !cloudOnly && cached?.check && cached.current;
       const salt = signup ? retrySalt || uuid() : local ? cached.salt : (await request('salt',{id})).salt;
-      const payload = {id, salt, proof:await proofFor(salt)};
+      const payload = {id, salt, proof:await proofFor(salt),keep};
       const check = await verifyDevice(payload.proof);
       if (signup) payload.save = changes({}, initial);
       let result;
@@ -150,7 +157,7 @@ const kotatoAccount = (() => {
           if (!autoLocal) { error.retrySalt = salt; throw error; }
           const pending = {salt,check,initial:payload.save,current:{...initial},updates:[]};
           storeDraft(key,pending);
-          return openDraft(pending,payload.proof);
+          return await openDraft(pending,payload.proof);
         }
         if (!local) throw error;
         if (check !== cached.check) throw new Error('Check your email and Kotato password.');
@@ -159,16 +166,7 @@ const kotatoAccount = (() => {
       if (!result.save || (!result.token && result.token !== null)) throw new Error('Could not open your save.');
       const session = openSession(id,result.save,result.token);
       session.auth = {salt,proof:payload.proof,check};
-      // Recover edits from an interrupted upload, including a closed Home Screen app.
-      try {
-        for (let i=0; i<localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (!key?.startsWith(session.prefix)) continue;
-          const change = JSON.parse(localStorage.getItem(key));
-          if (change?.changeId && key === session.prefix + change.changeId) session.outbox.push(change);
-        }
-        session.outbox.sort((a,b) => a.time - b.time);
-      } catch { /* Cloud saves also work when device storage is restricted. */ }
+      loadOutbox(session);
       active = session;
       if (!session.token) {
         report(session,offlineLabel);
@@ -184,12 +182,83 @@ const kotatoAccount = (() => {
           throw new Error('Could not finish syncing earlier progress. Please sign in again.');
         }
       }
-      session.local = {...session.base};
+      session.local = snapshot(session.base);
       remember(session);
+      if (keep) await keepSession(session,true);
       return session.local;
     } finally {
       connecting = false;
     }
+  }
+
+  function loadOutbox(session) {
+    try {
+      for (let i=0; i<localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(session.prefix)) continue;
+        const change = JSON.parse(localStorage.getItem(key));
+        if (change?.changeId && key === session.prefix + change.changeId) session.outbox.push(change);
+      }
+      session.outbox.sort((a,b) => a.time - b.time);
+    } catch { /* Cloud saves still work when device storage is restricted. */ }
+  }
+
+  async function keepSession(session,first=false) {
+    if (!globalThis.kotatoDevice || session!==active || (!first && !session.ticket)) return;
+    try {
+      if(first) {
+        session.ticket=uuid();
+        kotatoDevice.begin(session.ticket);
+      }
+      const pending=session.registration;
+      const salt=pending?.draft.salt ?? session.auth.salt;
+      const credential=session.token ? {token:session.token} : {proof:pending?.proof ?? session.auth.proof};
+      await kotatoDevice.save(session.ticket,{id:session.id,salt,pending:!!pending,...credential});
+    } catch {
+      kotatoDevice.forget(session.ticket);
+      session.ticket=null;
+      session.noPersistence=true;
+      report(session,'Signed in for this visit · Device storage unavailable');
+    }
+  }
+
+  async function restore() {
+    if(active || connecting || !globalThis.kotatoDevice) return null;
+    connecting=true;
+    try {
+      const saved=await kotatoDevice.load();
+      if(!saved)return null;
+      const {id,salt,pending,proof,token,ticket}=saved;
+      const key=(pending?'kotato-registration-v1-':'kotato-profile-v1-')+id;
+      const cached=JSON.parse(localStorage.getItem(key));
+      if(!cached?.current || cached.salt!==salt || (!token && !proof)) {
+        kotatoDevice.forget(ticket);
+        return null;
+      }
+      const session=openSession(id,cached.current,token);
+      session.ticket=ticket;
+      session.local=snapshot(cached.current);
+      if(pending) {
+        session.registration={key,draft:cached,proof};
+        session.outbox=cached.updates;
+      } else {
+        session.auth={salt,check:cached.check,proof};
+        session.validate=!!token;
+        loadOutbox(session);
+      }
+      active=session;
+      await flush();
+      if(session.expired || kotatoDevice.current()!==ticket) {
+        clearTimeout(session.retry);
+        active=null;
+        return null;
+      }
+      return session.local;
+    } catch {
+      if(active)clearTimeout(active.retry);
+      active=null;
+      return null;
+    } finally { connecting=false; }
   }
 
   function openSession(id,base,token) {
@@ -222,6 +291,21 @@ const kotatoAccount = (() => {
 
   function changes(before, after) {
     const result = {};
+    for (const field of grouped) {
+      const changes = {};
+      for (const [key,value] of Object.entries(after[field] ?? {})) {
+        const previous = before[field]?.[key] ?? 0;
+        if (field === 'cosmetics') {
+          if (previous !== value) changes[key] = value;
+        } else if (value > previous) changes[key] = value - previous;
+      }
+      if (Object.keys(changes).length) result[field] = changes;
+    }
+    if ((after.rewardMask|0) !== (before.rewardMask|0)) result.rewardMask = after.rewardMask|0;
+    if (after.dailyDay && (after.dailyDay !== before.dailyDay || after.dailyScore !== before.dailyScore)) {
+      result.dailyDay = after.dailyDay;
+      result.dailyScore = after.dailyScore || 0;
+    }
     if (before.discoveredWave === undefined && after.discoveredWave === 0) result.discoveredWave = 0;
     for (const key of records) {
       if (after[key] > (before[key] ?? 0)) result[key] = after[key];
@@ -241,7 +325,7 @@ const kotatoAccount = (() => {
     if (!session) return;
     const change = changes(session.base,save);
     if (!Object.keys(change).length) return;
-    session.base = {...save};
+    session.base = snapshot(save);
     session.local = save;
     const update = {changeId:uuid(), time:Date.now(), change};
     session.outbox.push(update);
@@ -260,10 +344,19 @@ const kotatoAccount = (() => {
 
   async function drain(session) {
     report(session,'Saving…');
+    let refresh=false;
+    if(session.validate) {
+      const result=await request('resume',{id:session.id},session.token,false);
+      if(active!==session)return false;
+      session.validate=false;
+      if(!session.outbox.length)session.base=result.save;
+      refresh=true;
+    }
     if (!session.token) {
       const pending = session.registration;
       const {salt,proof} = pending ? {salt:pending.draft.salt,proof:pending.proof} : session.auth;
-      const payload = {id:session.id,salt,proof};
+      if(!proof)throw Object.assign(new Error('Please sign in again.'),{status:401});
+      const payload = {id:session.id,salt,proof,keep:!!session.ticket};
       if (pending) payload.save = pending.draft.initial;
       const result = await request(pending?'signup':'signin',payload,null,false);
       if (active !== session) {
@@ -272,6 +365,7 @@ const kotatoAccount = (() => {
       }
       if (!result.token || !result.save) throw new Error('Could not sync this save.');
       session.token = result.token;
+      refresh=true;
       if (!session.outbox.length) session.base = result.save;
     }
     while (session.outbox.length && active === session) {
@@ -294,7 +388,7 @@ const kotatoAccount = (() => {
       }
       if (!session.outbox.length) {
         session.base = result.save;
-        if (session.local) Object.assign(session.local,result.save);
+        if (session.local) Object.assign(session.local,snapshot(result.save));
       }
     }
     if (session.registration) {
@@ -305,10 +399,11 @@ const kotatoAccount = (() => {
       localStorage.removeItem(key);
       session.registration = null;
     }
-    if (session.local) Object.assign(session.local,session.base);
+    if (session.local) Object.assign(session.local,snapshot(session.base));
     remember(session);
     session.backoff = 0;
     session.renewed = false;
+    if (refresh) await keepSession(session);
     if (!session.storageError) report(session,'Cloud saved');
     return true;
   }
@@ -338,6 +433,7 @@ const kotatoAccount = (() => {
         return false;
       }
       session.expired = error.status === 401;
+      if (session.expired && session.ticket) globalThis.kotatoDevice?.forget(session.ticket);
       if (!session.storageError) report(session,session.expired ? 'Sign in again to sync' : offlineLabel);
       if (!session.expired) schedule(session);
       return false;
@@ -345,9 +441,27 @@ const kotatoAccount = (() => {
     return session.writing;
   }
 
+  async function accountAction(route,body) {
+    const session = active;
+    if (!session) throw new Error('Sign in to your Kotato account first.');
+    if (offline() || !await flush() || !session.token || session !== active) {
+      throw new Error('Connect to cloud saves and finish syncing first.');
+    }
+    const result = await request(route,body,session.token);
+    if (active !== session) throw new Error('Profile changed.');
+    if (route === 'backups' && result.save && session.outbox.length === 0) {
+      session.base = result.save;
+      Object.assign(session.local,snapshot(result.save));
+      remember(session);
+    }
+    return result;
+  }
+
   async function signOut() {
     const session = active;
     if (!session) return;
+    if(session.ticket)globalThis.kotatoDevice?.forget(session.ticket);
+    session.ticket=null;
     if (session.token && !offline() && !session.registration) await flush();
     clearTimeout(session.retry);
     active = null;
@@ -360,11 +474,14 @@ const kotatoAccount = (() => {
   addEventListener('focus',flush);
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
-    authenticate, queue, flush, signOut, validEmail, uuid, hasPendingRegistration,
+    authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration,
+    social:(action,body={}) => accountAction('social',{...body,action}),
+    backups:(op,id) => accountAction('backups',{op,id}),
+    get checkpointOwner() { return active ? active.id+'-'+(active.registration?.draft.salt || active.auth?.salt) : 'guest'; },
     get pendingSignup() { return !!active?.registration && !active.conflict; },
     get needsSync() { return needsSync(active); },
     get signedIn() { return Boolean(active); },
     get owner() { return active?.registration ? 'device-' + active.registration.draft.salt : active?.id ?? 'guest'; },
-    get status() { return active?.status ?? 'Guest · This device only'; }
+    get status() { return active?.noPersistence ? 'This visit only · Device storage unavailable' : active?.status ?? 'Guest · This device only'; }
   };
 })();

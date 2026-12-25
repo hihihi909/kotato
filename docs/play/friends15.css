@@ -1,0 +1,34 @@
+.panel:has(.friend-panel) { width:min(100%,545px); }
+.friend-panel { display:grid; gap:14px; min-width:0; }
+.friend-panel h2,.friend-panel p { margin:0; }
+.friend-panel button { min-height:44px; padding:9px 12px; font-size:14px; }
+.friend-panel #friends-status { font-size:14px; color:var(--amber); }
+.friend-panel #friends-status:empty { display:none; }
+#friends-body { display:grid; min-width:0; gap:13px; text-align:left; }
+.friend-id { background:#191d15; border:1px solid #667350; border-radius:8px; padding:12px; }
+.friend-id small { color:#c7d4ba; font-weight:650; }
+.friend-id strong {
+  font:800 clamp(15px,4vw,21px)/1.4 Consolas,monospace; color:#ffda92;
+  user-select:all; -webkit-user-select:all; touch-action:auto;
+}
+.friend-id>div,.friend-privacy,.friend-row,#friend-request>div {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+.friend-id>div,#friend-request>div { margin-top:6px; }
+#friend-request label { font-size:14px; color:var(--sand); font-weight:700; }
+#friend-code {
+  min-width:0; flex:1 1 175px; min-height:45px; border:1px solid #7d8569; padding:10px;
+  border-radius:6px; background:#141911; color:var(--sand); font:16px/1.3 Consolas,monospace;
+}
+.friend-privacy button { flex:auto; }
+.friend-row { border-top:1px solid #656953; padding:11px 0; }
+.friend-row strong { font-size:15px; }
+.friend-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.friend-row small { display:block; color:#c6c5b3; font-size:13px; margin-top:3px; }
+.friend-row small.present { color:#b7e681; }
+#friend-list h3 { margin:10px 0; color:var(--amber); font-size:15px; }
+.main-menu .friend-count,.friend-count { color:#cbec94; padding-left:5px; }
+@media (max-width:450px) {
+  .friend-row .friend-actions { width:100%; }
+  .friend-actions button { flex:auto; }
+}

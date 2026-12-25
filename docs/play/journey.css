@@ -1,0 +1,91 @@
+/* Main menu and player collection */
+.panel:has(.home-menu) {
+  width:min(100%,510px);
+  padding:clamp(16px,2.2vw,28px);
+  background:radial-gradient(ellipse at 12% 0%,#48482f77,transparent 55%),linear-gradient(147deg,#343a2c,#20241d 85%);
+}
+.panel:has(.home-menu) h1 {
+  width:fit-content;
+  margin:7px 0 18px;
+  color:#ffdc96;
+  font-size:clamp(42px,min(13vw,9vh),76px);
+  transform:skew(-5deg);
+  text-shadow:0 3px #a7622c,0 6px #16140e;
+}
+.home-menu { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.main-menu.home-menu button {
+  min-width:0; min-height:45px; justify-content:center;
+  text-align:center; font-size:clamp(13px,2.5vw,16px);
+  padding:7px 6px; gap:3px; flex-direction:column; line-height:1.2;
+}
+.home-menu button small { font-size:12px; text-align:center; }
+.home-menu button[data-command="multiplayer"] { background:linear-gradient(#526e40,#374f2d); border-color:#879b62; }
+.home-menu button[data-command="daily"] { color:#ffdb94; border-color:#998154; background:#433926; }
+.home-menu button[data-command="solo"] { font-size:clamp(15px,2.7vw,18px); }
+.home-menu .continue-card,.home-menu button:only-child,.home-menu button:last-child:nth-child(odd) { grid-column:1/-1; }
+.main-menu.home-menu .continue-card {
+  background:#314626; color:#d4f7a2; border-color:#91aa72;
+  padding-inline:14px; flex-direction:row; justify-content:space-between;
+}
+.panel:has(.home-menu) .menu-record { font-size:12px; margin:10px 0 0; }
+.panel:has(.home-menu) .account-bar { flex-wrap:wrap; gap:7px; margin-top:12px; }
+.account-form .keep-login { color:#f4e6b9; min-height:37px; align-items:center; }
+.journey-head,.journey-actions,.daily-medal,.save-slot {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+}
+.journey-head { justify-content:space-between; margin-bottom:14px; }
+.journey-head h2,.mastery-wrap h3,.daily-medal h3 { margin:5px 0; }
+.journey-actions { margin-top:16px; }
+.journey-actions button,.journey-head button,.backup-list button { min-height:44px; }
+.journey-actions button { flex:1 0 auto; }
+.panel:has(.mastery-wrap) { max-width:810px; padding:clamp(13px,2vw,28px); }
+.mastery-wrap { display:grid; grid-template-columns:1fr 1fr; gap:clamp(14px,2.5vw,30px); }
+.mastery-preview,.daily-medal {
+  background:radial-gradient(ellipse at top,#474a33,#191d16 78%);
+  border-radius:8px; border:1px solid #656b50; padding:15px;
+}
+.mastery-preview { text-align:center; min-width:0; }
+.mastery-preview canvas { display:block; margin:auto; width:min(100%,26vh,225px); height:auto; }
+.mastery-preview h3,.daily-medal h3 { font-size:clamp(22px,3vw,29px); color:#ffdb95; }
+.mastery-preview p { margin:8px 0 16px; }
+.mastery-preview label { font-size:13px; font-weight:700; color:var(--faded); text-align:left; display:block; }
+.mastery-preview select { display:block; width:100%; font-size:16px; margin-top:5px; min-height:44px; border:1px solid #747e5f; background:#262f20; color:var(--sand); border-radius:5px; padding:5px; }
+.progress-track { display:block; margin:10px 0 6px; width:100%; height:10px; accent-color:#edbe73; border:none; border-radius:6px; background:#0e120b; overflow:hidden; }
+.progress-track::-webkit-progress-bar { background:#0e120b; }
+.progress-track::-webkit-progress-value { background:linear-gradient(90deg,#bf733b,#ffd784); }
+.style-list,.backup-list { display:grid; gap:7px; min-width:0; }
+.style-list h3 { font-size:21px; }
+.style-list button,.save-slot { min-height:44px; display:flex; align-items:center; gap:10px; font-size:15px; padding:9px 13px; }
+.style-list button:disabled { opacity:.77; color:#c1c2ae; background:#20231b; }
+.style-list button[aria-pressed=true] { background:#344829; border-color:#a6c780; color:#d1efa9; }
+.style-list button small { margin-left:auto; color:var(--faded); text-align:right; font-size:12px; }
+.style-list i { width:14px; height:14px; flex:none; border:2px solid #100f0d; transform:rotate(45deg); background:var(--stone); box-shadow:inset 2px 2px #ffffff55; }
+.daily-medal { margin:10px 0 16px; padding:10px; flex-wrap:nowrap; }
+.daily-medal canvas { width:38%; height:auto; }
+.daily-medal div { flex:1; }
+.daily-medal small,.save-slot small,.backup-list p { color:var(--faded); }
+.save-slot { justify-content:space-between; text-align:left; gap:5px; }
+.backup-list { max-height:52dvh; overflow-y:auto; }
+.backup-list p { margin:0 0 6px; }
+.mastery-rank,.setup-card small.mastery-rank,#checkpoint-status { color:var(--green); }
+#game-update {
+  position:fixed; z-index:30; bottom:max(12px,env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:7px;
+  padding:10px; min-width:min(370px,96vw); max-width:96vw;
+  background:#262d20; border:1px solid #c1ae79; border-radius:10px; box-shadow:0 6px 30px #0009;
+}
+#game-update strong { flex:1; font-size:15px; padding:5px; }
+#game-update button { min-height:44px; padding:9px 13px; }
+@media(max-width:635px) {
+  .mastery-wrap { grid-template-columns:1fr; }
+  .mastery-preview canvas { width:min(44%,125px); }
+  .panel:has(.home-menu) { padding:14px; }
+  .main-menu.home-menu button { line-height:1.15; }
+}
+@media(max-height:650px) and (min-width:660px) {
+  .panel:has(.home-menu) { width:min(100%,610px); padding:13px; }
+  .home-menu { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+  .home-menu button:last-child:nth-child(odd) { grid-column:auto; }
+  .panel:has(.home-menu) h1 { margin:5px 0 14px; font-size:42px; }
+  .panel:has(.home-menu) .menu-record { display:none; }
+}

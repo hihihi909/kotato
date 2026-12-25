@@ -6,6 +6,52 @@
   let retry = false;
   let ready = false;
   let timer;
+  const version = 15;
+  let available = version, dismissed = version;
+  const notice = document.getElementById('game-update');
+  function refreshUpdateNotice() {
+    if (!notice?.querySelector) return;
+    const safe = ['welcome','title','settings','won','lost'].includes(mode) && !online;
+    notice.hidden = !safe || available <= dismissed;
+    if (!notice.hidden) notice.querySelector('strong').textContent = 'Kotato v'+available+' is ready';
+  }
+  globalThis.refreshUpdateNotice = refreshUpdateNotice;
+  function announce(next) {
+    if (!Number.isSafeInteger(next) || next<=available) return;
+    available=next;
+    refreshUpdateNotice();
+  }
+  if (notice?.querySelector) {
+    document.getElementById('update-later').addEventListener('click',()=>{
+      dismissed=available;
+      refreshUpdateNotice();
+    });
+    document.getElementById('update-now').addEventListener('click',()=>{
+      refreshUpdateNotice();
+      if(notice.hidden)return;
+      const target = new URL(location.href);
+      target.searchParams.set('update',String(available));
+      location.replace(target.href);
+    });
+    let lastCheck=0;
+    async function checkRelease() {
+      if (document.hidden || navigator.onLine===false || Date.now()-lastCheck<60000) return;
+      lastCheck=Date.now();
+      try {
+        const response=await fetch('./index.html?check-version='+lastCheck,{cache:'no-store',credentials:'omit',redirect:'error'});
+        if(!response.ok)return;
+        const next=Number((await response.text()).match(/game\.js\?v=(\d+)"/)?.[1]);
+        if (next>version) {
+          announce(next);
+          if (service) await (await service.ready).update();
+        }
+      } catch { /* Offline sessions can continue on the installed build. */ }
+    }
+    document.addEventListener('visibilitychange',checkRelease);
+    addEventListener('online',checkRelease);
+    addEventListener('pageshow',checkRelease);
+    setInterval(checkRelease,15*60000);
+  }
 
   function refreshOfflineStatus() {
     const label = document.getElementById('offline-ready');
@@ -58,7 +104,9 @@
   if (service) {
     service.addEventListener('message', event => {
       const value = event.data;
-      if (event.source !== service.controller || value?.type !== 'kotato-offline' || value.version !== 14) return;
+      if (event.source !== service.controller || value?.type !== 'kotato-offline') return;
+      announce(value.version);
+      if (value.version < version) return;
       clearTimeout(timer);
       ready = value.ready;
       if (value.working) waitForWorker();

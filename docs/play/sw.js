@@ -1,12 +1,13 @@
 'use strict';
 
-const version = 14;
+const version = 15;
 const cacheName = 'kotato-quarry-app-v' + version;
 const scope = new URL('./', self.location.href);
 const absolute = path => new URL(path, scope).href;
 const core = [
-  './', 'style.css?v=14', 'rooms.js?v=14', 'accounts.js?v=14', 'content.js?v=14',
-  'gear-art.js?v=14', 'game.js?v=14', 'install.js?v=14', 'check.html', 'check.js?v=14',
+  './', 'style.css?v=15', 'rooms.js?v=15', 'accounts.js?v=15', 'content.js?v=15',
+  'gear-art.js?v=15', 'game.js?v=15', 'install.js?v=15', 'check.html', 'check.js?v=15',
+  'journey.css?v=15','shop15.css?v=15','friends15.css?v=15','journey.js?v=15','friends15.js?v=15','device.js?v=15',
   'manifest.webmanifest', 'quarry-floor.jpg', 'icons/icon-180.png',
   'icons/icon-192.png', 'icons/icon-512.png'
 ].map(absolute);

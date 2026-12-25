@@ -74,6 +74,19 @@ classes.slice(0,6).forEach((p,i)=>Object.assign(p,[{perk:'hp',value:5},{perk:'cr
 weapons.push(...extraWeapons);
 const weaponPrices = [10,12,12,14,23];
 weapons.slice(0,5).forEach((w,i)=>Object.assign(w,{price:weaponPrices[i],pattern:['single','chain','sweep','spread','wide'][i]}));
+// Keep the starting / shop pool and historical weapon IDs stable. Each pair
+// of different, unevolved weapons yields one model exclusive to the forge.
+const baseWeaponCount = weapons.length;
+const forgedWeapons = [
+  ['axe+axe', 'Quake Maul', 'axe', 46, .68, 156, 'pulse', 'Slams every enemy around you.'],
+  ['axe+gun', 'Harpoon Rifle', 'gun', 32, .48, 590, 'pierce', 'Punches through two extra targets.'],
+  ['axe+magic', 'Moonblade', 'axe', 32, .36, 181, 'katana', 'Fast, sweeping crescent slash.'],
+  ['gun+gun', 'Siege Mortar', 'gun', 40, .83, 490, 'blast', 'Heavy shells explode on impact.'],
+  ['gun+magic', 'Hex Volley', 'magic', 14, .56, 380, 'spread', 'Casts three hex bolts in a fan.'],
+  ['magic+magic', 'Triune Orb', 'magic', 19, .43, 445, 'orbit', 'Fires three bolts in a full circle.']
+].map(([recipe,name,kind,damage,delay,range,pattern,description],i) =>
+  ({id:baseWeaponCount+i, recipe, name, kind, damage, delay, range, pattern, description, price:20}));
+weapons.push(...forgedWeapons);
 const keys = new Set();
 const sticks = [{ id: null, x: 0, y: 0, control: $('stick'), thumb: $('thumb') },
   { id: null, x: 0, y: 0, control: $('stick2'), thumb: $('thumb2') }];
@@ -124,9 +137,9 @@ function syncMusic() {
   if (soundtrack.paused) soundtrack.play().catch(()=>{});
 }
 
-function createPlayer({ profile, weapon }, i) {
+function createPlayer({ profile, weapon, cosmetic=0 }, i) {
   const p = { x: 1040 + i * 65, y: 825 - i * 38, r: 17, hp: profile.hp, maxHp: profile.hp,
-    speed: profile.speed, armor: profile.armor ?? 0, damageBonus: 0, haste: 1, range:1, crit:.05, lifesteal:0, regen:0, dodge:0, magnet:90, income:1, xp:1, thorns:0, burn:0, pierce:0, scrap:0, items:{}, locks:[], weapon, profile,
+    speed: profile.speed, armor: profile.armor ?? 0, damageBonus: 0, haste: 1, range:1, crit:.05, lifesteal:0, regen:0, dodge:0, magnet:90, income:1, xp:1, thorns:0, burn:0, pierce:0, scrap:0, items:{}, locks:[], weapon, profile, cosmetic,
     kit: [{ id: weapons.indexOf(weapon), rank: 1, fireIn: 0 }], inv: 0, facing: i ? -.8 : -.18, stride: 0, recoil: 0, revive:0, upgradePoints:0, bodyLevels:Array(upgrades.length).fill(0), upgradeOffers:[], upgradeRolls:0, marketReady:false };
   Object.assign(p,{luck:0,kills:0,damageDealt:0,knockouts:0,slowTime:0});
   if (profile.perk==='hp') { p.hp+=profile.value; p.maxHp+=profile.value; }
@@ -194,7 +207,14 @@ function updateBattleInterface(mySeat,player,partner){
   if(spectator){spectator.hidden=!spectating;if(spectating){$('spectator-label').textContent=`Spectating P${spectatorSeat+1} · ${run.team[spectatorSeat].profile.name}`;$('spectator-next').disabled=candidates.length<=1;}}
   if(playing){sticks[0].control.hidden=player.hp<=0;if(partner)sticks[1].control.hidden=partner.hp<=0;}
   const threat=$('wave-threat');
-  if(threat){const entry=waveIntro(run.wave,run.config);threat.hidden=!playing;threat.textContent=`${isRaid()?'Boss':run.wave<20?'New threat':'Wave threat'} · ${entry.name}`;threat.title=entry.description;}
+  if(threat){
+    const entry=waveIntro(run.wave,run.config);
+    const enraged=run.enemies.find(e=>e.boss&&e.phaseTwo&&e.hp>0);
+    const headline=enraged?'Phase II':run.waveEvent?.title??(isRaid()?'Boss':run.wave<20?'New threat':'Wave threat');
+    threat.hidden=!playing;
+    threat.textContent=`${headline} · ${enraged?waveIntroductions.find(a=>a.type===enraged.type)?.name??entry.name:entry.name}`;
+    threat.title=run.waveEvent?.hint??entry.description;
+  }
   const team=$('team-status');
   if(team){team.hidden=!playing||run.team.length<2;const text=run.team.map((p,i)=>`<span class="${p.hp<=0?'downed':''}">P${i+1} ${p.profile.name} · ${isCompetitive()?`${p.kills??0} kills`:`${Math.ceil(p.hp)} HP`}${p.eliminated?' · OUT':''}</span>`).join('');if(team.innerHTML!==text)team.innerHTML=text;}
   const raid=$('raid-status');
@@ -212,8 +232,8 @@ function nextSpectator(){
 
 function setupCard(item, i, kind, details) {
   const locked = item.opens && !item.opens(save);
-  const picture = kind === 'class-choice' ? `<canvas class="portrait" data-portrait="${i}" width="188" height="152" aria-hidden="true"></canvas>` : `<canvas class="weapon-portrait" data-weapon-portrait="${i}" width="120" height="80" aria-hidden="true"></canvas>`;
-  const intro = `${picture}<strong>${item.name}</strong>${details}`;
+  const picture = kind === 'class-choice' ? `<canvas class="portrait" data-portrait="${i}" width="188" height="152" aria-hidden="true"></canvas>` : `<canvas class="weapon-portrait" data-weapon-portrait="${i}" width="300" height="200" aria-hidden="true"></canvas>`;
+  const intro = `${picture}<strong>${item.name}</strong>${!locked && kind==="class-choice" ? `<small class="mastery-rank">Mastery ${globalThis.kotatoJourney?.level(i)??1}</small>` : ""}${details}`;
   return locked
     ? `<div class="setup-card" aria-disabled="true">${intro}<small>Locked · ${item.locked}</small></div>`
     : `<button class="setup-card" data-${kind}="${i}">${intro}</button>`;
@@ -253,14 +273,33 @@ function monsterGuideEntries(){
   return waveIntroductions.slice(0,discoveredCount()).map((entry,index)=>{
     const bossIndex=bossTypes.indexOf(entry.type),spec=monsterSpecs[entry.type]??{};
     const flags=bossIndex>=0?{boss:true,brute:true,bossIndex}:{...spec};
-    return {...entry,wave:index+1,category:bossIndex>=0?'Boss':spec.eliteType?'Elite':'Horde',flags};
+    const event=waveEventFor(index,{mode:'campaign'});
+    const hp=monsterHealth(entry.type,index,1,bossHealthShare(event,bossIndex>=0),true,false);
+    const damage=Math.round(contactDamage({...flags,type:entry.type},index)*waveDamage(index,true));
+    const kills=Number(save.monsterKills?.[entry.type])||0;
+    return {...entry,wave:index+1,category:bossIndex>=0?'Boss':spec.eliteType?'Elite':'Horde',flags,hp,damage,kills};
   });
 }
 
 function renderMonsterGuide(){
   const guide=monsterGuideEntries();
   const hint = guide.length === waveIntroductions.length ? '' : `<p>Reach wave ${guide.length+1} in Campaign or Endless to discover ${guide.length?'another':'your first'} monster.</p>`;
-  panel.innerHTML=`<span class="eyebrow">${guide.length} / ${waveIntroductions.length} discovered</span><h2>Monster guide</h2>${hint}<div class="monster-guide scroll-grid">${guide.map((entry,i)=>`<article class="monster-card" data-monster-type="${entry.category.toLowerCase()}"><canvas data-monster-portrait="${i}" width="240" height="184" aria-hidden="true"></canvas><span class="eyebrow">Wave ${entry.wave} · ${entry.category}</span><strong>${entry.name}</strong><small>${entry.description}</small></article>`).join('')}</div><button data-command="title">Back</button>`;
+  const baseline=guide.length?'<small>First encounter on Normal · Solo · No armor</small>':'';
+  const mutations=[];
+  if(guide.length>=6)mutations.push('Silver shields absorb damage');
+  if(guide.length>=9)mutations.push('Purple bubbles leave poison');
+  if(guide.length>=12)mutations.push('Lit fuses explode on death');
+  panel.innerHTML=`<span class="eyebrow">${guide.length} / ${waveIntroductions.length} discovered</span><h2>Monster guide</h2>${hint}${baseline}
+    ${mutations.length?`<small>${mutations.join(' · ')}</small>`:''}
+    <div class="monster-guide scroll-grid">${guide.map((entry,i)=>`<article class="monster-card" data-monster-type="${entry.category.toLowerCase()}">
+      <canvas data-monster-portrait="${i}" width="240" height="184" aria-hidden="true"></canvas>
+      <span class="eyebrow">Wave ${entry.wave} · ${entry.category}</span>
+      <strong>${entry.name}</strong>
+      <small><b>${entry.hp} HP · ${entry.damage} ${entry.type==='detonator'?'blast':'contact'} damage</b></small>
+      <small>${entry.description}</small>
+      ${entry.flags.boss?`<small>Below half health · ${bossMoves[entry.flags.bossIndex]}</small>`:''}
+      <strong>${entry.kills.toLocaleString()} eliminated</strong>
+    </article>`).join('')}</div><button data-command="title">Back</button>`;
   for(const canvas of panel.querySelectorAll?.('[data-monster-portrait]')??[]){
     const index=Number(canvas.dataset.monsterPortrait),entry=guide[index];if(!entry)continue;
     const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
@@ -292,7 +331,7 @@ function renderAccount() {
         <button data-command="signup">Sign up</button>
         <button class="guest-play" data-command="guest">Play as guest</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v14 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v15 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -307,6 +346,8 @@ function renderAccount() {
         ${signup ? '<small>Choose a separate Kotato password of at least 15 characters. There’s no email reset.</small><small>If cloud saves are unavailable, start on this device. Sign-up will finish when the server reconnects.</small>' : '<small>Use your Kotato password. Offline sign-in works on a device where you’ve saved your profile.</small>'}
         ${signup && previous ? `<label class="import-progress"><input type="checkbox" name="importSave" checked>Include this device’s guest progress and settings (level ${Number(save.level)}, best ${Number(save.best)}).</label>` : ''}
         ${!signup && kotatoAccount.hasPendingRegistration() ? '<label class="import-progress"><input type="checkbox" name="cloudOnly">Open my cloud save instead of a pending device save.</label>' : ''}
+        <label class="import-progress keep-login"><input type="checkbox" name="keepSignedIn" checked>Keep me signed in on this device</label>
+        <small>Uncheck on a shared device. Sign out from the main menu.</small>
         <p class="account-status" id="account-status" role="status"></p>
         <button type="submit" class="primary">${title}</button>
         <button type="button" id="account-offline" data-command="${signup?'save-device':'guest'}" hidden>${signup?'Save on this device':'Play as guest'}</button>
@@ -353,7 +394,7 @@ async function submitAccount(form,device = false) {
   const initial = fields.importSave?.checked ? save : progress(false);
   for (const field of fields) field.disabled = true;
   try {
-    const profile = await kotatoAccount.authenticate(action,email,password,initial,form.retrySalt,fields.cloudOnly?.checked,true);
+    const profile = await kotatoAccount.authenticate(action,email,password,initial,form.retrySalt,fields.cloudOnly?.checked,true,!!fields.keepSignedIn?.checked);
     fields.password.value = '';
     startProfile(profile);
   } catch (error) {
@@ -395,13 +436,13 @@ function show(next) {
   const sharedKeyboard = !online && run.team.length === 2;
   $('keyboard-help').innerHTML = sharedKeyboard ? '<kbd>W A S D</kbd> P1 · <kbd>↑ ↓ ← →</kbd> P2' : '<kbd>W A S D</kbd> or <kbd>↑ ↓ ← →</kbd> to move';
   $('touch-help').textContent = sharedKeyboard ? 'Left stick: P1 · Right stick: P2' : 'Drag the stick to move';
-  panel.classList.toggle('wide', ['class', 'weapon', 'market', 'upgrade', 'achievements','leaderboard','bestiary'].includes(mode));
+  panel.classList.toggle('wide', ['class', 'weapon', 'market', 'upgrade', 'achievements','leaderboard','bestiary','mastery'].includes(mode));
   panel.classList.toggle('between', mode === 'market' || mode === 'upgrade');
   const accountScreen = ['welcome','signin','signup'].includes(mode);
   panel.classList.toggle('account', accountScreen);
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${discoveredCount()}/${waveIntroductions.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival · v15</span><h1>KOTATO</h1><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${discoveredCount()}/${waveIntroductions.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -412,23 +453,27 @@ function show(next) {
   if (mode==='achievements') panel.innerHTML=`<h2>Achievements</h2><div class="scroll-grid">${achievements.map(([name,desc,done])=>`<div class="kit-slot"><strong>${done(save)?'✓':'◇'} ${name}</strong><small>${desc}</small></div>`).join('')}</div><button data-command="title">Back</button>`;
   if (mode==='leaderboard') { panel.innerHTML='<h2>Online leaderboard</h2><div id="ranking" role="status">Loading records…</div><button data-command="title">Back</button>'; void loadLeaderboard(); }
   if (mode === 'multiplayer') {
-    panel.innerHTML = `<h2>Multiplayer</h2><div class="main-menu"><button class="primary" data-command="create-room">Create private room</button><button data-command="create-public">Create public lobby</button><button data-command="browse-rooms">Browse public lobbies</button><button data-command="duo">Local co-op <small>Same device</small></button></div><form class="room-entry" id="join-room"><label for="room-code">Invite link or room code</label><input id="room-code" name="room" autocomplete="off" maxlength="300" value="${joining}"><div class="actions"><button type="submit">Join online room</button><button type="button" data-command="title">Back</button></div></form><p class="room-status" id="room-status" role="status"></p>`;
+    panel.innerHTML = `<h2>Multiplayer</h2><div class="main-menu"><button class="primary" data-command="create-room">Create private room</button><button data-command="create-public">Create public lobby</button><button data-command="browse-rooms">Browse public lobbies</button><button data-command="friends">Friends</button><button data-command="duo">Local co-op <small>Same device</small></button></div><form class="room-entry" id="join-room"><label for="room-code">Invite link or room code</label><input id="room-code" name="room" autocomplete="off" maxlength="300" value="${joining}"><div class="actions"><button type="submit">Join online room</button><button type="button" data-command="title">Back</button></div></form><p class="room-status" id="room-status" role="status"></p>`;
     $('room-status').textContent = roomMessage || (globalThis.navigator?.onLine === false ? 'Offline · Choose Local co-op to play together on this device.' : '');
   }
-  if (mode === 'lobby') panel.innerHTML = `<span class="eyebrow">ONLINE CO-OP</span><h2>${online.role === 'host' ? 'Invite your friends' : 'Waiting for the host'}</h2>${online.role === 'host' ? '<div class="room-entry"><label for="invite-url">Invite link</label><input id="invite-url" readonly><div class="actions"><button data-command="copy-invite">Share / copy invite</button><button class="primary" data-command="host-start" id="host-start" disabled>Start run</button></div></div>' : `<p>Ready up when you want to start.</p><button data-command="ready">${online.ready?'Not ready':'Ready up'}</button>`}<p class="room-status" id="room-status" role="status"></p><button data-command="title">Leave room</button>`;
+  if (mode === 'lobby') panel.innerHTML = `<span class="eyebrow">ONLINE CO-OP</span><h2>${online.role === 'host' ? 'Invite your friends' : 'Waiting for the host'}</h2>${online.role === 'host' ? '<div class="room-entry"><label for="invite-url">Invite link</label><input id="invite-url" readonly><button data-command="friends">Invite friends</button><div class="actions"><button data-command="copy-invite">Share / copy invite</button><button class="primary" data-command="host-start" id="host-start" disabled>Start run</button></div></div>' : `<p>Ready up when you want to start.</p><button data-command="ready">${online.ready?'Not ready':'Ready up'}</button>`}<p class="room-status" id="room-status" role="status"></p><button data-command="title">Leave room</button>`;
   if (mode === 'rooms') { panel.innerHTML='<h2>Public lobbies</h2><div id="room-list" role="status">Loading…</div><div class="actions"><button data-command="browse-rooms">Refresh</button><button data-command="multiplayer">Back</button></div>'; void loadPublicRooms(); }
   if (mode === 'class') panel.innerHTML = `${setupIntro('Choose a character', '30 potatoes with distinct strengths and trade-offs.')}${expeditionOptions()}<div class="setup-grid scroll-grid">${classes.map((card, i) => setupCard(card, i, 'class-choice', `<small>${card.hp+(card.perk==='hp'?card.value:0)} HP · ${card.speed} speed</small><small class="pros">${card.good}</small><small class="cons">${card.bad}</small>${card.perk&&itemLabels[card.perk]?`<small>Passive · ${statLabel(card.perk,card.value)}</small>`:''}`)).join('')}</div><button data-command="setup-back">Back</button>`;
   if (mode === 'weapon') {
     const profile = loadouts[setupPlayer].profile;
-    panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${weapons.map((item, i) => setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)).join('')}</div><button data-command="setup-back">Back</button>`;
+    panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${weapons.slice(0,baseWeaponCount).map((item, i) => setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="backups">Cloud backups</button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
-  if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2><div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
+  if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
   if (mode === 'upgrade') renderUpgrades();
   if (mode === 'market') renderMarket();
-  if (mode === 'won' || mode === 'lost') panel.innerHTML = `<span class="eyebrow">${isRaid()?'Boss raid':isCompetitive()?'Competitive survival':'Quarry survival'}</span><h2>${resultTitle(mode==='won')}</h2><p>${run.kills} eliminated · Level ${run.level} · Record ${save.best}</p>${mode==='won'&&!isCompetitive()?bossRewardMarkup(online?.role==='guest'?Math.max(0,run.team.findIndex(p=>p.peer===online.id)):0):''}${isCompetitive()?`<div class="score-table">${competitiveStandings().map((r,i)=>`<div><strong>${i+1}. P${r.seat+1} · ${r.name}</strong><span>${r.kills} kills · ${r.waves} waves · ${r.health}% HP</span><small>${Math.round(r.damage)} damage ${r.eliminated?'· Out':''}</small></div>`).join('')}</div>`:''}<div class="actions">${online ? '' : '<button class="primary" data-command="retry">Play again</button>'}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
+  if (mode === 'won' || mode === 'lost') panel.innerHTML = `<span class="eyebrow">${isRaid()?'Boss raid':isCompetitive()?'Competitive survival':'Quarry survival'}</span><h2>${resultTitle(mode==='won')}</h2><p>${run.kills} eliminated · Level ${run.level} · Record ${save.best}</p><p class="mastery-rank">${globalThis.kotatoJourney?.summary()??''}</p>${mode==='won'&&!isCompetitive()?bossRewardMarkup(online?.role==='guest'?Math.max(0,run.team.findIndex(p=>p.peer===online.id)):0):''}${isCompetitive()?`<div class="score-table">${competitiveStandings().map((r,i)=>`<div><strong>${i+1}. P${r.seat+1} · ${r.name}</strong><span>${r.kills} kills · ${r.waves} waves · ${r.health}% HP</span><small>${Math.round(r.damage)} damage ${r.eliminated?'· Out':''}</small></div>`).join('')}</div>`:''}<div class="actions">${online ? '' : '<button class="primary" data-command="retry">Play again</button>'}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
+  if (mode==='friends') globalThis.kotatoFriends?.render();
+  globalThis.kotatoFriends?.screen(mode);
+  globalThis.kotatoJourney?.screen(mode);
+  globalThis.refreshUpdateNotice?.();
   if (!['play','signin','signup'].includes(mode)) panel.querySelector('button')?.focus({ preventScroll: true });
   if (mode === 'lobby') updateLobby();
   if (mode === 'class'||mode==='weapon') drawPortraits();
@@ -442,6 +487,11 @@ function beginWave() {
   run.time = waveDuration(run.wave,run.config);
   run.spawnIn = .25;
   run.bossPending = hasBossWave(run.wave,run.config);
+  run.waveEvent = waveEventFor(run.wave);
+  run.eventTimer = 5;
+  run.twinPending = run.waveEvent?.kind==='twin';
+  run.hazards=[];
+  run.scorches=[];
   run.team.forEach((p, i) => {
     const eliminated=isCompetitive()&&p.eliminated;
     Object.assign(p, { x: 1040 + i * 65, y: 825 - i * 38, hp: eliminated?0:p.maxHp, inv: eliminated?0:.5,revive:0,slowTime:0 });
@@ -454,6 +504,7 @@ function beginWave() {
   show('play');
   const intro=waveIntro(run.wave,run.config);
   $('alert').textContent = `${isRaid()?'RAID':isCompetitive()?'COMPETITIVE WAVE':'WAVE'} ${run.wave+1} · ${intro.name.toUpperCase()}`;
+  if(run.waveEvent)$('alert').textContent=`WAVE ${run.wave+1} · ${run.waveEvent.hint}`;
   $('alert').hidden = false;
   alertLeft = 2;
 }
@@ -483,8 +534,18 @@ function recordRunResult(won,seat=0){
   const mine=run.team[seat];
   const kills=isCompetitive()?(mine?.kills??0):run.kills;
   save.best=Math.max(save.best,kills);
+  // The same profile owns both local players. Online profiles only receive
+  // their own eliminations, once, under the normal end-of-run result guard.
+  save.monsterKills??={};
+  for(const player of online?[mine]:run.team){
+    for(const {type} of waveIntroductions){
+      const count=player?.monsterKills?.[type];
+      if(Number.isSafeInteger(count)&&count>0)save.monsterKills[type]=(save.monsterKills[type]??0)+count;
+    }
+  }
   save.totalKills+=kills;
   save.revives+=run.revives;
+  globalThis.kotatoJourney?.finish(seat);
   const completed=won&&!isCompetitive()&&Number.isFinite(waveLimit())?waveLimit():run.wave;
   save.wave=Math.max(save.wave,(mine?.survivedWaves??0),completed);
   if(isCompetitive()){
@@ -523,7 +584,7 @@ function weaponForOffer(id) {
 }
 
 function stock(player) {
-  const list = weapons.map((_,i)=>i).filter(i=>i!==4||run.wave>=6||save.wins).filter(i=>i<5||weapons[i].price<29||run.wave>=5);
+  const list = weapons.slice(0,baseWeaponCount).map((_,i)=>i).filter(i=>i!==4||run.wave>=6||save.wins).filter(i=>i<5||weapons[i].price<29||run.wave>=5);
   const pick=list=>list[Math.floor(Math.random()*list.length)];
   const existing=player?.kit.filter(slot=>list.includes(slot.id)&&slot.rank<4)??[];
   const matching = existing.length?pick(existing):null;
@@ -560,6 +621,33 @@ function canEvolve(p,i){
   return slot?.rank===4&&p.scrap>=evolutionPrice&&p.kit.filter((other,j)=>i!==j&&weapons[other.id].kind===weapons[slot.id].kind).length>=2;
 }
 function resale(slot){return Math.floor((slot.rank===5?weapons[slot.id].price*7:priceFor(weaponOfferId(slot.id,slot.rank)))/2);}
+const itemResale = item => Math.floor(item.price / 2);
+function saleCount(player,id) {
+  const reserved = run.trades?.some(t=>t.from===run.team.indexOf(player) && t.item===id);
+  return (player.items[id] ?? 0) - (reserved ? 1 : 0);
+}
+
+// Encode both rack positions in the existing room command slot. The host
+// derives the result and cost from its current kit, never from the guest.
+function forgePlan(player,code) {
+  if (!Number.isInteger(code) || code<0 || code>=kitLimit*kitLimit) return null;
+  const a=Math.floor(code/kitLimit), b=code%kitLimit;
+  const first=player.kit[a], second=player.kit[b];
+  if (!first || !second || first.id===second.id || first.rank>4 || second.rank>4) return null;
+  const left=weapons[first.id], right=weapons[second.id];
+  if (left.recipe || right.recipe) return null;
+  const recipe=[left.kind,right.kind].sort().join('+');
+  const output=forgedWeapons.find(w=>w.recipe===recipe);
+  if(!output)return null;
+  const rank=Math.max(first.rank,second.rank);
+  return {a,b,rank,id:output.id,price:6+rank*3};
+}
+function kitAfterForging(player,plan) {
+  const kit=player.kit.slice();
+  kit[plan.a]={id:plan.id,rank:plan.rank,fireIn:0};
+  kit.splice(plan.b,1);
+  return kit;
+}
 const rerollPrice = player => 4 + (player.rerolls ?? 0) * 3;
 const myMarketSeat = () => online?.role==='guest'?run.team.findIndex(p=>p.peer===online.id):shopSeat;
 function canTrade(seat){
@@ -675,7 +763,7 @@ function playerSheet(player) {
   const profile = Math.max(0, classes.findIndex(c => c.name === player.profile.name));
   const combo = synergyFor(player).label;
   return `<aside class="player-sheet">
-    <div class="player-id"><canvas data-portrait="${profile}" width="170" height="170" aria-hidden="true"></canvas>
+    <div class="player-id"><canvas data-portrait="${profile}" data-avatar-seat="${run.team.indexOf(player)}" width="170" height="170" aria-hidden="true"></canvas>
       <div><strong>${classes[profile].name}</strong><span>Level ${run.level}</span></div>
     </div>
     ${combo ? `<div class="combo-bonus">${combo}</div>` : ''}
@@ -690,6 +778,20 @@ function drawBreakArt() {
   }
 }
 
+function weaponDemo(slot) {
+  return `<canvas class="weapon-demo" data-demo="${slot.id}" data-rank="${slot.rank}" width="420" height="190" aria-hidden="true"></canvas>`;
+}
+
+function weaponComparison(player,slot,projected) {
+  const current=player.kit[inspectedSlot];
+  const offer=weapons[slot.id], equipped=weapons[current.id];
+  const damage=weaponDamage(offer,slot.rank,player,projected)-weaponDamage(equipped,current.rank,player);
+  const delay=Number((weaponCooldown(offer,slot.rank,player,projected)-weaponCooldown(equipped,current.rank,player)).toFixed(2));
+  const range=Math.round(offer.range*player.range)-Math.round(equipped.range*player.range);
+  const diff=(value,label,better=value>0)=>!value?'':`<span class="${better?'gain':'short'}">${value>0?'+':''}${value}${label}</span>`;
+  return `<div class="compare-stats">${diff(damage,' dmg')+diff(delay,'s',delay<0)+diff(range,' range') || '<span>Same stats</span>'}</div>`;
+}
+
 function offerCard(player, id, index, editable) {
   const offer = offerFor(id);
   if (!offer) return '<div class="sold-card"><span>Sold</span></div>';
@@ -701,14 +803,16 @@ function offerCard(player, id, index, editable) {
   const canFuse = full && slot.rank < 4 && player.kit.some(s => s.id === slot.id && s.rank === slot.rank);
   const name = slot ? `${offer.name} ${roman(slot.rank)}` : itemFamilies[offer.family][0];
   const label = full && !canFuse ? 'Full' : canFuse ? 'Fuse' : 'Buy';
-  const effect = slot ? `<b>${weaponDamage(offer,slot.rank,player)} damage · ${weaponCooldown(offer,slot.rank,player).toFixed(2)}s</b>
-    <small>${offer.description}</small>` :
+  const preview=canFuse ? {...slot,rank:slot.rank+1} : slot;
+  const projected=slot && !full ? synergyFor({...player,kit:[...player.kit,slot]}) : synergyFor(player);
+  const effect = slot ? `<b class="offer-damage">${canFuse?'After fusion · ':''}${weaponDamage(offer,preview.rank,player,projected)} damage · ${weaponCooldown(offer,preview.rank,player,projected).toFixed(2)}s</b>
+    ${weaponComparison(player,preview,projected)}<small>${offer.description}</small>` :
     `<b>${statLabel(offer.stat,offer.value)}</b>${offer.down ? `<b class="penalty">${statLabel(offer.down,offer.penalty)}</b>` : ''}`;
   return `<article class="goods-card" style="--rarity:${tierColors[tier]}">
     <div class="goods-top"><span class="rarity">${tiers[tier]}</span>
       <button class="lock" aria-label="${locked?'Unlock':'Lock'} ${name}" aria-pressed="${locked}" data-market="lock" data-slot="${index}" ${editable?'':'disabled'}><i aria-hidden="true"></i></button>
     </div>
-    <div class="shop-art">${slot ? weaponIcon(slot) : gearIcon('item',offer.family)}</div>
+    <div class="shop-art">${slot ? weaponDemo(slot) : gearIcon('item',offer.family)}</div>
     <div class="goods-info"><strong>${name}</strong>${effect}</div>
     <button class="buy" data-market="buy" data-slot="${index}" ${editable && canBuy(player,id)?'':'disabled'}>
       ${label} <span class="${affordable?'':'short'}">${scrapPrice(priceFor(id))}</span>
@@ -717,8 +821,32 @@ function offerCard(player, id, index, editable) {
 }
 
 let inspectedSlot = 0;
+const legacyMarket=()=>online?.role==='guest' && online.schema<6;
+function forgeMarkup(player,editable) {
+  if(legacyMarket())return '<small class="forge-help">Ask the host to update Kotato to enable forging and item sales.</small>';
+  const first=player.kit[inspectedSlot];
+  if (first.rank>4 || weapons[first.id].recipe) return '';
+  const plans=player.kit.map((other,index)=>{
+    const code=inspectedSlot*kitLimit+index;
+    const plan=forgePlan(player,code);
+    if(!plan)return '';
+    const output=weapons[plan.id];
+    const projected=synergyFor({...player,kit:kitAfterForging(player,plan)});
+    return `<div class="forge-plan">
+      ${weaponDemo(plan)}
+      <div><small>+ #${index+1} ${weapons[other.id].name} ${roman(other.rank)}</small>
+        <strong>${output.name} ${roman(plan.rank)}</strong>
+        <small>${weaponDamage(output,plan.rank,player,projected)} dmg · ${weaponCooldown(output,plan.rank,player,projected).toFixed(2)}s · ${Math.round(output.range*player.range)} range</small>
+        <small>${output.description}</small></div>
+      <button data-market="combine" data-slot="${code}" ${editable && player.scrap>=plan.price?'':'disabled'}>Combine ${scrapPrice(plan.price)}</button>
+    </div>`;
+  }).join('');
+  if(!plans)return '<small class="forge-help">Fuse matching pairs or combine two different weapons at the forge.</small>';
+  return `<h3>Forge · ${weapons[first.id].name} ${roman(first.rank)}</h3>
+    <small class="forge-help">Combine consumes both weapons and keeps the higher tier.</small>
+    <div class="forge-list">${plans}</div>`;
+}
 function weaponRack(player, editable) {
-  inspectedSlot = minmax(inspectedSlot, 0, player.kit.length - 1);
   const slot = player.kit[inspectedSlot];
   const weapon = weapons[slot.id];
   const fuse = slot.rank < 4 && player.kit.some((s, i) => i !== inspectedSlot && s.id === slot.id && s.rank === slot.rank);
@@ -734,18 +862,24 @@ function weaponRack(player, editable) {
     <button data-market="sell" data-slot="${inspectedSlot}" ${editable && player.kit.length>1?'':'disabled'}>Sell +${scrapPrice(resale(slot))}</button>`;
   const owned = Object.entries(player.items).map(([id,count]) => {
     const item = items[id];
-    return `<div class="owned-gear" style="--rarity:${tierColors[item.rank]}" title="${item.description}">${gearIcon('item',item.family)}${itemFamilies[item.family][0]} ×${count}</div>`;
+    const available = saleCount(player,item.id)>0;
+    return `<div class="owned-gear" style="--rarity:${tierColors[item.rank]}">${gearIcon('item',item.family)}
+      <div>${item.name} ×${count}<small>${item.description}</small></div>
+      <button data-market="sell-item" data-slot="${item.id}" ${editable && available && !legacyMarket()?'':'disabled'}>${available?'Sell +'+scrapPrice(itemResale(item)):'In trade'}</button></div>`;
   }).join('');
   return `<section class="weapon-rack">
     <h3>Weapons <span>${player.kit.length} / ${kitLimit}</span></h3>
     <div class="rack-slots">${slots}</div>
     <div class="inspect-weapon">
+      ${weaponDemo(slot)}
       <div><strong>${weapon.name} ${roman(slot.rank)}</strong><small>${weaponDamage(weapon,slot.rank,player)} damage · ${weaponCooldown(weapon,slot.rank,player).toFixed(2)}s · ${Math.round(weapon.range*player.range)} range</small>
+        <small>${weapon.description}</small>
         ${slot.rank===4 ? `<small>Evolution requires three weapons of this type and ${evolutionPrice} scrap.</small>` : ''}
       </div>
       <div class="rack-actions">${actions}</div>
     </div>
     ${owned?`<h3>Items</h3><div class="owned-items">${owned}</div>`:''}
+    ${forgeMarkup(player,editable)}
   </section>`;
 }
 
@@ -755,6 +889,8 @@ function renderMarket() {
   const player = run.team[seat];
   if (!player) return;
   const offers = run.market[seat] ?? [];
+  inspectedSlot = minmax(inspectedSlot, 0, player.kit.length - 1);
+  const equipped = player.kit[inspectedSlot];
   const pending = Boolean(isGuest && online.command);
   const editable = canTrade(seat) && !player.marketReady && !pending;
   const tabs = !isGuest && run.team.length > 1 ? `<div class="market-nav">${run.team.map((p, i) => `<button data-seat="${i}" aria-pressed="${i === seat}">P${i + 1} · ${safe(p.profile.name)}${p.marketReady?' ✓':''}</button>`).join('')}</div>` : '';
@@ -768,6 +904,7 @@ function renderMarket() {
       ${breakHeader('Shop',player,'data-market="reroll" data-slot="0"',!editable || offers.every((_,i)=>player.locks[i]))}
       ${tabs}${bossRewardMarkup(seat)}
       ${message ? `<p class="record" role="status">${message}</p>` : ''}
+      <div class="compare-label">Compared with <strong>${weapons[equipped.id].name} ${roman(equipped.rank)}</strong> · Select a slot below to change</div>
       <div class="goods">${offers.map((id,i)=>offerCard(player,id,i,editable)).join('')}</div>
       ${weaponRack(player,editable)}
       ${tradeMarkup(seat,editable,pending)}
@@ -833,6 +970,16 @@ function trade(seat, op, i) {
     }
     run.market[seat][i] = null;
     p.locks[i]=false;
+  } else if (op === 'sell-item') {
+    const item=items[i];
+    if(!item || saleCount(p,i)<=0 || !removeItem(p,item))return false;
+    p.scrap+=itemResale(item);
+  } else if (op === 'combine') {
+    const plan=forgePlan(p,i);
+    if(!plan || p.scrap<plan.price)return false;
+    p.scrap-=plan.price;
+    p.kit=kitAfterForging(p,plan);
+    if(seat===myMarketSeat())inspectedSlot=plan.a-Number(plan.b<plan.a);
   } else if (op === 'sell' && slot && p.kit.length > 1) {
     p.kit.splice(i, 1);
     p.scrap += resale(slot);
@@ -880,6 +1027,13 @@ function createProps(){
   return props;
 }
 
+function blastEffect({x,y},radius,color){
+  run.effects.push({type:'explosion',x,y,radius,life:.4,color});
+  run.scorches??=[];
+  run.scorches.push({x,y,radius,life:6});
+  if(run.scorches.length>14)run.scorches.shift();
+}
+
 function damageProp(prop,damage,owner){
   if(prop.hp<=0)return;
   prop.hp=Math.max(0,prop.hp-damage);prop.hit=.14;
@@ -888,7 +1042,7 @@ function damageProp(prop,damage,owner){
   if(prop.kind==='barrel'){
     const radius=126;
     const force=30+run.wave*3;
-    run.effects.push({type:'explosion',x:prop.x,y:prop.y,radius,life:.42,color:'#ffb25d'});
+    blastEffect(prop,radius,'#ffb25d');
     particles(prop.x,prop.y,'#ffbc6a',25,245);
     for(const enemy of [...run.enemies]){
       if(enemy.hp>0&&distance(enemy,prop)<radius+enemy.r){hitEnemy(enemy,Math.round(force*(enemy.boss?.65:1)),owner,false);if(!enemy.boss&&enemy.hp>0){const a=Math.atan2(enemy.y-prop.y,enemy.x-prop.x);move(enemy,Math.cos(a)*42,Math.sin(a)*42);}}
@@ -926,6 +1080,12 @@ const waveIntroductions=[
   ['maw','Quarry Maw','The final boss alternates dense rings and focused volleys.'],
 ].map(([type,name,description])=>({type,name,description}));
 const bossTypes=['warden','hive','titan','maw'];
+const bossMoves=[
+  'A second, slower ring closes the gaps between bolts.',
+  'Flanking hunters join the attack as the hive sprays venom.',
+  'Rockfalls target your last position before each charge.',
+  'Alternating spiral volleys bend toward the edges of the arena.'
+];
 const monsterSpecs={
   crawler:{r:16,hp:11,speed:151,weight:10},
   runner:{r:13,hp:8,speed:194,weight:7,runner:true},
@@ -944,6 +1104,15 @@ const monsterSpecs={
   wisp:{r:14,hp:19,speed:184,weight:4,shooter:true,volley:1.8},
   broodling:{r:29,hp:46,speed:110,weight:2,brute:true,volley:4.5},
 };
+
+function waveEventFor(wave,config=run?.config??options){
+  if(!isSurvival(config))return null;
+  const stage=wave%20+1;
+  if([4,11,18].includes(stage))return {kind:'swarm',title:'Swarm',hint:'Swarm · Dodge the packs'};
+  if([7,13,19].includes(stage))return {kind:'quake',title:'Survival',hint:'Survive the cave-in · Avoid amber rings'};
+  if(stage===15)return {kind:'twin',title:'Double boss',hint:'Double boss · Defeat both'};
+  return null;
+}
 
 function waveIntro(wave=run.wave,config=run.config){
   const intro=waveIntroductions[isRaid(config)?(Math.min(3,wave)+1)*5-1:wave%waveIntroductions.length];
@@ -1002,6 +1171,25 @@ function queueSlime(requested=null,preferred=null){
   return true;
 }
 
+function monsterHealth(type,wave,players,hpScale,survival,raid){
+  // Let everyone build a kit before the first boss. Pressure rises fastest
+  // between the first two bosses, then tapers as the mixed packs get denser.
+  if(bossTypes.includes(type)){
+    const bossScale=survival?1+minmax(wave-4,0,7)*.25:1;
+    return Math.round((raid?540+wave*350:(350+wave*105)*bossScale)*(1+(players-1)*.52)*hpScale);
+  }
+  const spec=monsterSpecs[type]??monsterSpecs.crawler;
+  if(raid)wave=wave*3+3;
+  const pressure=survival?minmax(wave-2,0,8)+.2*Math.max(0,wave-10):0;
+  const toughness=wave*2.6+wave*wave*.105+2*pressure*pressure;
+  const partyScale=1+(players-1)*.4*Math.min(1,pressure*.2);
+  return Math.round((spec.hp+toughness*(spec.eliteType?1.65:1))*hpScale*partyScale);
+}
+
+function bossHealthShare(event,boss,twin=false){
+  return boss&&event?.kind==='twin' ? (twin ? .42 : .72) : 1;
+}
+
 function spawnSlime(warning){
   const type=warning.type??spawnSpecies(),bossIndex=bossTypes.indexOf(type),boss=bossIndex>=0;
   if(!boss&&run.enemies.length>=140)return false;
@@ -1009,25 +1197,29 @@ function spawnSlime(warning){
   const wave=isRaid()?run.wave*3+3:run.wave;
   const spec=monsterSpecs[type]??monsterSpecs.crawler;
   const r=spawnRadius(type),x=warning.x,y=warning.y;
-  // Let everyone build a kit before the first boss. Pressure rises fastest
-  // between the first two bosses, then tapers as the mixed packs get denser.
   const survival=isSurvival();
-  const pressure=survival?minmax(wave-2,0,8)+.2*Math.max(0,wave-10):0;
-  const toughness=wave*2.6+wave*wave*.105+2*pressure*pressure;
-  const partyScale=1+(run.team.length-1)*.4*Math.min(1,pressure*.2);
-  const bossScale=survival?1+minmax(wave-4,0,7)*.25:1;
   const pace=survival?Math.min(75,wave*6):Math.min(68,wave*2.6);
   const elite=Boolean(spec.eliteType);
-  const hp=boss?(isRaid()?540+run.wave*350:(350+run.wave*105)*bossScale)*(1+(run.team.length-1)*.52)*tuning.hp:
-    Math.round((spec.hp+toughness*(elite?1.65:1))*tuning.hp*partyScale);
+  const share=bossHealthShare(run.waveEvent,boss,warning.twin);
+  const hp=monsterHealth(type,run.wave,run.team.length,tuning.hp*share,survival,isRaid());
   const speed=(boss?[104,96,126,112][bossIndex]:spec.speed+pace+Math.random()*12)*tuning.speed;
   const enemy={id:++run.serial,type,x,y,r,hp,maxHp:hp,speed,hit:0,seed:Math.random()*fullCircle,
     brute:boss||Boolean(spec.brute),runner:Boolean(spec.runner),elite:!boss&&elite,shooter:!boss&&Boolean(spec.shooter),splitter:!boss&&Boolean(spec.splitter),eliteType:boss?null:spec.eliteType??null,
     eliteShield:type==='bulwark'?Math.ceil(hp*.24):0,face:0,volley:boss?1.8:1.15+Math.random()*1.2,sprint:0,spawnMark:.4,spawnX:x,spawnY:y};
   if(type==='burrower')enemy.eliteShield=Math.ceil(hp*.12);
   if(type==='detonator')enemy.fuse=-1;
+  // Keep each species' debut unmutated so its normal silhouette is learnable.
+  if(survival&&wave>=5&&!boss&&!elite&&type!=='detonator'&&type!==waveIntro().type){
+    const mutations=wave>=11?['armor','poison','explosive']:wave>=8?['armor','poison']:['armor'];
+    if(enemy.seed/fullCircle<Math.min(.16,.07+.006*(wave-5))){
+      enemy.mutation=mutations[enemy.id%mutations.length];
+      if(enemy.mutation==='armor')enemy.eliteShield=Math.ceil(hp*.32);
+    }
+  }
   if(boss){
-    Object.assign(enemy,{boss:true,bossIndex});run.bossPending=false;
+    Object.assign(enemy,{boss:true,bossIndex});
+    if(warning.twin)run.twinPending=false;
+    else run.bossPending=false;
     $('alert').textContent=waveIntroductions.find(intro=>intro.type===type).name.toUpperCase();
     $('alert').hidden=false;alertLeft=2.5;
   }
@@ -1097,6 +1289,9 @@ function attack(p, slot, dt) {
   const origin={x:p.x+mount.x*1.19,y:p.y+mount.y*1.19};
   slot.angle=Math.atan2(nearest.y-origin.y,nearest.x-origin.x);
   slot.flash=.12;
+  if(weapon.kind==='gun'&&!['laser','flame','cone','burst','blast'].includes(weapon.pattern)&&weapon.name!=='Solar Drill'&&run.effects.length<150){
+    run.effects.push({type:'case',x:origin.x,y:origin.y,angle:slot.angle+(Math.cos(slot.angle)<0?1:-1)*1.92,life:.48});
+  }
   slot.fireIn = weaponCooldown(weapon, slot.rank, p, synergy);
   if(weapon.pattern==='minigun'){
     slot.heat=Math.min(1,slot.heat+.18);slot.fireIn=Math.max(.045,slot.fireIn*(1-slot.heat*.24));
@@ -1149,7 +1344,7 @@ function attack(p, slot, dt) {
 }
 
 function combatNumber(x, y, value) {
-  if (save.effects && run.effects.length < 160) run.effects.push({ type:'number', x, y, value, life:.55 });
+  if ((save.effects||online) && run.effects.length < 160) run.effects.push({ type:'number', x, y, value, life:.55 });
 }
 
 function damageSlime(enemy, damage, critical = false, owner = null) {
@@ -1164,9 +1359,23 @@ function damageSlime(enemy, damage, critical = false, owner = null) {
   enemy.hit = critical ? .19 : .11;
   if (damage >= 1) combatNumber(enemy.x, enemy.y-14, critical ? `CRIT ${Math.round(damage)}` : Math.round(damage));
   particles(enemy.x, enemy.y, enemy.hp <= 0 ? '#79bf4e' : critical ? '#ffec9b' : '#ccdf89', enemy.hp <= 0 ? 12 : critical ? 7 : 3, critical ? 150 : 105);
+  if(enemy.hp>0&&enemy.boss&&!enemy.phaseTwo&&enemy.hp<enemy.maxHp*.5){
+    enemy.phaseTwo=true;
+    enemy.volleyPhase=0;
+    enemy.volley=.95;
+    run.effects.push({type:'elite',x:enemy.x,y:enemy.y,radius:enemy.r*2.4,life:.6,color:'#ff674a'});
+    combatNumber(enemy.x,enemy.y-enemy.r*1.7,'PHASE II');
+  }
   if (enemy.hp > 0) return;
   run.kills++;
-  if(owner)owner.kills=(owner.kills??0)+1;
+  if(owner){
+    owner.kills=(owner.kills??0)+1;
+    const type=monsterType(enemy);
+    owner.monsterKills??={};
+    owner.monsterKills[type]=(owner.monsterKills[type]??0)+1;
+  }
+  if(enemy.mutation==='poison')warnHazard('poison',enemy,54,.65);
+  if(enemy.mutation==='explosive')warnHazard('explosive',enemy,74,.9);
   const luck=Math.min(.9,Math.max(0,owner?.luck??0));
   const bonus=Math.random()<luck*.25?1:0;
   const survival=isSurvival();
@@ -1197,6 +1406,12 @@ function hitEnemy(enemy,damage,player,critical) {
   }
 }
 
+function waveDamage(wave,survival){return survival ? 1+minmax(wave-4,0,5)*.2 : 1;}
+function contactDamage(e,wave){
+  if(e.type==='detonator')return 12+wave*.42;
+  return (e.boss?13+Math.floor(wave*.45):e.brute?8+Math.floor(wave*.48):5+Math.floor(wave*.35))*(e.eliteType==='charger'&&e.sprint>0?1.45:1);
+}
+
 function hurtPlayer(p,damage,e) {
   if (p.hp <= 0 || p.inv > 0) return;
   if (Math.random() < p.dodge) {
@@ -1204,7 +1419,7 @@ function hurtPlayer(p,damage,e) {
     combatNumber(p.x,p.y-30,'DODGE');
     return;
   }
-  const pressure = isSurvival() ? 1 + minmax(run.wave-4,0,5)*.2 : 1;
+  const pressure = waveDamage(run.wave,isSurvival());
   const scaled = damage * pressure * difficulties[run.config.difficulty].damage;
   const armorMultiplier = p.armor >= 0 ? 100 / (100 + p.armor * 7) : 1 + Math.min(.75, -p.armor * .07);
   const received = Math.max(1, Math.round(scaled * armorMultiplier));
@@ -1424,11 +1639,26 @@ function enemyVolley(enemy, player) {
     if (enemy.bossIndex === 1) { radial = true; count = 9; speed = 240; for(let i=0;i<2;i++)queueSlime('crawler',{x:enemy.x+(i*2-1)*60,y:enemy.y+35}); }
     if (enemy.bossIndex === 2) { count = 5; spread = .23; speed = 315; enemy.windup=.42; combatNumber(enemy.x,enemy.y-enemy.r,'CHARGE'); }
     if (enemy.bossIndex === 3) { radial = phase%3!==0; count = radial ? 16 : 7; spread = .17; speed = 280 + phase%2*35; }
+    if(enemy.phaseTwo){
+      if(enemy.bossIndex===0){radial=true;count=9;}
+      if(enemy.bossIndex===1){
+        radial=false;count=7;spread=.27;slow=.8;
+        if(phase%2)queueSlime('runner');
+      }
+      if(enemy.bossIndex===2)warnHazard('rock',player,83,1.2);
+      if(enemy.bossIndex===3){radial=true;count=15;speed=242;}
+    }
   }
   const aim = Math.atan2(player.y-enemy.y,player.x-enemy.x);
+  const launch=(angle,velocity)=>{
+    const shot={id:++run.serial,x:enemy.x,y:enemy.y,dx:Math.cos(angle)*velocity,dy:Math.sin(angle)*velocity,damage,hostile:true,life:2.6,slow};
+    if(enemy.phaseTwo&&enemy.bossIndex===3)shot.curve=phase%2 ? .89 : -.89;
+    run.shots.push(shot);
+  };
   for (let i = 0; i < count; i++) {
     const angle = radial ? aim + (i + phase*.5) * fullCircle / count : aim + (i-(count-1)/2)*spread;
-    run.shots.push({id:++run.serial,x:enemy.x,y:enemy.y,dx:Math.cos(angle)*speed,dy:Math.sin(angle)*speed,damage,hostile:true,life:2.6,slow});
+    launch(angle,speed);
+    if(enemy.phaseTwo&&enemy.bossIndex===0)launch(angle+Math.PI/count,speed*.68);
   }
 }
 
@@ -1476,6 +1706,72 @@ function bankLeftoverSalvage(party) {
   run.drops = [];
 }
 
+function warnHazard(kind,{x,y},radius,delay){
+  run.hazards??=[];
+  if(run.hazards.length<16)run.hazards.push({kind,x,y,radius,time:delay,delay});
+}
+
+function updateHazards(dt){
+  if(!run.hazards?.length)return;
+  run.hazards=run.hazards.filter(h=>{
+    h.time-=dt;
+    if(h.time>0)return true;
+    const poison=h.kind==='poison';
+    if(!poison)blastEffect(h,h.radius,h.kind==='rock'?'#ffce8c':'#fd7841');
+    if(h.tick===undefined||h.time<=h.tick){
+      for(const p of run.team)if(p.hp>0&&distance(h,p)<h.radius+p.r*.4)hurtPlayer(p,poison?2:h.kind==='rock'?7:9);
+      h.tick=h.time-.85;
+    }
+    return poison&&h.time> -2.3;
+  });
+}
+
+function updateWaveEvent(dt){
+  if(!run.waveEvent||run.time<2&&!run.twinPending)return;
+  if(run.twinPending&&run.time<waveDuration(run.wave)*.55&&!run.warnings.some(w=>w.twin)){
+    if(queueSlime('warden'))run.warnings[run.warnings.length-1].twin=true;
+  }
+  run.eventTimer-=dt;
+  if(run.eventTimer>0)return;
+  if(run.waveEvent.kind==='swarm'){
+    const count=Math.min(6+run.team.length*2,130-run.enemies.length-run.warnings.length);
+    for(let i=0;i<count;i++)queueSlime('crawler');
+    run.eventTimer=7;
+  }else if(run.waveEvent.kind==='quake'){
+    for(const player of run.team)if(player.hp>0)warnHazard('rock',player,72,1.25);
+    run.eventTimer=4.8;
+  }
+}
+
+// Redirect the projectile itself so guests can see and follow each successive hit.
+function rebound(shot,hit){
+  shot.bounces??=(shot.pattern==='chain'?2:1)+(shot.evolved?1:0);
+  if(!shot.bounces)return false;
+  shot.hitIds??=[];
+  const candidates=run.enemies.filter(e=>e!==hit&&e.hp>0&&!shot.hitIds.includes(e.id)&&distance(e,hit)<138);
+  const next=nearestFighter(candidates,hit);
+  if(!next)return false;
+  const angle=Math.atan2(next.y-hit.y,next.x-hit.x),speed=820;
+  shot.bounces--;
+  shot.hitIds.push(hit.id);
+  shot.x=hit.x;shot.y=hit.y;
+  shot.dx=Math.cos(angle)*speed;shot.dy=Math.sin(angle)*speed;
+  shot.life=distance(hit,next)/speed+.092;
+  shot.damage=Math.ceil(shot.damage*.74);
+  run.effects.push({type:'link',x:hit.x,y:hit.y,tx:next.x,ty:next.y,life:.17,color:'#f071cd'});
+  return true;
+}
+
+// The guest follows the same curved trajectory between host updates.
+function advanceShot(shot,dt){
+  if(shot.curve){
+    const a=shot.curve*dt,c=Math.cos(a),s=Math.sin(a),dx=shot.dx;
+    shot.dx=dx*c-shot.dy*s;shot.dy=dx*s+shot.dy*c;
+  }
+  shot.x+=shot.dx*dt;
+  shot.y+=shot.dy*dt;
+}
+
 function fight(dt) {
   const tuning=difficulties[run.config.difficulty];
   const raid=isRaid(),duration=waveDuration(run.wave,run.config);
@@ -1498,6 +1794,8 @@ function fight(dt) {
     if(p.revive>=2.7){p.hp=Math.max(1,Math.ceil(p.maxHp*.35));p.inv=2;p.revive=0;run.revives++;}
   });
   run.time = Math.max(0, run.time - dt);
+  updateWaveEvent(dt);
+  updateHazards(dt);
   if(run.bossPending&&run.time<(raid?duration-1.0:duration*.72)&&!run.warnings.some(w=>bossTypes.includes(w.type))){
     queueSlime(waveIntro().type);
   }
@@ -1543,9 +1841,9 @@ function fight(dt) {
         if(e.fuse<=0){
           e.hp=0;
           const radius=94;
-          run.effects.push({type:'explosion',x:e.x,y:e.y,radius,life:.42,color:'#ff9752'});
+          blastEffect(e,radius,'#ff9752');
           particles(e.x,e.y,'#ffc174',25,235);
-          for(const player of run.team)if(player.hp>0&&distance(player,e)<radius+player.r)hurtPlayer(player,12+run.wave*.42,e);
+          for(const player of run.team)if(player.hp>0&&distance(player,e)<radius+player.r)hurtPlayer(player,contactDamage(e,run.wave),e);
           for(const prop of run.props??[])if(prop.hp>0&&distance(prop,e)<radius+prop.r)damageProp(prop,20+run.wave*2,null);
           continue;
         }
@@ -1558,11 +1856,12 @@ function fight(dt) {
       e.volley -= dt;
       if (e.volley <= 0 && (e.boss||length<610)) {
         e.volley = e.boss?[1.85,2.8,2.5,1.6][e.bossIndex]:monsterSpecs[e.type]?.volley??(e.eliteType==='bulwark'?4:e.eliteType==='shaman'?3.4:e.eliteType==='charger'?2.8:e.elite?2.3:2.1);
+        if(e.phaseTwo)e.volley*=.91;
         enemyVolley(e,p);
       }
     }
     if(e.type!=='detonator'&&e.spawnMark<=0&&distance(e,p)<e.r+p.r&&p.inv<=0){
-      const damage = (e.boss ? 13+Math.floor(run.wave*.45) : e.brute ? 8+Math.floor(run.wave*.48) : 5+Math.floor(run.wave*.35))*(e.eliteType==='charger'&&e.sprint>0?1.45:1);
+      const damage=contactDamage(e,run.wave);
       const before=p.hp;
       hurtPlayer(p,damage,e);
       if(e.type==='leech'&&e.hp>0&&p.hp<before)e.hp=Math.min(e.maxHp,e.hp+Math.ceil((before-p.hp)*2.2));
@@ -1573,8 +1872,7 @@ function fight(dt) {
   for (const p of alive) for (const slot of p.kit) attack(p, slot, dt);
   run.shots = run.shots.filter(shot => {
     const fromX=shot.x,fromY=shot.y;
-    shot.x += shot.dx * dt;
-    shot.y += shot.dy * dt;
+    advanceShot(shot,dt);
     shot.life -= dt;
     if (shot.hostile) {
       const target = shotContacts(shot,fromX,fromY,[...alive,...(run.props??[])])[0];
@@ -1590,19 +1888,13 @@ function fight(dt) {
       const prop=hit.kind==='barrel'||hit.kind==='crate';
       if(prop)damageProp(hit,shot.damage,owner);else hitEnemy(hit,shot.damage,owner,shot.critical);
       if(!prop&&shot.pattern==='flame')igniteEnemy(hit,Math.max(4,shot.damage*.8),2.2,owner);
+      if(!prop&&shot.pattern==='burst')igniteEnemy(hit,Math.max(2,shot.damage*.15),1.2,owner);
       if (shot.pattern==='blast') {
         const radius = shot.evolved?112:83;
-        run.effects.push({type:'explosion',x:hit.x,y:hit.y,radius,life:.4,color:shot.magic?'#ca84fc':'#ff883f'});
+        blastEffect(hit,radius,shot.magic?'#ca84fc':'#ff883f');
         run.enemies.filter(e=>e!==hit&&e.hp>0&&distance(e,hit)<radius).forEach(e=>hitEnemy(e,Math.round(shot.damage*.65),owner,false));
         for(const other of run.props??[])if(other!==hit&&other.hp>0&&distance(other,hit)<radius)damageProp(other,Math.round(shot.damage*.65),owner);
-      } else if (shot.magic&&!prop) {
-        const jumpCount = (shot.pattern === 'chain' ? 2 : 1)+(shot.evolved?1:0);
-        const jumps = run.enemies.filter(e=>e!==hit&&e.hp>0&&distance(e,hit)<118).sort((a,b)=>distance(a,hit)-distance(b,hit)).slice(0,jumpCount);
-        for (const jump of jumps) {
-          run.effects.push({type:'link',x:hit.x,y:hit.y,tx:jump.x,ty:jump.y,life:.17});
-          hitEnemy(jump,Math.ceil(shot.damage*.65),owner,false);
-        }
-      }
+      } else if (shot.magic&&!prop&&rebound(shot,hit))return true;
       if (!(shot.pierce > 0)) return false;
       shot.pierce--;
       (shot.hitIds??=[]).push(hit.id);
@@ -1636,6 +1928,7 @@ function fight(dt) {
     return q.life > 0;
   });
   run.effects = run.effects.filter(effect => { effect.life -= dt; return effect.life > 0; });
+  if(run.scorches?.length)run.scorches=run.scorches.filter(mark=>(mark.life-=dt)>0);
   if(run.effects.length>240)run.effects.splice(0,run.effects.length-240);
   if(run.shots.length>420)run.shots.splice(0,run.shots.length-420);
   if (run.drops.length > 550 && collectors.length) {
@@ -1648,7 +1941,7 @@ function fight(dt) {
   if (!collectors.length) finish(false);
   else if(isCompetitive()&&competitiveComplete())finish(true);
   else if(raid&&run.time===0&&(bossAlive||run.bossPending))finish(false);
-  else if(!run.bossPending&&!bossAlive&&(raid||run.time===0)){
+  else if(!run.bossPending&&!run.twinPending&&!bossAlive&&(raid||run.time===0)){
     bankLeftoverSalvage(collectors);
     clearWave();
   }
@@ -2242,7 +2535,7 @@ function drawMonster(g,e,time=0){
   const r=e.r??16,seed=e.seed??0,type=monsterType(e),sprite=getMonsterSprite(type,seed);
   const preview=Boolean(e.preview);
   const eliteTone={charger:'#e2a45e',bulwark:'#a4c6c5',shaman:'#c6a3df',spitter:'#b6eb78'}[e.eliteType];
-  const tone=e.boss?'#f0ba70':eliteTone??'#d3c181';
+  const tone=e.phaseTwo?'#ff7349':e.boss?'#f0ba70':eliteTone??'#d3c181';
   g.save();g.translate(e.x,e.y);
   if(type==='wisp')castShadow(g,2,r*.62,r*.81,r*.44,r*.6);
   else castShadow(g,3,6,r*1.14,r*.76,r*.4);
@@ -2250,6 +2543,14 @@ function drawMonster(g,e,time=0){
   if(!preview&&(e.boss||e.elite)){
     if(e.boss||e.windup>0)glow(g,0,0,r*1.95,tone,.23);
     g.strokeStyle=tone;g.lineWidth=e.boss?2.3:1.5;g.beginPath();g.arc(0,0,r*1.41,0,fullCircle);g.stroke();
+    if(e.phaseTwo){
+      g.save();g.rotate(save.effects?time*.64:0);
+      for(let i=0;i<8;i++){
+        g.rotate(fullCircle/8);
+        weaponShape(g,[[-6,-r*1.35],[0,-r*1.60],[6,-r*1.35]],'#ffb35a','#8f371d');
+      }
+      g.restore();
+    }
   }
   if(!preview&&e.windup>0){
     if(!e.elite&&!e.boss)glow(g,0,0,r*1.82,'#e8b978',.29);
@@ -2281,6 +2582,25 @@ function drawMonster(g,e,time=0){
     g.strokeStyle='#483b2cbc';g.lineWidth=Math.max(1,r*.07);g.beginPath();g.moveTo(-r*.73,-r*.31);g.lineTo(-r*.53,-r*.09);g.lineTo(-r*.62,r*.12);g.stroke();
   }
   g.restore();
+  if(!preview&&e.mutation){
+    g.save();g.translate(0,-r*.9);g.scale(r/19,r/19);
+    if(e.mutation==='armor'&&e.eliteShield>0){
+      weaponShape(g,[[-10,-6],[0,-9],[10,-6],[8,3],[0,9],[-8,3]],'#7d98ae','#192532',2);
+      weaponLine(g,[[-7,-4],[0,-6],[7,-4]],'#e6fcff',2);
+      weaponLine(g,[[0,-5],[0,5]],'#afcada',2);
+    }else if(e.mutation==='poison'){
+      for(let i=-1;i<=1;i++){
+        const h=(save.effects?Math.sin(time*4+seed+i)*2:0)+Math.abs(i)*4;
+        ellipse(g,'#342038',i*8,h,5,6);ellipse(g,'#cb72ed',i*8,h,3.5,4.5);
+        ellipse(g,'#ffe3ff',i*8-1,h-2,1.3,1.3);
+      }
+    }else if(e.mutation==='explosive'){
+      weaponLine(g,[[0,1],[1,-5],[6,-7]],'#fba052',3);
+      ellipse(g,'#3e211b',0,4,8,7);ellipse(g,'#e85526',0,4,6,5);
+      ellipse(g,'#ffe0a1',6,-7,3,3);ellipse(g,'#ffd786',-2,2,2,1.5);
+    }
+    g.restore();
+  }
   if(!preview&&e.burnTime>0){
     for(let i=0;i<3;i++){
       const x=Math.sin(seed+i*4.4)*r*.90,y=-r*.34-r*.54*Math.abs(Math.sin(time*7+i+seed));
@@ -2291,6 +2611,7 @@ function drawMonster(g,e,time=0){
     const barY=-r*1.64-5,barW=r*2.25;
     box(g,'#172820',-barW/2,barY,barW,6);
     box(g,tone,-barW/2+1,barY+1,(barW-2)*minmax(e.hp/(e.maxHp??e.hp??1),0,1),4);
+    if(e.boss)box(g,'#fff3bc',-1,barY-1,2,8);
   }
   g.restore();
 }
@@ -2500,7 +2821,65 @@ function drawAvatarFace(g,profile,outfit,actor,now,accent){
   if(gear==='scar'||['slate','ember'].includes(outfit.material))avatarCrack(g,[[16,-10],[14,-4],[18,0],[17,4]],outfit.material);
 }
 
-function drawBody(g,profile,stride=0,actor=null,now=0){
+// Read equipment from the same inventory as the stat sheet so that gifts,
+// sales, reconnects and guest snapshots can't leave a stale costume behind.
+const gearSlots = [
+  'charm','boots','helmet','armor','boots','lens','charm','helmet',
+  'boots','lens','charm','belt','charm','armor','helmet','armor',
+  'lens','boots','boots','belt','lens','charm','armor','belt',
+  'helmet','armor','belt','lens','charm'
+];
+function visibleGear(actor){
+  const worn={};
+  if(!actor?.items)return worn;
+  for(const id in actor.items){
+    const item=items[id],slot=gearSlots[item?.family];
+    if(slot && actor.items[id]>0 && (!worn[slot] || worn[slot].rank<item.rank))worn[slot]=item;
+  }
+  return worn;
+}
+
+function drawGearLayers(g,{helmet,armor,charm,lens,belt}){
+  const ink='#221d1a';
+  if(helmet){
+    const steel=helmet.family===7?'#607749':helmet.family===2?'#647582':'#94523b';
+    avatarPoly(g,[[-21,-13],[-18,-24],[-10,-29],[7,-30],[16,-26],[21,-14],[11,-12],[-16,-10]],steel,ink,2);
+    avatarPoly(g,[[-16,-24],[-9,-28],[6,-29],[14,-25],[3,-26],[-11,-24],[-17,-17]],'#eff5d979');
+    avatarPoly(g,[[-4,-30],[3,-30],[6,-13],[-3,-13]],'#414141',ink);
+    avatarPoly(g,[[-23,-15],[-2,-17],[20,-16],[24,-12],[0,-12],[-22,-10]],tierColors[helmet.rank],ink,1.5);
+    avatarBolt(g,-15,-13,1.2);avatarBolt(g,14,-14,1.2);avatarBolt(g,0,-20,3);
+  }
+  if(armor){
+    for(const side of [-1,1]){
+      g.save();g.scale(side,1);
+      avatarPoly(g,[[17,1],[23,-1],[29,3],[31,12],[25,17],[16,12]],'#58616a',ink,1.8);
+      avatarPoly(g,[[17,1],[23,-2],[29,2],[31,8],[25,6],[17,7]],tierColors[armor.rank],ink,1);
+      if(armor.family===13)avatarPoly(g,[[23,2],[28,-6],[27,3]],'#f2cc92',ink);
+      avatarBolt(g,22,10,1.7);avatarLine(g,[[26,9],[29,10]],'#bbc3c2',1.4);g.restore();
+    }
+  }
+  if(lens){
+    avatarLine(g,[[14,-3],[23,-6]],ink,4);avatarLine(g,[[15,-3],[22,-5]],tierColors[lens.rank],1.8);
+    g.beginPath();g.arc(8.5,-1,6.6,0,fullCircle);g.lineWidth=3.6;g.strokeStyle=ink;g.stroke();
+    g.lineWidth=1.9;g.strokeStyle=tierColors[lens.rank];g.stroke();
+    ellipse(g,lens.family===5?'#ef414554':'#89d9ff60',8.5,-1,5.6,5.6);
+    avatarLine(g,[[4.8,-2],[7.2,-4.5]],'#fffede',1.4);
+  }
+  if(belt){
+    avatarPoly(g,[[-18,16],[-4,20],[9,19],[18,15],[15,22],[2,25],[-13,23]],'#5d4029',ink,1.4);
+    avatarPoly(g,[[-17,16],[-9,18],[-10,25],[-18,23]],tierColors[belt.rank],ink,1.4);
+    avatarBolt(g,-14,20,1.3);avatarBolt(g,12,20,1.3);
+  }
+  if(charm){
+    const chain=[[-18,11],[-13,17],[0,22],[13,17],[18,11]];
+    avatarLine(g,chain,ink,2.8);avatarLine(g,chain,'#e8bd77',1.1);
+    avatarPoly(g,[[-5,21],[0,18],[5,21],[3,26],[0,28],[-4,25]],tierColors[charm.rank],ink,1.5);
+    ellipse(g,charm.family===6?'#9f2941':'#386662',0,22.5,2.2,2.6);
+    ellipse(g,'#faf9ca',-.7,21.8,.9,.9);
+  }
+}
+
+function drawBody(g,profile,stride=0,actor=null,now=0,worn=visibleGear(actor)){
   const outfit=avatarOutfits[profile.name]??avatarOutfits.Quarryhand;
   const [,width,height,accent]=characterLooks[outfit.seed]??characterLooks[0];
   const hurt=Boolean(actor&&actor.inv>.45),sway=actor&&save.effects?Math.sin(stride)*.045:0;
@@ -2508,11 +2887,12 @@ function drawBody(g,profile,stride=0,actor=null,now=0){
   drawAvatarSkin(g,profile,outfit);
   g.save();g.scale(.95,.95);avatarAdornment(g,profile,outfit,accent);g.restore();
   g.save();g.translate(0,1);g.scale(.92,.92);drawAvatarFace(g,profile,outfit,actor,now,accent);g.restore();
+  drawGearLayers(g,worn);
   if(actor&&actor.hp>0&&actor.hp<actor.maxHp*.35){avatarCrack(g,[[-19,-2],[-15,1],[-18,5],[-15,9]],outfit.material);avatarLine(g,[[19,12],[17,15]],'#f4c18a7e',.8);}
   g.restore();
 }
 
-function drawAvatarLimbs(g,profile,stride=0){
+function drawAvatarLimbs(g,profile,stride=0,boots=null){
   const outfit=avatarOutfits[profile.name]??avatarOutfits.Quarryhand;
   const [,width,,accent]=characterLooks[outfit.seed]??characterLooks[0];
   const step=Math.sin(stride)*1.9,phase=Math.sin(stride)*1.3;
@@ -2521,7 +2901,13 @@ function drawAvatarLimbs(g,profile,stride=0){
     g.save();g.translate(side*bootX,24+side*step);g.scale(side*.78,.78);
     avatarPoly(g,[[-6,-6],[5,-5],[7,0],[11,3],[10,7],[-7,7],[-9,4]],'#32271f','#211d18',1.4);
     avatarPoly(g,[[-5,-4],[4,-4],[6,1],[10,3],[8,4],[-6,4]],outfit.material==='slate'?'#605e50':accent);
-    avatarLine(g,[[-6,5],[9,5]],'#bc9a6d',1);avatarLine(g,[[-4,-1],[1,1]],'#c4b28e',.9);avatarBolt(g,3,-2,1.1);g.restore();
+    avatarLine(g,[[-6,5],[9,5]],'#bc9a6d',1);avatarLine(g,[[-4,-1],[1,1]],'#c4b28e',.9);avatarBolt(g,3,-2,1.1);
+    if(boots){
+      avatarPoly(g,[[-7,-2],[7,-5],[13,2],[13,8],[-8,8]],boots.family===18?'#5f676b':'#9d5d32','#221f19',2);
+      avatarPoly(g,[[-7,5],[5,4],[8,0],[12,2],[13,7],[-7,7]],tierColors[boots.rank],'#221f19',1.1);
+      avatarBolt(g,3,1,1.6);
+    }
+    g.restore();
     g.save();g.translate(side*armX,8+side*phase);g.scale(side*.77,.77);
     ellipse(g,'#211e18',.3,2.5,6.7,8.7);ellipse(g,'#48372a',1,2.5,5.5,7.4);
     avatarPoly(g,[[-2,-7],[3,-5],[5,0],[3,4],[-3,2]],accent);avatarLine(g,[[-3,-1],[4,0]],'#dec39b85',1.1);
@@ -2529,13 +2915,75 @@ function drawAvatarLimbs(g,profile,stride=0){
   }
 }
 
+let weaponDemos=[],lastDemoDraw=0;
+const steadyPreviews=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+function paintWeaponDemo(canvas,now,still){
+  const g=canvas.getContext('2d');
+  const id=Number(canvas.dataset.demo ?? canvas.dataset.weaponPortrait);
+  const w=weapons[id],rank=Number(canvas.dataset.rank)||1;
+  if(!w)return;
+  const {pattern,kind,name}=w;
+  const cycle=Math.max(.50,w.delay*1.5);
+  const phase=still ? .24 : (now/1000/cycle+id*.14)%1;
+  const recoil=Math.max(0,1-phase*4);
+  const scale=Math.min(canvas.width/79,canvas.height/41);
+  g.clearRect(0,0,canvas.width,canvas.height);
+  g.save();g.translate(canvas.width*.5,canvas.height*.5);g.scale(scale,scale);
+  if(kind==='axe'){
+    g.translate(-12,0);
+    const arc=pattern==='pulse'?Math.PI:.65;
+    const swing=Math.min(1,phase*2.7);
+    const angle=-.27+.55*(phase<.37?swing:(1-phase)/.63);
+    g.globalAlpha=Math.max(.10,1-phase*1.4);
+    g.beginPath();g.arc(0,0,pattern==='pulse'?9+swing*10:31,-arc,arc);
+    g.strokeStyle='#ff7850';g.lineWidth=2.4;g.stroke();
+    g.strokeStyle='#fff1c7';g.lineWidth=.9;g.stroke();g.globalAlpha=1;
+    g.rotate(angle);drawWeaponGraphic(g,w,{rank,flash:0});
+  }else{
+    g.translate(-19-recoil*3,1);
+    drawWeaponGraphic(g,w,{rank,flash:.12*recoil});
+    const {muzzle}=weaponArt(name);
+    g.translate(muzzle,0);
+    if(pattern==='laser'){
+      g.globalAlpha=Math.max(0,1-phase*1.6);
+      weaponLine(g,[[0,0],[52,0]],'#7bd8f2',5);
+      weaponLine(g,[[0,0],[52,0]],'#effffd',1.5);
+    }else{
+      const ammo=name==='Ash Cannon'?'cannon':name==='Solar Drill'?'drill':undefined;
+      const tile=ammoSprite(ammoKind({magic:kind==='magic',pattern,ammo}));
+      const angles=pattern==='spread'?[-.24,0,.24]:pattern==='burst'?[-.10,.10]:
+        pattern==='cone'||pattern==='flame'?[-.32,0,.32]:pattern==='orbit'?[0,fullCircle/3,-fullCircle/3]:[0];
+      g.globalAlpha=minmax((.9-phase)*4,0,1);
+      for(const angle of angles){
+        g.save();g.rotate(angle);g.translate(4+phase*(pattern==='orbit'?23:53),0);
+        const size=angles.length>1 ? .32 : .46;g.scale(size,size);
+        g.drawImage(tile,-44,-16,68,32);g.restore();
+      }
+    }
+  }
+  g.restore();
+}
+
+function drawWeaponDemos(now,initial=false){
+  const still=!save.effects||steadyPreviews?.matches;
+  if(!initial && (still||now-lastDemoDraw<42))return;
+  lastDemoDraw=now;
+  for(const canvas of weaponDemos)paintWeaponDemo(canvas,now,still);
+}
+
 function drawPortraits(){
+  weaponDemos=panel.querySelectorAll?.(mode==='weapon'?'[data-weapon-portrait]':'[data-demo]')??[];
+  drawWeaponDemos(performance.now(),true);
   for(const canvas of panel.querySelectorAll?.('[data-portrait]')??[]){
     const g=canvas.getContext('2d'),profile=classes[Number(canvas.dataset.portrait)];if(!profile)continue;
     const scale=Math.min(canvas.width/72,canvas.height/73);
     g.clearRect(0,0,canvas.width,canvas.height);g.save();g.translate(canvas.width/2,canvas.height*.49);g.scale(scale,scale);
-    ellipse(g,'#13110d88',2,25,28,7);drawAvatarLimbs(g,profile);drawBody(g,profile);g.restore();
+    const actor=run?.team?.[Number(canvas.dataset.avatarSeat)],worn=visibleGear(actor);
+    ellipse(g,'#13110d88',2,25,28,7);drawAvatarLimbs(g,profile,0,worn.boots);drawBody(g,profile,0,actor,0,worn);
+    globalThis.kotatoJourney?.drawStyle(g,Number(canvas.dataset.stylePreview ?? actor?.cosmetic ?? globalThis.kotatoJourney?.chosen(Number(canvas.dataset.portrait)) ?? 0));
+    g.restore();
   }
+  if(mode==='weapon')return;
   for(const canvas of panel.querySelectorAll?.('[data-weapon-portrait]')??[]){
     const g=canvas.getContext('2d'),id=Number(canvas.dataset.weaponPortrait),weapon=weapons[id];if(!weapon)continue;
     const scale=Math.min(canvas.width/68,canvas.height/43);
@@ -2611,6 +3059,50 @@ function buildWeaponModel(g,name){
   // Each silhouette stays compact at avatar scale. Large barrels and blade
   // heads have distinct shapes, while edges and fittings provide finer detail.
   switch(name){
+    case 'Quake Maul':
+      weaponHandle(g,21,'#6a6352');
+      weaponShape(g,[[10,-13],[17,-11],[26,-13],[31,-8],[30,8],[25,13],[18,11],[11,14],[8,7],[13,0],[8,-7]],'#575e65');
+      for(const side of [-1,1]){
+        g.save();g.scale(1,side);
+        weaponMetal(g,9,9,20,6,'#8a969d','#e4e4d5');
+        weaponLine(g,[[13,11],[19,11],[22,13],[26,12]],'#43423e',1.3);g.restore();
+      }
+      weaponMetal(g,16,-8,8,16,'#b17e46','#e9c17a');weaponCrystal(g,20,0,5,'#ec7945');return 31;
+    case 'Harpoon Rifle':
+      weaponShape(g,[[-16,-4],[-5,-3],[2,-6],[12,-5],[10,3],[3,4],[0,12],[-7,11],[-6,3],[-16,6]],'#815537');
+      weaponMetal(g,-9,-6,25,9,'#58656d');weaponMetal(g,9,-2,20,4,'#a6986b');
+      weaponShape(g,[[23,-7],[37,0],[23,7],[26,1]],'#afc0c6');
+      weaponLine(g,[[25,-5],[34,0],[28,0]],'#f5ede1',1.4);
+      weaponMetal(g,-2,-10,13,4,'#607074');weaponMetal(g,8,-11,4,6,'#b98245');
+      ellipse(g,'#2d3331',5,5,6,6);ellipse(g,'#bc7540',5,5,4.6,4.6);weaponPin(g,5,5);return 36;
+    case 'Moonblade':
+      weaponHandle(g,14,'#525086');
+      weaponShape(g,[[5,-5],[15,-7],[26,-11],[34,-16],[32,-6],[26,1],[13,6],[6,5]],'#7584b8');
+      weaponShape(g,[[8,4],[18,0],[26,-4],[33,-13],[30,-4],[23,2],[14,5]],'#bde9ec','#e8ffff',.9);
+      weaponShape(g,[[2,-10],[9,-13],[6,-6],[7,6],[12,9],[4,10],[-1,2]],'#e4ba76');
+      weaponCrystal(g,5,0,4.3,'#8e82de');return 33;
+    case 'Siege Mortar':
+      weaponShape(g,[[-15,-5],[11,-5],[15,8],[3,11],[-10,8],[-15,4]],'#495655');
+      weaponMetal(g,-10,-9,38,18,'#5a6559','#9da492');weaponMetal(g,25,-11,7,22,'#7a857e');
+      for(const x of [-7,-2,3])weaponMetal(g,x,-10,2.5,20,'#af6a36','#ecbb6f');
+      weaponMetal(g,10,-4,12,8,'#403d36','#666861');
+      for(const x of [12,16,20])box(g,'#e99a45',x,-2,1.5,4);
+      weaponShape(g,[[-12,8],[1,9],[-4,15],[-11,13]],'#785133');weaponPin(g,28,0);return 32;
+    case 'Hex Volley':
+      weaponShape(g,[[-13,-5],[4,-4],[9,6],[-1,6],[-7,14],[-14,10],[-9,3]],'#614676');
+      for(const side of [-1,0,1]){
+        g.save();g.rotate(side*.34);weaponMetal(g,1,-3,23,6,'#775687','#deac99');
+        weaponMetal(g,18,-4,4,8,'#b68948','#ffe0a5');weaponCrystal(g,26,0,4.4,'#e669b2');g.restore();
+      }
+      weaponCrystal(g,1,0,6,'#ce66cb');return 30;
+    case 'Triune Orb':
+      weaponHandle(g,17,'#4e4676');
+      ellipse(g,'#312739',17,0,12.5,12.5);ellipse(g,'#ba8d52',17,0,11.3,11.3);
+      ellipse(g,'#44354b',17,0,9,9);weaponCrystal(g,17,0,6.2,'#99caf5');
+      for(let i=0;i<3;i++){
+        g.save();g.translate(17,0);g.rotate(i*fullCircle/3);weaponCrystal(g,12,0,4.8,'#cb77ae');g.restore();
+      }
+      return 31;
     case 'Cinder Pistol':
       weaponShape(g,[[-11,2],[-1,1],[1,7],[-3,15],[-11,13],[-8,5]],'#8c6040');
       weaponLine(g,[[-8,5],[-7,8],[-10,12]],'#cda16b',1.4);
@@ -2746,6 +3238,11 @@ function drawWeaponGraphic(g,w,slot){
     const flare=minmax(slot.flash/.12,0,1),flashColor=w.pattern==='laser'?'#90ebf5':w.pattern==='flame'?'#f2a456':'#ffad6b';
     if(w.kind==='magic'||w.name==='Cinder Bow'){glow(g,muzzle,0,9+flare*5,w.kind==='magic'?'#e0a4cf':flashColor,.5);ellipse(g,'#ffe9c8',muzzle,0,2+flare,2+flare);}
     else if(w.kind==='gun'){
+      if(save.effects){
+        g.save();g.translate(muzzle,0);g.scale(flare,flare);
+        weaponShape(g,[[0,-3],[8,-9],[6,-3],[24,0],[6,3],[8,9],[0,3]],flashColor,'#ff8d4899');
+        g.restore();
+      }
       if(w.pattern==='flame'||w.pattern==='cone')ellipse(g,'#e5683878',muzzle+5,0,7+flare*3,5+flare);
       ellipse(g,flashColor,muzzle+3,0,5*flare+2,3*flare+1);g.fillStyle='#fff0c8';g.beginPath();g.moveTo(muzzle,-2.5);g.lineTo(muzzle+10*flare,-4);g.lineTo(muzzle+7*flare,0);g.lineTo(muzzle+11*flare,4);g.lineTo(muzzle,2.5);g.closePath();g.fill();
     }else if(w.kind==='axe'&&save.effects)glow(g,muzzle,0,7,'#eee0c7',flare*.32);
@@ -2758,7 +3255,9 @@ function drawMountedWeapon(g, slot, index, facing, count=kitLimit){
   g.save();g.translate(mount.x,mount.y);
   ellipse(g,'#171811e8',0,0,13,11);g.strokeStyle=tierColors[slot.rank-1]??'#ffd28b';g.lineWidth=slot.rank>4?3:2;g.beginPath();g.arc(0,0,11,0,fullCircle);g.stroke();
   g.rotate(angle);
-  const recoil=Math.max(0,slot.flash??0)*(save.effects?52:25);
+  const kick=minmax((slot.flash??0)/.12,0,1);
+  const recoil=save.effects?kick*kick*(['spread','blast'].includes(w.pattern)?13:9):kick*3;
+  if(save.effects&&w.kind==='gun')g.rotate((Math.cos(angle)<0?1:-1)*kick*.11);
   g.scale(scale,scale);
   // Center even long models over their socket so aiming down cannot hide eyes.
   g.translate(-7.5-recoil,0);
@@ -2772,8 +3271,10 @@ function drawPotato(p, large=false, now=0) {
   castShadow(ctx,2,21,27,10,20);
   drawWeaponRack(ctx,p.kit.length);
   p.kit.forEach((slot,i)=>drawMountedWeapon(ctx,slot,i,p.facing,p.kit.length));
-  drawAvatarLimbs(ctx,p.profile,p.stride);
-  drawBody(ctx,p.profile,p.stride,p,now);
+  const worn=visibleGear(p);
+  drawAvatarLimbs(ctx,p.profile,p.stride,worn.boots);
+  drawBody(ctx,p.profile,p.stride,p,now,worn);
+  globalThis.kotatoJourney?.drawStyle(ctx,p.cosmetic,now);
   ctx.restore();
 }
 function radar() {
@@ -2810,13 +3311,33 @@ function effectProgress(effect,now,duration){
 
 function drawBattleEffect(effect,now){
   const {x,y,type}=effect;
+  if(!save.effects&&(type==='case'||type==='number'))return;
   if(type!=='beam'&&type!=='link'&&!visibleActor(effect,(effect.radius??60)+36))return;
   ctx.save();
   if(type==='number'){
     const value=String(effect.value),crit=value.startsWith('CRIT'),injury=value.startsWith('-'),progress=effectProgress(effect,now,.55);
-    ctx.globalAlpha=minmax((1-progress)*1.65,0,1);ctx.font=`bold ${crit?20:injury?17:14}px Consolas,monospace`;ctx.textAlign='center';
-    ctx.strokeStyle='#282117';ctx.lineWidth=2;const yy=y-progress*21;ctx.strokeText(value,x,yy);
+    if(crit&&progress<.46){
+      const pulse=progress/.46;
+      ctx.save();ctx.translate(x,y+14);ctx.globalAlpha=1-pulse;
+      glow(ctx,0,0,34,'#ffc642',.52);
+      for(let i=0;i<8;i++){
+        ctx.rotate(fullCircle/8);
+        const r=5+pulse*18;
+        weaponShape(ctx,[[r,-2],[r+(i%2?11:20),0],[r,2]],'#fffbd6','#f4a546',1);
+      }
+      ctx.restore();
+    }
+    const size=crit?23+6*Math.max(0,1-progress*2):injury?17:14;
+    ctx.globalAlpha=minmax((1-progress)*1.65,0,1);ctx.font=`bold ${size}px Consolas,monospace`;ctx.textAlign='center';
+    ctx.strokeStyle=crit?'#572413':'#282117';ctx.lineWidth=crit?4:2;
+    const yy=y-progress*(crit?39:21);ctx.strokeText(value,x,yy);
     ctx.fillStyle=crit?'#fff09c':injury?'#ff735e':value==='DODGE'?'#b2e5ee':'#ffdf9c';ctx.fillText(value,x,yy);
+  }else if(type==='case'){
+    const progress=effectProgress(effect,now,.48),travel=progress*46;
+    ctx.translate(x+Math.cos(effect.angle)*travel,y+Math.sin(effect.angle)*travel+progress*(108*progress-58));
+    ctx.rotate(effect.angle+progress*13);ctx.globalAlpha=Math.min(1,(1-progress)*4);
+    box(ctx,'#422813',-5,-2.6,10,5.2);box(ctx,'#e9a047',-4,-1.8,8,3.6);
+    box(ctx,'#fff1a6',-3,-1.8,7,1.5);box(ctx,'#f5c963',-5,-2.5,1.5,5);
   }else if(type==='death'){
     const progress=effectProgress(effect,now,.5),r=effect.radius??15,color=effect.color??'#8bc653';
     ctx.globalAlpha=(1-progress)*.76;ellipse(ctx,'#263722',x,y+r*.18,r*(1+progress*.48),r*.48);ellipse(ctx,color,x,y+r*.15,r*(.82+progress*.28),r*Math.max(.08,.67*(1-progress)));
@@ -2835,9 +3356,19 @@ function drawBattleEffect(effect,now){
     const r=radius*(.22+progress*.86);
     if(type==='explosion'&&save.effects){
       glow(ctx,x,y,radius*(.55+progress*.48),tone,(1-progress)*.6);
+      for(let i=0;i<6;i++){
+        const a=fullCircle*i/6+y*.033,travel=radius*(.15+progress*.42),s=radius*(.11+progress*.19);
+        const px=x+Math.cos(a)*travel,py=y+Math.sin(a)*travel-progress*radius*.37;
+        ctx.globalAlpha=Math.sin(Math.PI*progress)*.55;
+        ellipse(ctx,'#423937',px,py,s,s*.91);
+        ellipse(ctx,'#85756d',px,py-s*.25,s*.8,s*.63);
+      }
       for(let i=0;i<10;i++){
         const a=i*2.39996+x*.048,travel=radius*(.1+progress*(.55+i*.045)),s=radius*.07*(1-progress)+1.5;
-        ctx.globalAlpha=(1-progress)*.72;ellipse(ctx,i%3?'#483b2d':'#eaa65d',x+Math.cos(a)*travel,y+Math.sin(a)*travel,s*1.4,s);
+        ctx.save();ctx.globalAlpha=1-progress;
+        ctx.translate(x+Math.cos(a)*travel,y+Math.sin(a)*travel-progress*(1-progress)*radius*1.2);
+        ctx.rotate(a+progress*10);box(ctx,i%3?'#483b2d':'#ffbf60',-s,-s*.5,s*2,s);
+        box(ctx,'#ffe3a1',-s,-s*.5,s*1.7,1.4);ctx.restore();
       }
       ctx.globalAlpha=(1-progress)*.75;ellipse(ctx,'#ffe1a1',x,y,radius*(.12+.2*(1-progress)),radius*(.08+.2*(1-progress)));
     }
@@ -2928,14 +3459,18 @@ function ammoSprite(kind){
   return tile;
 }
 
-function drawShot(shot){
-  if(!visibleActor(shot,58))return;
-  const {x,y,dx,dy,pattern}=shot;
-  const kind=shot.hostile ? (shot.slow?'venom':'slime')
+function ammoKind(shot){
+  const {pattern}=shot;
+  return shot.hostile ? (shot.slow?'venom':'slime')
     :shot.magic ? (pattern==='blast'?'crystal':pattern==='orbit'?'orb':'hex')
     :pattern==='blast'?'mortar':pattern==='burst'?'arrow':pattern==='spread'?'pellet'
     :pattern==='minigun'?'rapid':pattern==='flame'||pattern==='cone'?'fire'
     :shot.ammo==='drill'||shot.ammo==='cannon'?shot.ammo:pattern==='pierce'?'pierce':'round';
+}
+function drawShot(shot,now=0){
+  if(!visibleActor(shot,58))return;
+  const {x,y,dx,dy}=shot;
+  const kind=ammoKind(shot);
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
   if(shot.evolved)ctx.scale(1.12,1.12);
   if(kind==='mortar'){
@@ -2951,11 +3486,59 @@ function drawShot(shot){
     ctx.fillStyle=shot.hostile?'#9bdb613d':shot.magic?'#bd3fc48f':kind==='rapid'?'#ffab3e8f':'#f5264388';
     ctx.beginPath();ctx.moveTo(0,-3.7);ctx.lineTo(shot.hostile?-17:-33,0);ctx.lineTo(0,3.7);ctx.fill();
   }
+  if(kind==='arrow'){
+    const flicker=save.effects?Math.sin(now*.04+shot.id)*4:0;
+    weaponShape(ctx,[[-34+flicker,-5],[-19,-4],[-26,-9],[8,-3],[10,3],[-20,7],[-16,4],[-39-flicker,2],[-24,0]],'#fb5220','#842d1b');
+    ellipse(ctx,'#ffc542',-7,0,18,3.5);ellipse(ctx,'#fff7c2',4,0,9,3);
+  }
   ctx.drawImage(ammoSprite(kind),-44,-16,68,32);
+  if(kind==='drill'&&save.effects){
+    const phase=now*.044+shot.id;
+    for(let i=0;i<4;i++){
+      const x=-8+i*4.2;
+      weaponLine(ctx,[[x,4*Math.sin(phase)],[x+2,4*Math.sin(phase+1.2)],[x+4,3*Math.sin(phase+2.4)]],'#fff5b8',1.9);
+    }
+  }
   ctx.restore();
 }
 
+function drawGroundEffects(){
+  if(save.effects)for(const mark of run.scorches??[]){
+    if(!visibleActor(mark,mark.radius))continue;
+    ctx.save();ctx.translate(mark.x,mark.y);ctx.scale(mark.radius,mark.radius);
+    ctx.globalAlpha=Math.min(.56,mark.life*.22);
+    ellipse(ctx,'#1f15108a',0,0,.65,.5);ellipse(ctx,'#140f0cd9',0,0,.43,.34);
+    for(let i=0;i<7;i++){
+      ctx.rotate(2.4);
+      weaponLine(ctx,[[.19,0],[.46,.12],[.52,.03],[.63+i*.03,.08]],'#1b1611',.025);
+    }
+    ctx.restore();
+  }
+  for(const h of run.hazards??[]){
+    if(!visibleActor(h,h.radius+12))continue;
+    const poison=h.kind==='poison',color=poison?'#e584fa':h.kind==='rock'?'#ffd281':'#ff7146';
+    const charge=1-minmax(h.time/h.delay,0,1);
+    ctx.save();ctx.translate(h.x,h.y);
+    ctx.globalAlpha=poison&&h.time<=0 ? .58 : .14;
+    ellipse(ctx,color,0,0,h.radius,h.radius);
+    ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,h.radius,0,fullCircle);ctx.stroke();
+    if(h.time>0){
+      ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,h.radius*charge,0,fullCircle);ctx.stroke();
+      ctx.font='bold 22px Consolas,monospace';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText('!',0,7);
+    }else{
+      for(let i=0;i<6;i++){
+        const radius=3+2*Math.sin(i+(save.effects?h.time*5:0));
+        ellipse(ctx,'#fbe0ff',Math.cos(i*2.4)*h.radius*.7,Math.sin(i*2.4)*h.radius*.7,radius,radius);
+      }
+    }
+    ctx.restore();
+  }
+}
+
 function draw(now) {
+  if(mode==='weapon'||mode==='market')drawWeaponDemos(now);
+  else if(weaponDemos.length)weaponDemos=[];
   const p = run.team[0];
   const observed=mode==='play'&&typeof spectatorSeat!=='undefined'&&spectatorSeat>=0?run.team[spectatorSeat]:null;
   const watching=Boolean(observed?.hp>0);
@@ -2980,6 +3563,7 @@ function draw(now) {
   }
   ctx.setTransform(scale, 0, 0, scale, -view.x * scale+Math.sin(now*.09)*shake*view.dpi, -view.y * scale+Math.cos(now*.11)*shake*view.dpi);
   ctx.drawImage(floor, 0, 0);
+  drawGroundEffects();
   for(const warning of run.warnings)drawSpawnMark(warning,now);
   for(const enemy of run.enemies)if(enemy.spawnMark>0)drawSpawnMark({x:enemy.spawnX??enemy.x,y:enemy.spawnY??enemy.y,r:enemy.r,time:enemy.spawnMark,bossIndex:enemy.boss?enemy.bossIndex:undefined},now,true);
   for(const prop of run.props??[])if(visibleActor(prop,32))drawProp(prop);
@@ -3019,7 +3603,7 @@ function draw(now) {
     }
   });
   ctx.globalAlpha = 1;
-  for (const shot of run.shots) drawShot(shot);
+  for (const shot of run.shots) drawShot(shot,now);
   for (const effect of run.effects) drawBattleEffect(effect,now);
   for (const q of run.particles) if(visibleActor(q,5))box(ctx,q.color,q.x,q.y,2,2);
   if (mode === 'play') { ctx.setTransform(scale, 0, 0, scale, 0, 0); radar(); }
@@ -3074,7 +3658,20 @@ function updateLobby() {
   } else $('room-status').textContent = roomMessage || (online.ready?'Ready. Waiting for the host.':'Joined. Choose Ready up when you are ready.');
 }
 
-function saveSession(){if(!online)return;try{sessionStorage.setItem('kotato-room',JSON.stringify({owner:kotatoAccount.owner,code:online.code,key:online.key,id:online.id,role:online.role,ready:online.ready}));}catch{}}
+function saveSession(){
+  if(!online)return;
+  const {code,key,id,role,ready,sequence,command}=online;
+  try { sessionStorage.setItem('kotato-room',JSON.stringify({owner:kotatoAccount.owner,code,key,id,role,ready,sequence,command})); }
+  catch { /* Signed-in players can recover their seat from the server. */ }
+}
+
+function rememberSeat(room){
+  if (!kotatoAccount.signedIn || room.saved || room.saving || room.nextRemember>performance.now()) return;
+  room.saving=true;
+  void kotatoAccount.social('remember',{room:room.code,roomKey:room.key,peer:room.id})
+    .then(()=>{room.saved=true;}).catch(()=>{room.nextRemember=performance.now()+30000;})
+    .finally(()=>{room.saving=false;});
+}
 
 async function makeRoom(publicRoom=false) {
   if (roomBusy) return;
@@ -3100,7 +3697,7 @@ async function joinRoom() {
   if (control) control.disabled = true;
   try {
     const joined = await quarryRooms.request('join', { code: joining,
-      profile: classes.indexOf(loadouts[0].profile), weapon: weapons.indexOf(loadouts[0].weapon) });
+      profile: classes.indexOf(loadouts[0].profile), weapon: weapons.indexOf(loadouts[0].weapon), cosmetic:loadouts[0].cosmetic??0 });
     if (mode !== 'weapon' || onlineIntent !== 'join') {
       void quarryRooms.request('leave', { code: joined.code, id: joined.id }, joined.key, true).catch(() => {});
       return;
@@ -3169,14 +3766,15 @@ function copyInvite() {
 }
 
 function roomFrame(room) {
-  return { schema:5,seq: ++room.sequence, mode, run: { ...run, particles: run.particles.slice(-12),
+  return { schema:6,seq: ++room.sequence, mode, run: { ...run, particles: run.particles.slice(-12),
     warnings: run.warnings.map(w => ({...w})) } };
 }
 
 function receiveFrame(room, frame) {
   if (!frame || frame.seq <= (room.received ?? 0)) return true;
-  if(frame.schema!==5&&!(room.role==='host'&&[2,3,4].includes(frame.schema))){connection('This room uses a different Kotato version. Ask the host to refresh.');return false;}
+  if(![5,6].includes(frame.schema)&&!(room.role==='host'&&[2,3,4].includes(frame.schema))){connection('This room uses a different Kotato version. Ask the host to refresh.');return false;}
   room.received = frame.seq;
+  room.schema = frame.schema;
   const previousTeam = run.team;
   const previousEnemies = new Map(run.enemies.map(e => [e.id, e]));
   const marketKey=state=>JSON.stringify([state.market,state.trades,state.lastTrade,state.team.map(p=>[p.kit,p.scrap,p.items,p.locks,p.marketReady,p.rerolls,p.eliminated])]);
@@ -3213,7 +3811,7 @@ function receiveFrame(room, frame) {
   if(room.role==='guest'&&(run.wave>save.wave||run.level>save.level)){save.wave=Math.max(save.wave,run.wave);save.level=Math.max(save.level,run.level);persist();}
   room.sequence=Math.max(room.sequence??0,run.ack[room.id]??0);
   const acknowledged=Boolean(room.command && run.ack[room.id] >= room.command.seq);
-  if (acknowledged) room.command = null;
+  if (acknowledged) { room.command = null; saveSession(); }
   if (mode !== frame.mode) {
     if (['won', 'lost'].includes(frame.mode) && room.role==='guest' && save.lastRoomResult!==room.code) {
       recordRunResult(frame.mode==='won',Math.max(0,run.team.findIndex(p=>p.peer===room.id)));
@@ -3230,13 +3828,26 @@ function receiveFrame(room, frame) {
 }
 
 async function roomTick(room) {
-  if (online !== room) return;
+  if (!room || online !== room || room.polling) return;
+  room.polling=true;
+  if (room.retryTimer) clearTimeout(room.retryTimer);
   try {
+    if(globalThis.navigator?.onLine===false) throw new Error('Offline');
     if (room.role === 'host') {
-      const out = await quarryRooms.request('host', { code: room.code, frame: room.started ? roomFrame(room) : null }, room.key);
+      const out = await quarryRooms.request('host', { code: room.code, resume:room.restoring, frame: room.started ? roomFrame(room) : null }, room.key);
       if (online !== room) return;
       const previousPeers=room.peers.map(p=>p.id).join(',');
       room.peers = out.peers;
+      if (room.restoring && out.frame) {
+        if (!receiveFrame(room,out.frame)) {
+          leaveRoom(false);
+          roomMessage='Update Kotato to reconnect to this run.';
+          show('multiplayer');
+          return;
+        }
+        room.started=true;
+        room.sequence=out.frame.seq;
+      }
       if(previousPeers!==room.peers.map(p=>p.id).join(',')){
         if(mode==='upgrade')renderUpgrades();
         if(mode==='market')renderMarket();
@@ -3260,7 +3871,11 @@ async function roomTick(room) {
       const out = await quarryRooms.request('peer', { code: room.code, id: room.id, x, y, ready:room.ready,command: room.command }, room.key);
       if (online !== room) return;
       if(receiveFrame(room, out.frame))connection(out.connected ? '' : 'Waiting for the host to reconnect…');
+      room.waiting=!out.connected;
     }
+    room.restoring=false;
+    room.failures=0;
+    rememberSeat(room);
     room.lastSeen = performance.now();
   } catch (error) {
     if (online !== room) return;
@@ -3272,9 +3887,13 @@ async function roomTick(room) {
       $('room-status').textContent = roomMessage;
       return;
     }
-    connection('Connection interrupted. Retrying…');
+    room.failures=(room.failures??0)+1;
+    saveSession();
+    connection('Connection lost · Reconnecting to your room…');
   } finally {
-    if (online === room) setTimeout(() => roomTick(room), mode === 'play' ? 105 : mode === 'market' ? 180 : 480);
+    room.polling=false;
+    const delay=room.failures ? Math.min(8000,500*2**Math.min(4,room.failures-1)) : mode === 'play' ? 105 : mode === 'market' ? 180 : 480;
+    if (online === room) room.retryTimer=setTimeout(() => roomTick(room),delay);
   }
 }
 
@@ -3287,7 +3906,7 @@ async function startHostedRun() {
     if (online !== room) return;
     const guests = out.peers.slice(0, 3);
     if (!guests.length||!out.started) { room.peers = guests; onlineIntent = ''; show('lobby'); return; }
-    const party = [loadouts[0], ...guests.map(p => ({ profile: classes[p.profile], weapon: weapons[p.weapon] }))];
+    const party = [loadouts[0], ...guests.map(p => ({ profile: classes[p.profile], weapon: weapons[p.weapon], cosmetic:p.cosmetic??0 }))];
     run = freshRun(party);
     guests.forEach((p, i) => { run.team[i + 1].peer = p.id; });
     room.started = true;
@@ -3298,22 +3917,21 @@ async function startHostedRun() {
   } finally { roomBusy = false; }
 }
 
-async function resumeSession(){
-  let old;try{old=JSON.parse(sessionStorage.getItem('kotato-room'));}catch{return false;}
+async function resumeSession(ticket){
+  let old=ticket;
+  if (!old) try{old=JSON.parse(sessionStorage.getItem('kotato-room'));}catch{return false;}
   if(!old||(old.owner??'guest')!==kotatoAccount.owner||!['host','guest'].includes(old.role)||(joining&&joining!==old.code))return false;
-  online={...old,peers:[],sequence:0,lastSeen:0,started:false};const room=online;show('lobby');
-  try{
-    if(room.role==='host'){
-      const out=await quarryRooms.request('host',{code:room.code,resume:true},room.key);
-      if(online!==room)return true;
-      room.peers=out.peers;
-      if([2,3,4,5].includes(out.frame?.schema)){room.started=true;room.sequence=out.frame.seq;receiveFrame(room,out.frame);}
-      else if(out.started){leaveRoom();show('multiplayer');return true;}
-    }
-    if(online===room)void roomTick(room);
-  }catch(err){if(online===room){leaveRoom(false);roomMessage='Could not restore the room. Rejoin using its invite link.';show('multiplayer');}}
+  online={...old,peers:[],sequence:old.sequence??0,lastSeen:0,started:false,restoring:true};
+  roomMessage='';
+  saveSession();
+  show('lobby');
+  connection('Reconnecting to your room…');
+  await roomTick(online);
   return true;
 }
+
+addEventListener('online',()=>{if(online)void roomTick(online);});
+addEventListener('pageshow',()=>{if(online)void roomTick(online);});
 
 function safe(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadLeaderboard(){try{const out=await quarryRooms.request('leaderboard',{});if(mode!=='leaderboard')return;$('ranking').innerHTML=out.records.length?`<div class="kit">${out.records.map((r,i)=>`<div class="kit-slot"><b>${i+1}. ${safe(r.label)}</b><small>Wave ${r.wave} · ${r.kills} kills</small><small>${difficulties[r.difficulty]?.name} · ${safe(r.game_mode)}</small></div>`).join('')}</div>`:'No scores yet.';}catch{if(mode==='leaderboard')$('ranking').textContent='Leaderboard unavailable.';}}
@@ -3353,7 +3971,7 @@ $('stats-toggle')?.addEventListener('click',()=>{const box=$('live-stats');box.h
 function requestTradeCommand(command){
   const seat=myMarketSeat();if(!canTrade(seat))return;
   if(online?.role==='guest'){
-    if(!online.command){online.command={...command,seq:++online.sequence};renderMarket();}
+    if(!online.command){online.command={...command,seq:++online.sequence};saveSession();renderMarket();}
   }else teamTrade(seat,command);
 }
 panel.addEventListener('input', event => {
@@ -3401,9 +4019,12 @@ panel.addEventListener('click', event => {
   if (control.dataset.command === 'signout') { void exitProfile(); return; }
   if (!soundtrack&&typeof Audio==='function') {soundtrack=new Audio();soundtrack.loop=true;soundtrack.volume=.24;}
   const { command, upgrade, upgradeReroll, upgradeSeat: chosenSeat, classChoice, weaponChoice, setting, market, slot, seat,publicCode,tradeAction } = control.dataset;
+  if (globalThis.kotatoJourney?.handle(control)) return;
   if (command === 'solo' || command === 'duo') {
     onlineIntent = '';
-    setup(command === 'duo' ? 2 : 1);
+    const count = command === 'duo' ? 2 : 1;
+    if (globalThis.kotatoJourney) kotatoJourney.chooseRun(count);
+    else setup(count);
   }
   if (command === 'multiplayer') { roomMessage = ''; show('multiplayer'); }
   if (command === 'create-room') void makeRoom();
@@ -3419,11 +4040,12 @@ panel.addEventListener('click', event => {
     const profile = classes[Number(classChoice)];
     if (!profile || (profile.opens && !profile.opens(save))) return;
     loadouts[setupPlayer].profile = profile;
+    loadouts[setupPlayer].cosmetic = globalThis.kotatoJourney?.chosen(Number(classChoice)) ?? 0;
     show('weapon');
   }
   if (weaponChoice !== undefined && mode === 'weapon') {
     const weapon = weapons[Number(weaponChoice)];
-    if (!weapon || (weapon.opens && !weapon.opens(save))) return;
+    if (!weapon || weapon.recipe || (weapon.opens && !weapon.opens(save))) return;
     loadouts[setupPlayer].weapon = weapon;
     if (onlineIntent === 'join') void joinRoom();
     else if (onlineIntent === 'host') void startHostedRun();
@@ -3437,7 +4059,7 @@ panel.addEventListener('click', event => {
     else if (onlineIntent === 'join') { onlineIntent = ''; show('multiplayer'); }
     else show('title');
   }
-  if (['settings','credits','achievements','leaderboard','install','bestiary'].includes(command)) show(command);
+  if (['settings','credits','achievements','leaderboard','install','bestiary','friends','daily','mastery','backups'].includes(command)) show(command);
   if (mode === 'settings' && ['sound', 'wide', 'effects'].includes(setting)) {
     save[setting] = !save[setting];
     syncMusic();
@@ -3452,11 +4074,11 @@ panel.addEventListener('click', event => {
   if(mode==='market'&&tradeAction)requestTradeCommand({op:tradeAction,slot:Number(slot)});
   if(chosenSeat!==undefined&&mode==='upgrade'&&online?.role!=='guest'){upgradeSeat=Number(chosenSeat);renderUpgrades();}
   if(upgrade!==undefined&&mode==='upgrade'&&canChooseUpgrade(myUpgradeSeat())){
-    if(online?.role==='guest'){if(!online.command){online.command={op:'upgrade',slot:Number(upgrade),seq:++online.sequence};renderUpgrades();}}
+    if(online?.role==='guest'){if(!online.command){online.command={op:'upgrade',slot:Number(upgrade),seq:++online.sequence};saveSession();renderUpgrades();}}
     else chooseUpgrade(myUpgradeSeat(),Number(upgrade));
   }
   if(upgradeReroll!==undefined&&mode==='upgrade'&&canChooseUpgrade(myUpgradeSeat())){
-    if(online?.role==='guest'){if(!online.command){online.command={op:'upgrade-reroll',slot:0,seq:++online.sequence};renderUpgrades();}}
+    if(online?.role==='guest'){if(!online.command){online.command={op:'upgrade-reroll',slot:0,seq:++online.sequence};saveSession();renderUpgrades();}}
     else rerollUpgrade(myUpgradeSeat());
   }
   if (seat !== undefined && mode === 'market' && online?.role !== 'guest') { shopSeat = Number(seat); inspectedSlot = 0; renderMarket(); }
@@ -3467,7 +4089,12 @@ panel.addEventListener('click', event => {
   }
   if (market && mode === 'market') {
     if (online?.role === 'guest') {
-      if (!online.command) {online.command = { op: market, slot: Number(slot), seq: ++online.sequence };renderMarket();}
+      if (legacyMarket() && (market==='sell-item' || market==='combine'))return;
+      if (!online.command && market==='combine') {
+        const plan=forgePlan(run.team[myMarketSeat()],Number(slot));
+        if(plan)inspectedSlot=plan.a-Number(plan.b<plan.a);
+      }
+      if (!online.command) {online.command = { op: market, slot: Number(slot), seq: ++online.sequence };saveSession();renderMarket();}
     } else if(canTrade(shopSeat))trade(shopSeat, market, Number(slot));
   }
   if (command === 'next' && mode === 'market' && online?.role !== 'guest'&&!guestsShopping().length) {
@@ -3488,6 +4115,7 @@ panel.addEventListener('change', event=>{
 });
 panel.addEventListener('input',event=>{if(mode==='market'&&event.target.dataset.tradeField==='price'){const seat=myMarketSeat();tradeDraft[seat]??={};tradeDraft[seat].price=Number(event.target.value);}});
 
+globalThis.kotatoJourney?.bind();
 run = freshRun();
 paintFloor();
 stone.addEventListener('load', paintFloor);
@@ -3495,7 +4123,11 @@ stone.src = 'quarry-floor.jpg';
 resize();
 new ResizeObserver(resize).observe(field);
 joining = quarryRooms.codeFrom(location.search);
-show('welcome');
+if (globalThis.kotatoDevice?.current()) {
+  show('restoring');
+  panel.innerHTML='<span class="eyebrow">Kotato</span><h2 role="status">Opening your save…</h2>';
+  void kotatoAccount.restore().then(profile=>profile ? startProfile(profile) : show('welcome'));
+} else show('welcome');
 let previous = performance.now();
 let hudTimer = 0;
 setInterval(() => {
@@ -3503,6 +4135,7 @@ setInterval(() => {
   const elapsed = Math.min(.12, (now - previous) / 1000);
   previous = now;
   if (mode !== 'play') return;
+  if (online?.failures || online?.waiting) return;
   if (online?.role === 'guest') {
     const blend = Math.min(1, elapsed * 13);
     for (const actor of [...run.team, ...run.enemies]) {
@@ -3510,7 +4143,8 @@ setInterval(() => {
       actor.x += (actor.targetX - actor.x) * blend;
       actor.y += (actor.targetY - actor.y) * blend;
     }
-    for (const shot of run.shots) { shot.x += shot.dx * elapsed; shot.y += shot.dy * elapsed; }
+    for(const shot of run.shots)advanceShot(shot,elapsed);
+    for(const player of run.team)for(const slot of player.kit)slot.flash=Math.max(0,(slot.flash??0)-elapsed);
     return;
   }
   const steps = Math.max(1, Math.ceil(elapsed * 60));

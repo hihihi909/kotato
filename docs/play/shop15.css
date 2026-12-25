@@ -1,0 +1,53 @@
+/* The game owns the dimensions of each canvas. Keep the artwork proportional. */
+.shop-art .weapon-demo { width:100%; height:100%; object-fit:contain; }
+.compare-label, .forge-help, .forge-plan small, .owned-gear small {
+  display:block; color:#d2cfc5; font-size:12px; font-weight:500; line-height:1.4;
+}
+.compare-label { margin:4px 0 10px; }
+.compare-label strong, .forge-plan strong { color:#ffe0a7; }
+.goods-info .compare-stats {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:2px 7px;
+  font-size:12px; line-height:1.35; font-weight:750; color:#cccabe;
+}
+.goods-info .compare-stats span { white-space:nowrap; }
+.goods-info .compare-stats .gain { color:#aff28b; }
+.goods-info .compare-stats .short { color:#ffa493; }
+.shop .goods-info .offer-damage { color:#eee6ce; }
+.inspect-weapon .weapon-demo, .forge-plan .weapon-demo {
+  display:block; width:100%; height:auto; min-width:0;
+  border-radius:7px; background:radial-gradient(ellipse at 38% 40%,#66543b55,#131414ab);
+}
+.inspect-weapon .weapon-demo { flex:0 0 auto; width:clamp(104px,20%,182px); }
+.inspect-weapon > div:first-of-type { flex:1; }
+.shop .owned-items, .forge-list {
+  display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));
+}
+.shop .owned-gear {
+  display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:8px;
+  border-left:4px solid var(--rarity); padding:6px; color:var(--rarity);
+}
+.shop .owned-gear canvas { width:40px; }
+.forge-help { margin:4px 0 8px; }
+.forge-plan {
+  display:grid; grid-template-columns:28% minmax(0,1fr) auto; align-items:center; gap:9px;
+  background:linear-gradient(135deg,#473827,#262527 70%); border:1px solid #846e49;
+  border-radius:8px; padding:8px; text-align:left;
+}
+.forge-plan strong { display:block; font-size:16px; line-height:1.25; }
+.forge-plan button, .owned-gear button {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  min-height:44px; font-size:13px; padding:7px 9px; white-space:nowrap;
+}
+.forge-plan button { color:#ffdb98; background:#503a20; border-color:#9b7342; flex-wrap:wrap; }
+.owned-gear button { color:#ffbc9a; background:#393b3e; }
+@media(max-width:720px) {
+  .goods-info .compare-stats { justify-content:flex-start; font-size:11px; }
+  .shop .inspect-weapon { display:grid; grid-template-columns:minmax(0,34%) minmax(0,1fr); gap:8px; }
+  .inspect-weapon .weapon-demo { width:100%; }
+  .inspect-weapon .rack-actions, .forge-plan button { grid-column:1/-1; }
+  .inspect-weapon .rack-actions button { flex:1; justify-content:center; min-height:44px; }
+  .forge-plan { grid-template-columns:minmax(0,34%) minmax(0,1fr); }
+  .shop .owned-gear { grid-template-columns:32px minmax(0,1fr) auto; gap:5px; }
+  .shop .owned-gear canvas { width:32px; }
+  .compare-label, .forge-help, .forge-plan small, .owned-gear small { font-size:11px; }
+}

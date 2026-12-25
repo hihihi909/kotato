@@ -3,34 +3,249 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#191129">
-  <title>Download Kotato</title>
+  <meta name="theme-color" content="#121613">
+  <meta name="description" content="Play Kotato v15 in your browser, install it on iPhone or iPad, or download the desktop game for Windows, Mac and Linux.">
+  <title>Kotato · Play online or download</title>
+  <link rel="icon" href="./play/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./play/icons/icon-180.png">
   <style>
-    :root { color-scheme: dark; color: #ffefd9; background: #191129; font-family: system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 25% 0%, #4b2d5d, #191129 67%); }
-    main { width: min(900px, 100% - 36px); margin: 0 auto; padding: clamp(48px, 10vw, 116px) 0 70px; }
-    h1 { color: #ffc27a; font-size: clamp(3.2rem, 10vw, 6.4rem); line-height: .97; letter-spacing: -.075em; margin: 0 0 32px; }
-    h2 { margin: 0 0 16px; font-size: 1.35rem; }
-    .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px; }
-    section { padding: 22px; background: #261b36; border: 1px solid #614774; border-radius: 12px; }
-    .platforms a { display: block; margin-top: 8px; padding: 11px 13px; text-decoration: none; border-radius: 6px; background: #e5ef9e; color: #24192e; font-weight: 750; }
-    .platforms a:hover { background: #f3fac9; }
-    a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    footer { margin-top: 24px; }
-    footer a { color: #e6ccf7; }
+    :root {
+      color-scheme:dark;
+      --gold:#ffd184; --leaf:#b1da85; --paper:#fcf2dd; --muted:#c2c8b9;
+      --line:#394238; --surface:#1e241e;
+      color:var(--paper); background:#121613;
+      font:16px/1.55 system-ui,-apple-system,sans-serif;
+    }
+    * { box-sizing:border-box; }
+    body,p,h1,h2,h3 { margin:0; }
+    a { color:inherit; text-underline-offset:4px; }
+    a:hover { color:var(--gold); }
+    a:focus-visible { outline:3px solid #fff; outline-offset:4px; }
+    a { touch-action:manipulation; }
+    header,main,footer { width:min(1120px,100% - 2.5rem); margin:auto; }
+    header,nav,.brand,.actions,.download,.phone { display:flex; align-items:center; }
+    header { justify-content:space-between; min-height:80px; gap:1rem; }
+    .brand,nav a,.button,.download { text-decoration:none; }
+    .brand { gap:.65rem; font-weight:950; letter-spacing:.03em; }
+    .brand img { border-radius:10px; border:1px solid #69563c; }
+    nav { gap:clamp(.8rem,3vw,2rem); font-size:.92rem; font-weight:650; color:var(--muted); }
+    nav a { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; }
+    .hero {
+      display:grid; grid-template-columns:1fr 1fr; align-items:center;
+      position:relative; isolation:isolate; overflow:hidden;
+      background:linear-gradient(96deg,#151b15 4%,#191e16eb 38%,#261e173d),url('./play/quarry-floor.jpg') center/cover;
+      border:1px solid #51533f; border-radius:22px; box-shadow:inset 0 1px #ede0a81c;
+    }
+    .hero::before {
+      content:""; position:absolute; inset:0; z-index:-1;
+      background:radial-gradient(circle at 76% 48%,#ffc96538,transparent 39%);
+    }
+    .hero-copy { padding:clamp(2.4rem,6vw,5rem) 0 clamp(2.4rem,6vw,5rem) clamp(1.6rem,5vw,4.2rem); }
+    .kicker { text-transform:uppercase; letter-spacing:.12em; font-size:.76rem; font-weight:850; color:var(--leaf); }
+    .hero .kicker { display:flex; gap:.6rem; align-items:center; }
+    .hero .kicker::before { content:""; width:.5rem; height:.5rem; border-radius:50%; background:currentColor; box-shadow:0 0 10px #bcf09069; }
+    h1 {
+      width:fit-content; color:var(--gold); margin:.25em 0 .22em -.02em;
+      font:1000 clamp(4.1rem,9.6vw,7.8rem)/.95 Impact,"Arial Black",system-ui,sans-serif;
+      letter-spacing:-.053em; transform:rotate(-3deg); transform-origin:left;
+      text-shadow:0 .035em #ad6b35,0 .07em #67371e,0 .115em #0f100b;
+    }
+    .hero-copy p:not(.kicker) { max-width:26rem; font-size:clamp(1.03rem,1.8vw,1.22rem); line-height:1.5; color:#eee7d7; }
+    .art { display:block; width:100%; height:auto; filter:drop-shadow(0 8px 1px #090b0980); }
+    .actions { flex-wrap:wrap; gap:.8rem; margin-top:1.75rem; }
+    .button {
+      display:inline-flex; align-items:center; justify-content:center; min-height:54px;
+      padding:.75rem 1.35rem; gap:.65rem; border-radius:10px; font-weight:850;
+      border:1px solid #6d7561; background:#262e22; box-shadow:0 4px #10120e;
+    }
+    .primary { background:linear-gradient(#ffe0a4,#ffc269); color:#30210f; border-color:#ffde99; box-shadow:0 4px #a8612f,0 8px 0 #100e0a; }
+    .primary:hover { background:#ffe5b4; color:#291c0c; }
+    .button:active { transform:translateY(2px); }
+    section:not(.hero) { padding-block:clamp(2.8rem,6vw,4.6rem); }
+    h2 { font-size:clamp(1.8rem,4vw,2.55rem); line-height:1.15; letter-spacing:-.045em; }
+    h3 { font-size:1.15rem; line-height:1.3; letter-spacing:-.015em; }
+    .highlights,.platforms { display:grid; gap:1rem; margin-top:1.75rem; }
+    .highlights { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.65rem 3.6rem; }
+    .highlights article { display:grid; grid-template-columns:44px 1fr; gap:.2rem 1rem; }
+    .highlights svg { grid-row:span 2; width:44px; height:44px; color:var(--gold); padding:9px; background:#312b20; border:1px solid #5a4931; border-radius:12px; }
+    .highlights p,.phone p,.summary,footer { color:var(--muted); }
+    .highlights p { max-width:49ch; }
+    .phone { padding:1.3rem clamp(1.1rem,3vw,2rem); gap:1.3rem; border:1px solid #506543; background:linear-gradient(110deg,#273521,#1a241c); border-radius:14px; }
+    .phone img { border-radius:17px; }
+    .phone h2 { font-size:1.35rem; letter-spacing:-.02em; }
+    .phone p { margin-top:.4rem; }
+    .phone strong { color:var(--paper); }
+    .phone .button { flex-shrink:0; margin-left:auto; }
+    .summary { max-width:68ch; margin-top:.65rem; }
+    .platforms { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .platforms article { padding:1.3rem; border:1px solid var(--line); background:var(--surface); border-radius:14px; }
+    .platforms h3 { margin-bottom:1rem; }
+    .download { min-height:46px; padding:.6rem .8rem; font-weight:700; background:#2a332a; color:#e2f0d5; border:1px solid #404f3d; border-radius:8px; margin-top:.55rem; justify-content:space-between; gap:8px; }
+    .download:hover { border-color:var(--leaf); }
+    .download svg { flex:none; color:var(--leaf); }
+    .checksums { display:inline-flex; min-height:44px; align-items:center; font-size:.92rem; color:var(--muted); margin-top:.5rem; }
+    footer { border-top:1px solid var(--line); padding:1.6rem 0 3rem; font-size:.92rem; }
+    footer strong { color:var(--paper); }
+    @media(max-width:920px) {
+      .hero { grid-template-columns:1.1fr 1fr; }
+      .platforms article { padding:1rem; }
+      .highlights { gap:1.6rem; }
+      .button { padding-inline:1rem; }
+    }
+    @media(max-width:760px) {
+      .highlights,.platforms,.hero { grid-template-columns:1fr; }
+      .hero { background-image:linear-gradient(0deg,#131a14 15%,#181d15cf 53%,#261e171a),url('./play/quarry-floor.jpg'); }
+      .hero::before { background:radial-gradient(circle at 50% 18%,#ffc9653d,transparent 46%); }
+      .art { grid-row:1; width:min(80%,23rem); margin:-.4rem auto -1.7rem; }
+      .hero-copy { text-align:center; padding:1rem 1.2rem 2.2rem; }
+      h1 { font-size:clamp(3.4rem,18vw,6rem); margin:.24em auto; transform-origin:center; }
+      .hero-copy p { margin:auto; }
+      .hero .kicker,.actions { justify-content:center; }
+      .phone { flex-wrap:wrap; gap:1rem; }
+      .phone img { display:none; }
+      .phone .button { margin:0; }
+      header { min-height:68px; }
+      .highlights p { max-width:none; }
+    }
+    @media(max-width:500px) {
+      header,main,footer { width:calc(100% - 1.8rem); }
+      .brand { gap:.4rem; font-size:.92rem; }
+      .brand img { width:30px; height:30px; }
+      nav { font-size:.83rem; }
+      nav a:first-child { display:none; }
+      .actions { margin-top:1.2rem; flex-direction:column; gap:.65rem; }
+      .button { width:100%; }
+      .actions .button:not(.primary) { min-height:44px; }
+      .highlights article { grid-template-columns:36px 1fr; gap:.25rem .8rem; }
+      .highlights svg { width:36px; height:36px; padding:6px; }
+      .hero-copy { padding-inline:.85rem; }
+    }
   </style>
 </head>
 <body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="./"><img src="./play/icons/icon-180.png" width="36" height="36" alt="">KOTATO</a>
+    <nav aria-label="Main">
+      <a href="#new">What’s new</a>
+      <a href="#desktop">Downloads</a>
+      <a href="https://github.com/hihihi909/kotato">GitHub ↗</a>
+    </nav>
+  </header>
   <main>
-    <h1>Download Kotato</h1>
-    <div class="platforms">
-      <section aria-labelledby="play"><h2 id="play">iPhone &amp; browser</h2><a href="./play/">Play Kotato</a><p>On iPhone, open in Safari and choose Share → Add to Home Screen.</p></section>
-      <section aria-labelledby="windows"><h2 id="windows">Windows</h2><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-x64.exe">Download 64-bit (x64)</a><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-ia32.exe">Download 32-bit (x86)</a></section>
-      <section aria-labelledby="mac"><h2 id="mac">Mac</h2><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-arm64.dmg">Download Apple Silicon</a><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-x64.dmg">Download Intel</a></section>
-      <section aria-labelledby="linux"><h2 id="linux">Linux</h2><a href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Linux-x64.AppImage">Download 64-bit AppImage</a></section>
-    </div>
-    <footer><a href="https://github.com/hihihi909/kotato/releases/latest">Release and checksums</a></footer>
+    <section class="hero" aria-labelledby="kotato">
+      <div class="hero-copy">
+        <p class="kicker">Quarry survival · Web v15</p>
+        <h1 id="kotato">KOTATO</h1>
+        <p>One potato. Six weapon slots. Survive 20 waves of monsters on your own or team up with friends.</p>
+        <div class="actions">
+          <a class="button primary" href="./play/index.html?update=15"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 1 16 9 2 17Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play Kotato v15</a>
+          <a class="button" href="#install">Get the app</a>
+        </div>
+      </div>
+      <svg class="art" viewBox="0 0 560 420" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="spud"><path d="M72 205C78 132 163 61 252 72C343 83 423 183 419 269C414 359 360 414 272 414C190 414 131 371 73 301Z"/></clipPath>
+          <path id="spark" d="M0 -14 3 -3 12 0 3 3 0 14 -3 3 -12 0 -3 -3Z" fill="#ffe09b"/>
+        </defs>
+        <circle cx="266" cy="206" r="170" fill="#d5943a16" stroke="#e6bc7645" stroke-width="2"/>
+        <circle cx="266" cy="206" r="182" fill="none" stroke="#f4d48b65" stroke-width="3" stroke-dasharray="4 23"/>
+        <ellipse cx="261" cy="344" rx="164" ry="25" fill="#100f0db3"/>
+        <g stroke="#241c14" stroke-linejoin="round" stroke-width="9">
+          <path d="M169 300 212 297 224 336 152 338 150 320Z M290 295 331 295 363 321 360 339 286 337Z" fill="#ab7647"/>
+          <path d="M158 325H220 M296 325H353" stroke="#e4be82" stroke-width="5"/>
+          <g transform="translate(177 269) rotate(-24)">
+            <path d="M-19 34 -2 35 6 -72 -27 -71Z" fill="#7a5844"/>
+            <path d="M-20 5 -2 -3 M-21 -13 -2 -21" stroke="#bd895b" stroke-width="6"/>
+            <path d="M-32 -55Q-87 -137 -57 -218Q-21 -124 17 -92L17 -54Z" fill="#797fbb"/>
+            <path d="M-54 -188Q-66 -128 -24 -67L-6 -70Q-45 -135 -54 -188" fill="#c3e4e3" stroke="#e7f8e8" stroke-width="4"/>
+            <path d="M-49 -47 -59 -70 -21 -63 19 -77 32 -96 30 -59 -5 -43Z" fill="#e9bd76"/>
+            <path d="M-31 -59 -17 -76 3 -60 -10 -39Z" fill="#be9bdc" stroke-width="6"/>
+          </g>
+        </g>
+        <g transform="translate(79 28) scale(.72)">
+          <image href="./play/icons/icon-512.png" width="512" height="512" clip-path="url(#spud)"/>
+        </g>
+        <g transform="translate(335 260) rotate(-14)" stroke="#241c14" stroke-width="7" stroke-linejoin="round">
+          <path d="M110 -17 146 -56 145 -32 218 -45 170 -7 215 15 156 20 170 48 121 21Z" stroke="#db6431" fill="#ffc354"/>
+          <path d="M118 -4 164 -23 149 -6 181 1 134 9Z" stroke="none" fill="#fffbd4"/>
+          <path d="M-29 21 -33 59 -5 60 13 18Z" fill="#765237"/>
+          <path d="M-37 -33 118 -33 118 30 -38 30Z" fill="#5e695c"/>
+          <path d="M-30 -24H115" stroke="#abb79c" stroke-width="7"/>
+          <path d="M-20 -37V34 M0 -37V34 M20 -37V34" stroke="#2e211c" stroke-width="16"/>
+          <path d="M-20 -35V31 M0 -35V31 M20 -35V31" stroke="#c8753c" stroke-width="9"/>
+          <path d="M39 -14H85V13H39Z" fill="#373c34"/>
+          <path d="M49 -5V5 M62 -5V5 M75 -5V5" stroke="#ffb86c"/>
+          <path d="M99 -42H126V40H99Z" fill="#879288"/>
+          <path d="M105 -34H120" stroke="#c4cbbc" stroke-width="5"/>
+          <circle cx="112" cy="0" r="6" fill="#dcc496" stroke-width="4"/>
+        </g>
+        <use href="#spark" transform="translate(376 62) scale(1.2)"/>
+        <use href="#spark" transform="translate(68 297)"/>
+        <use href="#spark" transform="translate(455 315) scale(.8)"/>
+        <g fill="#e3ad52" stroke="#382815" stroke-width="4">
+          <rect x="353" y="135" width="13" height="31" rx="3" transform="rotate(-37 353 135)"/>
+          <rect x="427" y="89" width="13" height="29" rx="3" transform="rotate(31 427 89)"/>
+        </g>
+      </svg>
+    </section>
+
+    <section id="new" aria-labelledby="changes">
+      <h2 id="changes">What’s new in v15</h2>
+      <p class="summary">Watch guns kick back and eject casings. Look for new projectiles, smoke trails and a brighter flash on critical hits.</p>
+      <div class="highlights">
+        <article>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 4 15 3 21 9 17 13 11 8 7 12 3 8Z M11 9 2 19 5 22 15 12"/></svg>
+          <h3>Six weapons to forge</h3>
+          <p>Combine a gun and a wand to fire a Hex Volley, or mix two different guns for a Siege Mortar. Preview attacks, compare stats and sell spare items for scrap.</p>
+        </article>
+        <article>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15V7L7 3 12 6 17 3 21 7V15L17 20H7Z M6 9 10 12 M18 9 14 12 M9 17 12 15 15 17"/></svg>
+          <h3>Bosses fight back</h3>
+          <p>At half health, bosses switch attacks. Watch for special waves, armor, poison and explosive monsters. The Monster Guide tracks your kills as you discover each enemy.</p>
+        </article>
+        <article>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z"/></svg>
+          <h3>Make your potato yours</h3>
+          <p>Earn mastery XP for each character and take on a daily challenge to unlock cosmetics. See your armor, boots and other purchases on your potato in battle.</p>
+        </article>
+        <article>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21V19Q2 14 9 14T16 19V21 M16 4Q22 8 16 12 M18 15Q22 16 22 21"/></svg>
+          <h3>Pick up where you left off</h3>
+          <p>Invite friends, reconnect to your room or resume a local checkpoint. Signed-in players can manage cloud backups and choose whether to stay signed in.</p>
+        </article>
+      </div>
+    </section>
+
+    <aside id="install" class="phone" aria-labelledby="iphone">
+      <img src="./play/icons/icon-180.png" width="76" height="76" alt="">
+      <div>
+        <h2 id="iphone">Install on iPhone or iPad</h2>
+        <p>Open the game in Safari. Tap <strong>Share → Add to Home Screen → Add</strong>. Launch the icon while online and wait for <strong>Offline ready</strong> before playing offline.</p>
+      </div>
+      <a class="button" href="./play/index.html?update=15">Open the game ↗</a>
+    </aside>
+    <section id="desktop" aria-labelledby="downloads">
+      <h2 id="downloads">Desktop downloads</h2>
+      <p class="summary">These installers are from the latest desktop release. For all v15 features, <a href="./play/index.html?update=15">play the web game</a> on your computer.</p>
+      <div class="platforms">
+        <article><h3>Windows</h3>
+          <a class="download" href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-x64.exe">64-bit (x64) · EXE <svg width="20" height="20" aria-hidden="true"><use href="#download"/></svg></a>
+          <a class="download" href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-ia32.exe">32-bit (x86) · EXE <svg width="20" height="20" aria-hidden="true"><use href="#download"/></svg></a>
+        </article>
+        <article><h3>Mac</h3>
+          <a class="download" href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-arm64.dmg">Apple Silicon · DMG <svg width="20" height="20" aria-hidden="true"><use href="#download"/></svg></a>
+          <a class="download" href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-x64.dmg">Intel · DMG <svg width="20" height="20" aria-hidden="true"><use href="#download"/></svg></a>
+        </article>
+        <article><h3>Linux</h3>
+          <a class="download" href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Linux-x64.AppImage">64-bit AppImage <svg width="20" height="20" aria-hidden="true"><use href="#download"/></svg></a>
+        </article>
+      </div>
+      <a class="checksums" href="https://github.com/hihihi909/kotato/releases/latest">Release notes and checksums ↗</a>
+    </section>
   </main>
+  <footer><strong>Ideas for the next release</strong> · A practice arena, remappable controls and co-op pings.</footer>
 </body>
 </html>
