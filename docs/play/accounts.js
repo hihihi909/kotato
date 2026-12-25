@@ -3,11 +3,13 @@
 // Cloud credentials are memory-only. Pending registrations keep a separate
 // device verifier and game progress, never the password, proof or session key.
 const kotatoAccount = (() => {
-  const records = ['best','level','wave','highestDifficulty'];
+  const records = ['best','level','wave','highestDifficulty','discoveredWave'];
   const totals = ['wins','totalKills','revives','onlineWins','competitiveWins','raidWins'];
   const settings = ['sound','wide','effects','lastRoomResult'];
   let active = null;
   let connecting = false;
+  const offline = () => globalThis.navigator?.onLine === false;
+  const offlineLabel = 'Saved on this device · Sync pending';
 
   const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
   function uuid() {
@@ -26,19 +28,28 @@ const kotatoAccount = (() => {
     const label = document.getElementById('sync-status');
     if (label) label.textContent = message;
     const retry = document.getElementById('sync-now');
-    if (retry) retry.hidden = !session.registration || !!session.conflict;
+    if (retry) retry.hidden = !needsSync(session);
+  }
+
+  function needsSync(session) {
+    return Boolean(session && !session.conflict && (!session.token || session.outbox.length || session.registration));
+  }
+
+  function unavailable() {
+    return Object.assign(new Error('Cloud saves are offline.'),{unavailable:true});
   }
 
   async function request(action, body, token, retry = !token) {
+    if (offline()) throw unavailable();
     // Pages uses a simple CORS POST. Keep secrets in the HTTPS body and
     // avoid depending on a separate OPTIONS request on mobile networks.
     const remote = quarryRooms.server;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), token ? 10000 : 6000);
     try {
       const response = await fetch(`${remote}/api/account/${action}`, {
         method:'POST', headers:{'Content-Type':remote ? 'text/plain;charset=UTF-8' : 'application/json'},
-        body:JSON.stringify(token ? {...body,token} : body), credentials:'omit',
+        body:JSON.stringify(token ? {...body,token} : body), credentials:remote ? 'omit' : 'same-origin',
         redirect:'error', cache:'no-store', keepalive:Boolean(token), signal:controller.signal
       });
       const data = await response.json();
@@ -53,9 +64,7 @@ const kotatoAccount = (() => {
     } catch (error) {
       if (error.status) throw error;
       if (retry && !controller.signal.aborted && globalThis.navigator?.onLine !== false) return request(action,body,token,false);
-      const unavailable = new Error('Can’t connect to Kotato cloud saves. Try again or switch networks.');
-      unavailable.unavailable = true;
-      throw unavailable;
+      throw unavailable();
     } finally {
       clearTimeout(timeout);
     }
@@ -70,7 +79,7 @@ const kotatoAccount = (() => {
     return false;
   }
 
-  async function authenticate(action, address, password, initial = {}, retrySalt, cloudOnly = false) {
+  async function authenticate(action, address, password, initial = {}, retrySalt, cloudOnly = false, autoLocal = false) {
     if (active || connecting) throw new Error('A sign-in is already active.');
     const email = address.trim().toLowerCase();
     if (!validEmail(email)) throw new Error('Enter a full email address, like you@gmail.com.');
@@ -83,6 +92,9 @@ const kotatoAccount = (() => {
       const encoder = new TextEncoder();
       const id = hex(await crypto.subtle.digest('SHA-256', encoder.encode('kotato-email-v1:' + email)));
       const key = 'kotato-registration-v1-' + id;
+      const cacheKey = 'kotato-profile-v1-' + id;
+      let cached;
+      try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
       let draft;
       if (action !== 'signin' || !cloudOnly) {
         try { draft = JSON.parse(localStorage.getItem(key)); } catch {}
@@ -94,39 +106,59 @@ const kotatoAccount = (() => {
         name:'PBKDF2', hash:'SHA-256', iterations:600000,
         salt:encoder.encode(`kotato-save-v1:${id}:${salt}`)
       },material,256));
+      const verifyDevice = async proof => hex(await crypto.subtle.digest('SHA-256',encoder.encode('kotato-device-v1:' + proof)));
+      const openDraft = (draft,proof) => {
+        const session = openSession(id,draft.current);
+        session.registration = {key,draft,proof};
+        session.outbox = draft.updates;
+        session.status = offlineLabel;
+        session.local = {...draft.current};
+        active = session;
+        if (!offline()) {
+          if (action === 'signin') void flush();
+          else session.retry = setTimeout(flush,15000);
+        }
+        return session.local;
+      };
       if (draft || action === 'device') {
         const salt = draft?.salt || retrySalt || uuid();
         const proof = await proofFor(salt);
-        const check = hex(await crypto.subtle.digest('SHA-256',encoder.encode('kotato-device-v1:' + proof)));
+        const check = await verifyDevice(proof);
         if (!draft || check === draft.check) {
           if (!draft) {
             draft = {salt,check,initial:changes({},initial),current:{...initial},updates:[]};
             storeDraft(key,draft);
           }
-          const session = openSession(id,draft.current);
-          session.registration = {key,draft,proof};
-          session.outbox = draft.updates;
-          session.status = 'Saved on this device · Sync pending';
-          active = session;
-          session.local = {...draft.current};
-          if (action === 'signin') void flush();
-          else session.retry = setTimeout(flush,30000);
-          return session.local;
+          return openDraft(draft,proof);
         }
         // A different password may belong to a real cloud account. It must
         // authenticate independently and must never import the device save.
       }
-      const salt = signup ? retrySalt || uuid() : (await request('salt',{id})).salt;
+      if (signup && cached?.check) throw new Error('This account is already on this device. Choose Sign in.');
+      // The cloud salt is stable. A prior successful login lets this device
+      // verify the password locally without storing a reusable credential.
+      const local = !signup && !cloudOnly && cached?.check && cached.current;
+      const salt = signup ? retrySalt || uuid() : local ? cached.salt : (await request('salt',{id})).salt;
       const payload = {id, salt, proof:await proofFor(salt)};
+      const check = await verifyDevice(payload.proof);
       if (signup) payload.save = changes({}, initial);
       let result;
       try { result = await request(action,payload); }
       catch (error) {
-        if (signup && error.unavailable) error.retrySalt = salt;
-        throw error;
+        if (!error.unavailable) throw error;
+        if (signup) {
+          if (!autoLocal) { error.retrySalt = salt; throw error; }
+          const pending = {salt,check,initial:payload.save,current:{...initial},updates:[]};
+          storeDraft(key,pending);
+          return openDraft(pending,payload.proof);
+        }
+        if (!local) throw error;
+        if (check !== cached.check) throw new Error('Check your email and Kotato password.');
+        result = {save:cached.current,token:null};
       }
-      if (!result.save || !result.token) throw new Error('Could not open your save.');
+      if (!result.save || (!result.token && result.token !== null)) throw new Error('Could not open your save.');
       const session = openSession(id,result.save,result.token);
+      session.auth = {salt,proof:payload.proof,check};
       // Recover edits from an interrupted upload, including a closed Home Screen app.
       try {
         for (let i=0; i<localStorage.length; i++) {
@@ -138,13 +170,23 @@ const kotatoAccount = (() => {
         session.outbox.sort((a,b) => a.time - b.time);
       } catch { /* Cloud saves also work when device storage is restricted. */ }
       active = session;
-      if (session.outbox.length && !await flush()) {
-        active = null;
-        clearTimeout(session.retry);
-        void request('signout',{},session.token).catch(()=>{});
-        throw new Error('Could not finish syncing earlier progress. Please sign in again.');
+      if (!session.token) {
+        report(session,offlineLabel);
+        schedule(session);
+      } else if (session.outbox.length && !await flush()) {
+        // The snapshot already includes these changes. Never add them to an
+        // unconfirmed server result a second time after a lost response.
+        if (local && check === cached.check) session.base = cached.current;
+        else {
+          active = null;
+          clearTimeout(session.retry);
+          void request('signout',{},session.token).catch(()=>{});
+          throw new Error('Could not finish syncing earlier progress. Please sign in again.');
+        }
       }
-      return {...session.base};
+      session.local = {...session.base};
+      remember(session);
+      return session.local;
     } finally {
       connecting = false;
     }
@@ -160,8 +202,27 @@ const kotatoAccount = (() => {
     catch { throw new Error('This device can’t store the save. Check available space and browser storage.'); }
   }
 
+  function remember(session) {
+    const {salt,check} = session.auth;
+    try {
+      localStorage.setItem('kotato-profile-v1-'+session.id,JSON.stringify({salt,check,current:session.base}));
+      session.storageError = false;
+    } catch {
+      session.storageError = true;
+      report(session,'Device storage unavailable · Keep the game open');
+    }
+  }
+
+  function schedule(session) {
+    clearTimeout(session.retry);
+    if (offline() || session.conflict || active !== session) return;
+    session.backoff = Math.min(180000,(session.backoff || 5000)*2);
+    session.retry = setTimeout(flush,session.backoff);
+  }
+
   function changes(before, after) {
     const result = {};
+    if (before.discoveredWave === undefined && after.discoveredWave === 0) result.discoveredWave = 0;
     for (const key of records) {
       if (after[key] > (before[key] ?? 0)) result[key] = after[key];
     }
@@ -187,20 +248,24 @@ const kotatoAccount = (() => {
     if (session.registration) {
       const {key,draft} = session.registration;
       draft.current = session.base;
-      try { storeDraft(key,draft); }
-      catch (error) { report(session,error.message); }
+      try { storeDraft(key,draft); session.storageError = false; }
+      catch (error) { session.storageError = true; report(session,error.message); }
       return;
     }
+    remember(session);
     try { localStorage.setItem(session.prefix+update.changeId, JSON.stringify(update)); }
-    catch { /* Still try immediate upload. */ }
+    catch { session.storageError = true; report(session,'Device storage full · Keep the game open'); }
     void flush();
   }
 
   async function drain(session) {
     report(session,'Saving…');
-    if (session.registration && !session.token) {
-      const {draft,proof} = session.registration;
-      const result = await request('signup',{id:session.id,salt:draft.salt,proof,save:draft.initial},null,false);
+    if (!session.token) {
+      const pending = session.registration;
+      const {salt,proof} = pending ? {salt:pending.draft.salt,proof:pending.proof} : session.auth;
+      const payload = {id:session.id,salt,proof};
+      if (pending) payload.save = pending.draft.initial;
+      const result = await request(pending?'signup':'signin',payload,null,false);
       if (active !== session) {
         void request('signout',{},result.token).catch(()=>{});
         return false;
@@ -211,7 +276,15 @@ const kotatoAccount = (() => {
     }
     while (session.outbox.length && active === session) {
       const update = session.outbox[0];
-      const result = await request('save',update,session.token);
+      let result;
+      try { result = await request('save',update,session.token); }
+      catch (error) {
+        if (error.status !== 401 || active !== session || session.renewed) throw error;
+        // A player may have been offline longer than the cloud session lasts.
+        session.token = null;
+        session.renewed = true;
+        return drain(session);
+      }
       if (active !== session) return false;
       session.outbox.shift();
       // Keep the whole draft until every update is acknowledged. Replaying
@@ -225,18 +298,33 @@ const kotatoAccount = (() => {
       }
     }
     if (session.registration) {
-      localStorage.removeItem(session.registration.key);
+      const {key,draft,proof} = session.registration;
+      session.auth = {salt:draft.salt,proof,check:draft.check};
+      remember(session);
+      if (session.storageError) throw new Error('Device storage unavailable.');
+      localStorage.removeItem(key);
       session.registration = null;
-      Object.assign(session.local,session.base);
     }
-    report(session,'Cloud saved');
+    if (session.local) Object.assign(session.local,session.base);
+    remember(session);
+    session.backoff = 0;
+    session.renewed = false;
+    if (!session.storageError) report(session,'Cloud saved');
     return true;
   }
 
   function flush() {
     const session = active;
-    if (!session || (!session.outbox.length && !session.registration)) return Promise.resolve(true);
+    if (!session) return Promise.resolve(true);
     if (session.conflict) return Promise.resolve(false);
+    if (offline()) {
+      if (!session.storageError) report(session,offlineLabel);
+      return Promise.resolve(false);
+    }
+    if (!needsSync(session)) {
+      if (!session.storageError) report(session,'Cloud saved');
+      return Promise.resolve(true);
+    }
     if (session.expired) return Promise.resolve(false);
     if (session.writing) return session.writing;
     clearTimeout(session.retry);
@@ -245,16 +333,13 @@ const kotatoAccount = (() => {
       if (session.registration) {
         session.conflict = error.status === 409;
         if (error.status === 401) session.token = null;
-        if (error.unavailable && globalThis.navigator?.onLine !== false) {
-          session.backoff = Math.min(300000,(session.backoff || 15000)*2);
-          session.retry = setTimeout(flush,session.backoff);
-        }
-        report(session,session.conflict ? 'Email already taken · This device only' : 'Saved on this device · Sync pending');
+        if (error.unavailable || error.status===429) schedule(session);
+        if (!session.storageError) report(session,session.conflict ? 'Email already taken · This device only' : offlineLabel);
         return false;
       }
       session.expired = error.status === 401;
-      report(session,session.expired ? 'Sign in again to sync' : 'Sync pending · Retrying');
-      if (!session.expired) session.retry = setTimeout(flush,15000);
+      if (!session.storageError) report(session,session.expired ? 'Sign in again to sync' : offlineLabel);
+      if (!session.expired) schedule(session);
       return false;
     }).finally(() => { session.writing = null; });
     return session.writing;
@@ -263,17 +348,21 @@ const kotatoAccount = (() => {
   async function signOut() {
     const session = active;
     if (!session) return;
-    if (!session.registration) await flush();
+    if (session.token && !offline() && !session.registration) await flush();
     clearTimeout(session.retry);
     active = null;
     if (session.token) await request('signout',{},session.token).catch(()=>{});
   }
 
   addEventListener('online',flush);
+  addEventListener('offline',flush);
+  addEventListener('pageshow',flush);
+  addEventListener('focus',flush);
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
     authenticate, queue, flush, signOut, validEmail, uuid, hasPendingRegistration,
     get pendingSignup() { return !!active?.registration && !active.conflict; },
+    get needsSync() { return needsSync(active); },
     get signedIn() { return Boolean(active); },
     get owner() { return active?.registration ? 'device-' + active.registration.draft.salt : active?.id ?? 'guest'; },
     get status() { return active?.status ?? 'Guest · This device only'; }

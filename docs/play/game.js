@@ -232,8 +232,25 @@ function expeditionOptions() {
   return `<div class="expedition">${select('Difficulty',difficulties,options.difficulty)}${select('Arena',arenas,options.map)}${select('Mode',modes,chosen)}</div><p class="record" id="mode-description">${modes[chosen].description}</p>`;
 }
 
+function discoveredCount(){
+  // Older saves only tracked completed waves. Once migrated, the guide has
+  // its own record so raid stages and competitive rounds can't unlock it.
+  const count = save.discoveredWave ?? save.wave;
+  return Number.isSafeInteger(count) ? minmax(count,0,waveIntroductions.length) : 0;
+}
+
+function recordWaveDiscovery(){
+  const previous = discoveredCount();
+  save.discoveredWave = previous;
+  if (!isSurvival() || !Number.isSafeInteger(run.wave) || run.wave < 0) return;
+  const reached = Math.min(waveIntroductions.length,run.wave + 1);
+  if (reached <= previous) return;
+  save.discoveredWave = reached;
+  persist();
+}
+
 function monsterGuideEntries(){
-  return waveIntroductions.map((entry,index)=>{
+  return waveIntroductions.slice(0,discoveredCount()).map((entry,index)=>{
     const bossIndex=bossTypes.indexOf(entry.type),spec=monsterSpecs[entry.type]??{};
     const flags=bossIndex>=0?{boss:true,brute:true,bossIndex}:{...spec};
     return {...entry,wave:index+1,category:bossIndex>=0?'Boss':spec.eliteType?'Elite':'Horde',flags};
@@ -242,7 +259,8 @@ function monsterGuideEntries(){
 
 function renderMonsterGuide(){
   const guide=monsterGuideEntries();
-  panel.innerHTML=`<span class="eyebrow">Enemy roster</span><h2>Monsters by wave</h2><div class="monster-guide scroll-grid">${guide.map((entry,i)=>`<article class="monster-card" data-monster-type="${entry.category.toLowerCase()}"><canvas data-monster-portrait="${i}" width="240" height="184" aria-hidden="true"></canvas><span class="eyebrow">Wave ${entry.wave} · ${entry.category}</span><strong>${entry.name}</strong><small>${entry.description}</small></article>`).join('')}</div><button data-command="title">Back</button>`;
+  const hint = guide.length === waveIntroductions.length ? '' : `<p>Reach wave ${guide.length+1} in Campaign or Endless to discover ${guide.length?'another':'your first'} monster.</p>`;
+  panel.innerHTML=`<span class="eyebrow">${guide.length} / ${waveIntroductions.length} discovered</span><h2>Monster guide</h2>${hint}<div class="monster-guide scroll-grid">${guide.map((entry,i)=>`<article class="monster-card" data-monster-type="${entry.category.toLowerCase()}"><canvas data-monster-portrait="${i}" width="240" height="184" aria-hidden="true"></canvas><span class="eyebrow">Wave ${entry.wave} · ${entry.category}</span><strong>${entry.name}</strong><small>${entry.description}</small></article>`).join('')}</div><button data-command="title">Back</button>`;
   for(const canvas of panel.querySelectorAll?.('[data-monster-portrait]')??[]){
     const index=Number(canvas.dataset.monsterPortrait),entry=guide[index];if(!entry)continue;
     const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
@@ -253,31 +271,40 @@ function renderMonsterGuide(){
 function nextWavePreview(){
   if(run.wave+1>=waveLimit())return '';
   const threat=waveIntro(run.wave+1,run.config);
+  if(waveIntroductions.findIndex(entry=>entry.type===threat.type)>=discoveredCount()){
+    return '<div class="next-threat"><b>Next wave · Unknown threat</b><small>Get ready for a new monster.</small></div>';
+  }
   return `<div class="next-threat"><b>Next wave · ${threat.name}</b><small>${threat.description}</small></div>`;
+}
+
+function offlineStatus() {
+  return `<div class="offline-info"><span id="offline-ready" role="status">Preparing offline play…</span>
+    <button type="button" id="offline-retry" data-command="offline-retry" hidden>Retry download</button></div>`;
 }
 
 function renderAccount() {
   const hero = `<div class="account-hero"><canvas data-portrait="0" width="188" height="152" aria-hidden="true"></canvas><h1>KOTATO</h1></div>`;
   if (mode === 'welcome') {
     panel.innerHTML = `${hero}
-      <p>${joining ? 'Choose how to join your friend’s room.' : 'Save your progress across devices.'}</p>
+      <p>${joining ? 'Choose how to join your friend’s room.' : 'Play offline. Sync your profile when connected.'}</p>
       <div class="account-actions">
         <button class="primary" data-command="signin">Sign in</button>
         <button data-command="signup">Sign up</button>
         <button class="guest-play" data-command="guest">Play as guest</button>
-        <a class="connection-check" href="./check.html">Kotato v13 · Check connection</a>
+        ${offlineStatus()}
+        <a class="connection-check" href="./check.html">Kotato v14 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
     const title = signup ? 'Sign up' : 'Sign in';
-    const previous = save.wave || save.totalKills || save.best || save.level > 1 || save.wins ||
+    const previous = save.discoveredWave || save.wave || save.totalKills || save.best || save.level > 1 || save.wins ||
       !save.sound || !save.wide || !save.effects;
     panel.innerHTML = `${hero}<h2>${title}</h2>
       <form id="kotato-login" class="account-form" method="post" novalidate>
         <label>Email<input name="email" type="email" placeholder="you@gmail.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" aria-describedby="email-hint" required>
           <small id="email-hint" role="status" hidden>Enter your full email address, like you@gmail.com.</small></label>
         <label>Kotato password<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" ${signup?'minlength="15"':''} maxlength="256" required></label>
-        ${signup ? '<small>Create a separate Kotato password of at least 15 characters. Keep it safe. There’s no email reset.</small>' : ''}
+        ${signup ? '<small>Choose a separate Kotato password of at least 15 characters. There’s no email reset.</small><small>If cloud saves are unavailable, start on this device. Sign-up will finish when the server reconnects.</small>' : '<small>Use your Kotato password. Offline sign-in works on a device where you’ve saved your profile.</small>'}
         ${signup && previous ? `<label class="import-progress"><input type="checkbox" name="importSave" checked>Include this device’s guest progress and settings (level ${Number(save.level)}, best ${Number(save.best)}).</label>` : ''}
         ${!signup && kotatoAccount.hasPendingRegistration() ? '<label class="import-progress"><input type="checkbox" name="cloudOnly">Open my cloud save instead of a pending device save.</label>' : ''}
         <p class="account-status" id="account-status" role="status"></p>
@@ -326,7 +353,7 @@ async function submitAccount(form,device = false) {
   const initial = fields.importSave?.checked ? save : progress(false);
   for (const field of fields) field.disabled = true;
   try {
-    const profile = await kotatoAccount.authenticate(action,email,password,initial,form.retrySalt,fields.cloudOnly?.checked);
+    const profile = await kotatoAccount.authenticate(action,email,password,initial,form.retrySalt,fields.cloudOnly?.checked,true);
     fields.password.value = '';
     startProfile(profile);
   } catch (error) {
@@ -340,7 +367,7 @@ async function submitAccount(form,device = false) {
       form.querySelector('[type=submit]').textContent = 'Try again';
       status.textContent = error.retrySalt
         ? 'Cloud unavailable. Save here to start playing. Kotato will retry sign-up when you reconnect.'
-        : 'Cloud unavailable. Try another network or play as a guest on this device.';
+        : 'This profile needs a connection for its first sign-in on this device. You can still play as a guest.';
     } else status.textContent = error.message;
   }
 }
@@ -374,7 +401,7 @@ function show(next) {
   panel.classList.toggle('account', accountScreen);
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${waveIntroductions.length} designs</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.pendingSignup?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${discoveredCount()}/${waveIntroductions.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -386,7 +413,7 @@ function show(next) {
   if (mode==='leaderboard') { panel.innerHTML='<h2>Online leaderboard</h2><div id="ranking" role="status">Loading records…</div><button data-command="title">Back</button>'; void loadLeaderboard(); }
   if (mode === 'multiplayer') {
     panel.innerHTML = `<h2>Multiplayer</h2><div class="main-menu"><button class="primary" data-command="create-room">Create private room</button><button data-command="create-public">Create public lobby</button><button data-command="browse-rooms">Browse public lobbies</button><button data-command="duo">Local co-op <small>Same device</small></button></div><form class="room-entry" id="join-room"><label for="room-code">Invite link or room code</label><input id="room-code" name="room" autocomplete="off" maxlength="300" value="${joining}"><div class="actions"><button type="submit">Join online room</button><button type="button" data-command="title">Back</button></div></form><p class="room-status" id="room-status" role="status"></p>`;
-    $('room-status').textContent = roomMessage;
+    $('room-status').textContent = roomMessage || (globalThis.navigator?.onLine === false ? 'Offline · Choose Local co-op to play together on this device.' : '');
   }
   if (mode === 'lobby') panel.innerHTML = `<span class="eyebrow">ONLINE CO-OP</span><h2>${online.role === 'host' ? 'Invite your friends' : 'Waiting for the host'}</h2>${online.role === 'host' ? '<div class="room-entry"><label for="invite-url">Invite link</label><input id="invite-url" readonly><div class="actions"><button data-command="copy-invite">Share / copy invite</button><button class="primary" data-command="host-start" id="host-start" disabled>Start run</button></div></div>' : `<p>Ready up when you want to start.</p><button data-command="ready">${online.ready?'Not ready':'Ready up'}</button>`}<p class="room-status" id="room-status" role="status"></p><button data-command="title">Leave room</button>`;
   if (mode === 'rooms') { panel.innerHTML='<h2>Public lobbies</h2><div id="room-list" role="status">Loading…</div><div class="actions"><button data-command="browse-rooms">Refresh</button><button data-command="multiplayer">Back</button></div>'; void loadPublicRooms(); }
@@ -395,7 +422,7 @@ function show(next) {
     const profile = loadouts[setupPlayer].profile;
     panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${weapons.map((item, i) => setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button></div><button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2><div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
@@ -405,6 +432,7 @@ function show(next) {
   if (!['play','signin','signup'].includes(mode)) panel.querySelector('button')?.focus({ preventScroll: true });
   if (mode === 'lobby') updateLobby();
   if (mode === 'class'||mode==='weapon') drawPortraits();
+  if (mode === 'welcome' || mode === 'settings') globalThis.refreshOfflineStatus?.();
   syncMusic();
   hud();
 }
@@ -422,6 +450,7 @@ function beginWave() {
   for (const pile of ['enemies', 'shots', 'particles', 'warnings', 'drops', 'effects']) run[pile] = [];
   run.props=typeof createProps==='function'?createProps():[];
   run.trades=[];
+  recordWaveDiscovery();
   show('play');
   const intro=waveIntro(run.wave,run.config);
   $('alert').textContent = `${isRaid()?'RAID':isCompetitive()?'COMPETITIVE WAVE':'WAVE'} ${run.wave+1} · ${intro.name.toUpperCase()}`;
@@ -1114,6 +1143,7 @@ function attack(p, slot, dt) {
     const dy = Math.sin(angle) * speed;
     const muzzle = Math.min(23, distance(origin,nearest)/2) / speed;
     run.shots.push({ id: ++run.serial, x: origin.x + dx * muzzle, y: origin.y + dy * muzzle, dx, dy,
+      ammo:weapon.name==='Solar Drill'?'drill':weapon.name==='Ash Cannon'?'cannon':undefined,
       damage, magic:weapon.kind==='magic', pattern:weapon.pattern, owner:run.team.indexOf(p), pierce:Math.max(0,Math.floor(p.pierce)+(weapon.pattern==='pierce'?2:weapon.pattern==='flame'?1:0)+(slot.rank>=5?1:0)), hitIds:[], critical, life: weapon.range*p.range / speed,evolved:slot.rank>=5 });
   }
 }
@@ -1403,6 +1433,7 @@ function enemyVolley(enemy, player) {
 }
 
 function shotContacts(shot, fromX, fromY, targets) {
+  const width = shot.pattern==='blast' && !shot.magic ? 8 : 4;
   const dx = shot.x-fromX, dy = shot.y-fromY;
   const lengthSquared = dx*dx+dy*dy || 1;
   const hits = [];
@@ -1411,7 +1442,7 @@ function shotContacts(shot, fromX, fromY, targets) {
     const offsetX = target.x-fromX, offsetY = target.y-fromY;
     const at = minmax((offsetX*dx+offsetY*dy)/lengthSquared,0,1);
     const x = offsetX-dx*at, y = offsetY-dy*at;
-    if (x*x+y*y < (target.r+4)**2) hits.push({target,at});
+    if (x*x+y*y < (target.r+width)**2) hits.push({target,at});
   }
   return hits.sort((a,b)=>a.at-b.at).map(hit=>hit.target);
 }
@@ -1561,7 +1592,7 @@ function fight(dt) {
       if(!prop&&shot.pattern==='flame')igniteEnemy(hit,Math.max(4,shot.damage*.8),2.2,owner);
       if (shot.pattern==='blast') {
         const radius = shot.evolved?112:83;
-        run.effects.push({type:'arc',x:hit.x,y:hit.y,angle:0,halfArc:Math.PI,radius,life:.23});
+        run.effects.push({type:'explosion',x:hit.x,y:hit.y,radius,life:.4,color:shot.magic?'#ca84fc':'#ff883f'});
         run.enemies.filter(e=>e!==hit&&e.hp>0&&distance(e,hit)<radius).forEach(e=>hitEnemy(e,Math.round(shot.damage*.65),owner,false));
         for(const other of run.props??[])if(other!==hit&&other.hp>0&&distance(other,hit)<radius)damageProp(other,Math.round(shot.damage*.65),owner);
       } else if (shot.magic&&!prop) {
@@ -2830,21 +2861,98 @@ function drawBattleEffect(effect,now){
   ctx.restore();
 }
 
+// Paint the ammunition once at double resolution. Even a full minigun
+// loadout only rotates and blits a single small sprite per round each frame.
+const ammoSprites = new Map();
+function ammoSprite(kind){
+  if(ammoSprites.has(kind))return ammoSprites.get(kind);
+  const tile=document.createElement('canvas');
+  tile.width=136;tile.height=64;
+  const g=tile.getContext('2d');
+  g.scale(2,2);g.translate(44,16);g.lineJoin='round';
+  const poly=(color,points,outline=0)=>{
+    g.beginPath();g.moveTo(points[0],points[1]);
+    for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+    g.closePath();g.fillStyle=color;g.fill();
+    if(outline){g.strokeStyle='#241419';g.lineWidth=outline;g.stroke();}
+  };
+  if(kind==='mortar'){
+    // Swept steel fins, brass collar, a painted warhead and recessed nozzle.
+    poly('#697784',[-16,-11,-11,-11,0,-4,0,4,-11,11,-16,11,-13,0],2.5);
+    poly('#c9d4ca',[-14,-10,-11,-10,-5,-6,-13,-7]);
+    poly('#424452',[-17,-5,-8,-4,-8,4,-17,5],2);
+    box(g,'#ffbb56',-17,-3,2,6);
+    poly('#bd3237',[-12,-6,-7,-8,5,-8,11,-6,19,0,11,6,5,8,-7,8,-12,6],2.5);
+    poly('#651c32',[-11,2,14,1,8,6,-7,7,-11,5]);
+    poly('#ff8165',[-10,-5,4,-7,10,-5,8,-3,-10,-2]);
+    poly('#f7c66c',[7,-7,12,-5,19,0,12,5,7,7],1.6);
+    poly('#fff1b5',[9,-5,12,-4,16,-1,9,-2]);
+    box(g,'#352a2c',-8,-8,5,16);box(g,'#f2ad44',-7,-7,3,14);
+    box(g,'#fff4a4',-7,-6,3,4);
+    poly('#fff2c0',[-1,-4,5,0,-1,4,1,0]);
+  }else if(kind==='arrow'){
+    poly('#d69a52',[-18,-2,10,-2,10,2,-18,2],2);
+    poly('#f7514a',[-21,-6,-13,-5,-7,0,-13,5,-21,6,-16,0],1.7);
+    poly('#d1dce2',[4,-7,18,0,4,7,7,0],2);
+    poly('#788692',[7,0,17,0,5,6]);box(g,'#ffd78a',1,-3,3,6);
+  }else if(kind==='drill'){
+    poly('#ffb444',[-9,-6,0,-6,14,0,0,6,-9,6],2);
+    for(let i=0;i<3;i++)poly('#613a2a',[-8+i*5,-5+i,-5+i*5,-5+i,-1+i*5,5-i,-4+i*5,5-i]);
+    box(g,'#fff3b5',-7,-4,12,1.7);
+  }else if(kind==='fire'){
+    poly('#e64020',[-20,1,-10,-3,-14,-8,1,-5,6,-2,7,2,2,7,-13,7,-8,4]);
+    ellipse(g,'#ff952b',-2,0,8,5);ellipse(g,'#fff79b',1,0,4,3);
+  }else if(kind==='venom'||kind==='slime'){
+    const acid=kind==='venom';
+    ellipse(g,'#102b20',0,0,8.5,8.5);ellipse(g,acid?'#53d1b8':'#9aca46',0,0,6.6,6.6);
+    ellipse(g,acid?'#167a81':'#477f37',1,2,4,3);ellipse(g,'#edffaf',-2,-2,2.5,2);
+    ellipse(g,'#f8ffcb',3,-2,1,1);
+  }else if(kind==='hex'||kind==='orb'||kind==='crystal'){
+    const red=kind==='hex';
+    if(kind==='crystal')g.scale(1.4,1.4);
+    poly(red?'#da164c':'#8b40df',[-14,0,-5,-3,-3,-8,3,-5,10,0,3,5,-3,8,-5,3],2);
+    poly(red?'#ff7789':'#da92ff',[-10,0,0,-4,8,0,0,4]);
+    poly('#fff5d2',[-6,0,-1,-1,0,-5,1,-1,6,0,1,1,0,5,-1,1]);
+  }else{
+    const rapid=kind==='rapid', heavy=kind==='cannon';
+    if(kind==='pellet')g.scale(.62,.8);
+    if(rapid)g.scale(.88,.66);
+    if(heavy)g.scale(1.36,1.35);
+    if(kind==='pierce')g.scale(1.55,.85);
+    poly(rapid?'#f18c32':'#ed3548',[-9,-4,3,-4,10,0,3,4,-9,4],2);
+    poly('#842436',[-7,1,8,0,3,3,-7,3]);
+    box(g,'#ffd678',-8,-4,2.5,8);box(g,'#fff4ce',-4,-3,7,2);
+    if(heavy||kind==='pierce')poly('#e9d8b7',[2,-4,10,0,2,4],1);
+  }
+  ammoSprites.set(kind,tile);
+  return tile;
+}
+
 function drawShot(shot){
-  if(!visibleActor(shot,42))return;
-  const {x,y,dx,dy}=shot;
-  if(shot.hostile){
-    ellipse(ctx,'#213c26',x,y,8,8);ellipse(ctx,'#bce86e',x,y,5,5);ellipse(ctx,'#e7fbc8',x-1.2,y-1.4,2,2);return;
+  if(!visibleActor(shot,58))return;
+  const {x,y,dx,dy,pattern}=shot;
+  const kind=shot.hostile ? (shot.slow?'venom':'slime')
+    :shot.magic ? (pattern==='blast'?'crystal':pattern==='orbit'?'orb':'hex')
+    :pattern==='blast'?'mortar':pattern==='burst'?'arrow':pattern==='spread'?'pellet'
+    :pattern==='minigun'?'rapid':pattern==='flame'||pattern==='cone'?'fire'
+    :shot.ammo==='drill'||shot.ammo==='cannon'?shot.ammo:pattern==='pierce'?'pierce':'round';
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+  if(shot.evolved)ctx.scale(1.12,1.12);
+  if(kind==='mortar'){
+    const tip=-35-6*Math.sin(shot.life*63+shot.id);
+    ctx.fillStyle='#f85323';ctx.beginPath();ctx.moveTo(-15,-4.5);ctx.lineTo(-28,-3);
+    ctx.lineTo(tip,0);ctx.lineTo(-29,3);ctx.lineTo(-15,4.5);ctx.fill();
+    ellipse(ctx,'#ffdc62',-22,0,9,3);ellipse(ctx,'#fff4bf',-19,0,5.5,1.9);
+    if(save.effects){
+      ellipse(ctx,'#b0a79888',tip-5,-1,5,4);
+      ellipse(ctx,'#82786d55',tip-13,2,7,5);
+    }
+  }else if(save.effects){
+    ctx.fillStyle=shot.hostile?'#9bdb613d':shot.magic?'#bd3fc48f':kind==='rapid'?'#ffab3e8f':'#f5264388';
+    ctx.beginPath();ctx.moveTo(0,-3.7);ctx.lineTo(shot.hostile?-17:-33,0);ctx.lineTo(0,3.7);ctx.fill();
   }
-  if(shot.pattern==='flame'){
-    const length=Math.hypot(dx,dy)||1,ux=dx/length,uy=dy/length;
-    ellipse(ctx,'#f1542a85',x-ux*5,y-uy*5,9,9);ellipse(ctx,'#f2934dcc',x,y,5.5,5.5);ellipse(ctx,'#ffe2a0',x,y,2.3,2.3);return;
-  }
-  const tint=shot.pattern==='minigun'?'#ffae6b':shot.magic?'#d775d9':'#fd5871';
-  ctx.strokeStyle=shot.pattern==='minigun'?'#c46a3699':'#8b243a9c';ctx.lineWidth=shot.magic?9:shot.pattern==='minigun'?5:7;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx*.035,y-dy*.035);ctx.stroke();
-  ctx.strokeStyle=tint;ctx.lineWidth=shot.magic?4:shot.pattern==='minigun'?2:3;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx*.021,y-dy*.021);ctx.stroke();ellipse(ctx,'#ffe4c9',x,y,1.8,1.8);
+  ctx.drawImage(ammoSprite(kind),-44,-16,68,32);
+  ctx.restore();
 }
 
 function draw(now) {
@@ -3099,6 +3207,9 @@ function receiveFrame(room, frame) {
   }
   run = next;
   if(changedMap)paintFloor();
+  // A guest or a returning host may first receive the shop or results
+  // instead of the frame where the wave started.
+  if (['play','pause','market','upgrade','won','lost'].includes(frame.mode)) recordWaveDiscovery();
   if(room.role==='guest'&&(run.wave>save.wave||run.level>save.level)){save.wave=Math.max(save.wave,run.wave);save.level=Math.max(save.level,run.level);persist();}
   room.sequence=Math.max(room.sequence??0,run.ack[room.id]??0);
   const acknowledged=Boolean(room.command && run.ack[room.id] >= room.command.seq);
@@ -3286,6 +3397,7 @@ panel.addEventListener('click', event => {
   if (control.dataset.command === 'guest') { startProfile(progress()); return; }
   if (control.dataset.command === 'save-device' && mode === 'signup') { void submitAccount(control.form,true); return; }
   if (control.dataset.command === 'sync-now') { void kotatoAccount.flush(); return; }
+  if (control.dataset.command === 'offline-retry') { void globalThis.retryOfflineInstall?.(); return; }
   if (control.dataset.command === 'signout') { void exitProfile(); return; }
   if (!soundtrack&&typeof Audio==='function') {soundtrack=new Audio();soundtrack.loop=true;soundtrack.volume=.24;}
   const { command, upgrade, upgradeReroll, upgradeSeat: chosenSeat, classChoice, weaponChoice, setting, market, slot, seat,publicCode,tradeAction } = control.dataset;

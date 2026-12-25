@@ -8,7 +8,7 @@
     ok: ['Accounts connected', 'The account server answered this browser. Open Kotato and try again. If you already saved on this device, sign in there and tap Sync now.'],
     offline: ['You’re offline', 'Reconnect to the internet, then run the check again.'],
     game: ['Game site unavailable', 'This browser couldn’t reach the game site. Check your connection and try again.'],
-    accounts: ['Accounts unreachable', 'The game site works, but this browser couldn’t reach cloud saves. Try opening the game directly below. If it’s blocked, you can still save on this device.'],
+    accounts: ['Cloud saves offline', 'You can sign up and play on this device. Keep using the same app or browser. Progress will sync when the account server reconnects.'],
     busy: ['Try again later', 'The account server answered but is limiting requests. Wait 10 minutes before trying again.'],
     server: ['Cloud saves unavailable', 'The account server reported a temporary problem. Keep your device save and try again later.'],
     browser: ['Browser update needed', 'Open this link in an up-to-date browser over HTTPS. Kotato needs built-in browser security features to sign in.']
@@ -29,7 +29,7 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),10000);
     try {
-      const response = await fetch(url,{...options,credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+      const response = await fetch(url,{...options,credentials:quarryRooms.server?'omit':'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
       if (!response.ok) return {status:response.status};
       return {status:response.status,data:await response.json()};
     } catch { return {}; }

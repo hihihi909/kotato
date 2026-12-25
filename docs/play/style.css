@@ -1103,6 +1103,13 @@ kbd { color: var(--sand); padding: 2px 4px; border: 1px solid var(--border); bor
   text-underline-offset:3px;
 }
 .connection-check:focus-visible, .connection-check:hover { color:#ffda91; }
+.offline-info {
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center;
+  font-size:14px; font-weight:650; color:var(--green); line-height:1.35;
+}
+.panel .offline-info button { min-height:44px; font-size:14px; padding:6px 12px; }
+.panel .offline-info + .connection-check { margin-top:-10px; }
+.panel .settings + .offline-info { margin:14px 0; }
 .account-form label { display:grid; gap:6px; font-size:14px; font-weight:750; }
 .account-form input:not([type=checkbox]) {
   min-width:0;
