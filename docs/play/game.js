@@ -105,8 +105,12 @@ function progress() {
   } catch { return defaults; }
 }
 
-const save = progress();
+let save = progress();
 function persist() {
+  if (kotatoAccount.signedIn) {
+    kotatoAccount.queue(save);
+    return;
+  }
   try { localStorage.setItem('kotato-quarry-v2', JSON.stringify(save)); } catch { /* Storage may be unavailable. */ }
 }
 
@@ -250,6 +254,76 @@ function nextWavePreview(){
   return `<div class="next-threat"><b>Next wave · ${threat.name}</b><small>${threat.description}</small></div>`;
 }
 
+function renderAccount() {
+  const hero = `<div class="account-hero"><canvas data-portrait="0" width="188" height="152" aria-hidden="true"></canvas><h1>KOTATO</h1></div>`;
+  if (mode === 'welcome') {
+    panel.innerHTML = `${hero}
+      <p>${joining ? 'Choose how to join your friend’s room.' : 'Save your progress across devices.'}</p>
+      <div class="account-actions">
+        <button class="primary" data-command="signin">Sign in</button>
+        <button data-command="signup">Sign up</button>
+        <button class="guest-play" data-command="guest">Play as guest</button>
+      </div>`;
+  } else {
+    const signup = mode === 'signup';
+    const title = signup ? 'Sign up' : 'Sign in';
+    const previous = save.wave || save.totalKills || save.best || save.level > 1 || save.wins ||
+      !save.sound || !save.wide || !save.effects;
+    panel.innerHTML = `${hero}<h2>${title}</h2>
+      <form id="kotato-login" class="account-form" method="post">
+        <label>Email<input name="email" type="email" placeholder="you@gmail.com" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+        <label>Kotato password<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" ${signup?'minlength="15"':''} maxlength="256" required></label>
+        ${signup ? '<small>Create a separate Kotato password of at least 15 characters. Keep it safe. There’s no email reset.</small>' : ''}
+        ${signup && previous ? `<label class="import-progress"><input type="checkbox" name="importSave" checked>Include this device’s guest progress and settings (level ${Number(save.level)}, best ${Number(save.best)}).</label>` : ''}
+        <p class="account-status" id="account-status" role="status"></p>
+        <button type="submit" class="primary">${title}</button>
+        <button type="button" data-command="welcome">Back</button>
+      </form>`;
+  }
+  drawPortraits();
+}
+
+function startProfile(profile) {
+  save = profile;
+  loadouts = [];
+  run = freshRun();
+  show(joining ? 'multiplayer' : 'title');
+  void resumeSession();
+}
+
+async function submitAccount(form) {
+  if (form.dataset.busy) return;
+  const status = $('account-status');
+  const action = mode;
+  const fields = form.elements;
+  form.dataset.busy = 'true';
+  status.textContent = action === 'signup' ? 'Creating your save…' : 'Loading your progress…';
+  const password = fields.password.value;
+  const email = fields.email.value;
+  const initial = fields.importSave?.checked ? save : {};
+  for (const field of fields) field.disabled = true;
+  try {
+    const profile = await kotatoAccount.authenticate(action,email,password,initial);
+    fields.password.value = '';
+    startProfile(profile);
+  } catch (error) {
+    delete form.dataset.busy;
+    for (const field of fields) field.disabled = false;
+    fields.password.value = '';
+    status.textContent = error.message;
+  }
+}
+
+async function exitProfile() {
+  show('signing-out');
+  leaveRoom();
+  await kotatoAccount.signOut();
+  save = progress();
+  loadouts = [];
+  run = freshRun();
+  show('welcome');
+}
+
 function show(next) {
   if (next !== mode) $('overlay').scrollTop = 0;
   mode = next;
@@ -265,7 +339,11 @@ function show(next) {
   $('touch-help').textContent = sharedKeyboard ? 'Left stick: P1 · Right stick: P2' : 'Drag the stick to move';
   panel.classList.toggle('wide', ['class', 'weapon', 'market', 'upgrade', 'achievements','leaderboard','bestiary'].includes(mode));
   panel.classList.toggle('between', mode === 'market' || mode === 'upgrade');
-  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${waveIntroductions.length} designs</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  const accountScreen = ['welcome','signin','signup'].includes(mode);
+  panel.classList.toggle('account', accountScreen);
+  if (accountScreen) renderAccount();
+  if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
+  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h1>KOTATO</h1><p>Twenty waves. Six weapons. Three arenas.</p><div class="main-menu"><button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="bestiary">Monster guide <small>${waveIntroductions.length} designs</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -293,7 +371,7 @@ function show(next) {
   if (mode === 'upgrade') renderUpgrades();
   if (mode === 'market') renderMarket();
   if (mode === 'won' || mode === 'lost') panel.innerHTML = `<span class="eyebrow">${isRaid()?'Boss raid':isCompetitive()?'Competitive survival':'Quarry survival'}</span><h2>${resultTitle(mode==='won')}</h2><p>${run.kills} eliminated · Level ${run.level} · Record ${save.best}</p>${mode==='won'&&!isCompetitive()?bossRewardMarkup(online?.role==='guest'?Math.max(0,run.team.findIndex(p=>p.peer===online.id)):0):''}${isCompetitive()?`<div class="score-table">${competitiveStandings().map((r,i)=>`<div><strong>${i+1}. P${r.seat+1} · ${r.name}</strong><span>${r.kills} kills · ${r.waves} waves · ${r.health}% HP</span><small>${Math.round(r.damage)} damage ${r.eliminated?'· Out':''}</small></div>`).join('')}</div>`:''}<div class="actions">${online ? '' : '<button class="primary" data-command="retry">Play again</button>'}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
-  if (mode !== 'play') panel.querySelector('button')?.focus({ preventScroll: true });
+  if (!['play','signin','signup'].includes(mode)) panel.querySelector('button')?.focus({ preventScroll: true });
   if (mode === 'lobby') updateLobby();
   if (mode === 'class'||mode==='weapon') drawPortraits();
   syncMusic();
@@ -2841,7 +2919,7 @@ function updateLobby() {
   } else $('room-status').textContent = roomMessage || (online.ready?'Ready. Waiting for the host.':'Joined. Choose Ready up when you are ready.');
 }
 
-function saveSession(){if(!online)return;try{sessionStorage.setItem('kotato-room',JSON.stringify({code:online.code,key:online.key,id:online.id,role:online.role,ready:online.ready}));}catch{}}
+function saveSession(){if(!online)return;try{sessionStorage.setItem('kotato-room',JSON.stringify({owner:kotatoAccount.owner,code:online.code,key:online.key,id:online.id,role:online.role,ready:online.ready}));}catch{}}
 
 async function makeRoom(publicRoom=false) {
   if (roomBusy) return;
@@ -3064,7 +3142,7 @@ async function startHostedRun() {
 
 async function resumeSession(){
   let old;try{old=JSON.parse(sessionStorage.getItem('kotato-room'));}catch{return false;}
-  if(!old||!['host','guest'].includes(old.role)||(joining&&joining!==old.code))return false;
+  if(!old||(old.owner??'guest')!==kotatoAccount.owner||!['host','guest'].includes(old.role)||(joining&&joining!==old.code))return false;
   online={...old,peers:[],sequence:0,lastSeen:0,started:false};const room=online;show('lobby');
   try{
     if(room.role==='host'){
@@ -3121,6 +3199,11 @@ function requestTradeCommand(command){
   }else teamTrade(seat,command);
 }
 panel.addEventListener('submit', event => {
+  if (event.target.id === 'kotato-login') {
+    event.preventDefault();
+    if (mode === 'signin' || mode === 'signup') void submitAccount(event.target);
+    return;
+  }
   if (event.target.id !== 'join-room') return;
   event.preventDefault();
   joining = quarryRooms.codeFrom($('room-code').value);
@@ -3131,7 +3214,13 @@ panel.addEventListener('submit', event => {
 panel.addEventListener('click', event => {
   const control = event.target.closest('button');
   if (!control) return;
-  if (control.type === 'submit' && control.closest('#join-room')) return;
+  if (control.type === 'submit' && control.closest('form')) return;
+  if (['signin','signup','welcome'].includes(control.dataset.command)) {
+    show(control.dataset.command);
+    return;
+  }
+  if (control.dataset.command === 'guest') { startProfile(progress()); return; }
+  if (control.dataset.command === 'signout') { void exitProfile(); return; }
   if (!soundtrack&&typeof Audio==='function') {soundtrack=new Audio();soundtrack.loop=true;soundtrack.volume=.24;}
   const { command, upgrade, upgradeReroll, upgradeSeat: chosenSeat, classChoice, weaponChoice, setting, market, slot, seat,publicCode,tradeAction } = control.dataset;
   if (command === 'solo' || command === 'duo') {
@@ -3228,8 +3317,7 @@ stone.src = 'quarry-floor.jpg';
 resize();
 new ResizeObserver(resize).observe(field);
 joining = quarryRooms.codeFrom(location.search);
-show(joining ? 'multiplayer' : 'title');
-void resumeSession();
+show('welcome');
 let previous = performance.now();
 let hudTimer = 0;
 setInterval(() => {

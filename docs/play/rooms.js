@@ -34,5 +34,5 @@ const quarryRooms = (() => {
     return url.href;
   }
 
-  return { request, codeFrom, invite, shareURL };
+  return { request, codeFrom, invite, shareURL, server };
 })();
