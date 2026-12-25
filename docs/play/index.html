@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171916">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kotato">
+  <meta name="description" content="Kotato: quarry survival, solo or online with friends.">
+  <title>Kotato — Quarry Survival</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="style.css?v=10">
+  <script defer src="rooms.js?v=10"></script>
+  <script defer src="content.js?v=10"></script>
+  <script defer src="gear-art.js?v=10"></script>
+  <script defer src="game.js?v=10"></script>
+  <script defer src="install.js?v=10"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hud">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>KOTATO</div>
+      <div class="readout"><span id="hp-label">HEALTH</span><strong id="hp">40 / 40</strong><div class="meter"><i id="health"></i></div><div id="partner-health" hidden><strong id="hp2"></strong><div class="meter partner"><i id="health2"></i></div></div></div>
+      <div class="readout round"><span id="wave">WAVE 01 / 20</span><strong id="time">00:24</strong><div class="wave-progress"><i id="wave-progress"></i></div></div>
+      <div class="readout"><span id="xp-label">LEVEL 1</span><strong id="xp-count">0 / 8 XP</strong><div class="meter xp"><i id="xp"></i></div></div>
+      <div class="readout scrap-readout"><span>SCRAP</span><strong id="scrap-count">0</strong></div>
+      <button id="pause" type="button" disabled>Pause</button>
+      <div class="loadout-strip" id="loadout-strip" aria-label="Equipped weapon slots"></div>
+    </header>
+    <section class="stage" aria-label="Quarry arena">
+      <canvas id="field" aria-label="Battlefield and quarry map"></canvas>
+      <div class="connection" id="connection" role="status" hidden></div>
+      <div class="wave-alert" id="alert" role="status" hidden></div>
+      <div class="wave-threat" id="wave-threat" hidden></div>
+      <div class="team-status" id="team-status" hidden></div>
+      <div class="raid-status" id="raid-status" hidden></div>
+      <div class="spectator-banner" id="spectator-banner" hidden><strong id="spectator-label"></strong><button id="spectator-next" type="button">Next player</button></div>
+      <button class="stats-toggle" id="stats-toggle" type="button" aria-controls="live-stats" hidden>Stats</button>
+      <div class="live-stats" id="live-stats" hidden></div>
+      <div class="stick" id="stick" hidden aria-hidden="true"><i id="thumb"></i></div>
+      <div class="stick partner-stick" id="stick2" hidden aria-hidden="true"><i id="thumb2"></i></div>
+      <div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+    </section>
+    <footer><span class="desktop" id="keyboard-help"><kbd>W A S D</kbd> or <kbd>↑ ↓ ← →</kbd> to move</span><span class="mobile" id="touch-help">Drag the stick to move</span><span>Attacks automatically</span></footer>
+  </main>
+</body>
+</html>
