@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171916">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Connection check · Kotato</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    * { box-sizing:border-box }
+    [hidden] { display:none !important }
+    body {
+      margin:0; padding:22px 14px; min-height:100vh; min-height:100dvh;
+      display:grid; place-items:center; color:#f4ead8;
+      background:linear-gradient(#17191699,#10140ef5),url('quarry-floor.jpg') center/cover #141811;
+      font:16px/1.45 system-ui,sans-serif;
+    }
+    main {
+      background:linear-gradient(155deg,#394031,#1e231b 70%);
+      width:min(100%,455px); padding:clamp(18px,5vw,32px);
+      border:2px solid #81866a; border-radius:15px; box-shadow:0 6px 0 #10120d,0 22px 70px #0009;
+    }
+    header { display:flex; align-items:center; gap:12px; color:#ffda91; font-weight:900; font-size:23px }
+    img { width:48px; height:48px; border-radius:12px }
+    small { margin-left:auto; color:#d0d5c2; font-size:13px; font-weight:600 }
+    h1 { font-size:clamp(23px,5vw,28px); line-height:1.15; margin:22px 0 12px }
+    p { margin:0; color:#e1e1ce }
+    dl { margin:20px 0; border-block:1px solid #5f664e }
+    dl div { display:flex; justify-content:space-between; gap:6px; padding:12px 0; flex-wrap:wrap }
+    dl div+div { border-top:1px solid #434b39 }
+    dd { margin:0; font-weight:750; color:#ffda91 }
+    [data-state=good] { color:#b8dc94 }
+    [data-state=bad] { color:#ffad92 }
+    a,button {
+      display:block; width:100%; text-align:center; text-decoration:none; cursor:pointer;
+      font:inherit; font-weight:750; margin-top:12px; min-height:48px; padding:11px;
+      border:1px solid #838b69; background:#363e2c; border-radius:8px; color:inherit;
+      touch-action:manipulation;
+    }
+    .play { color:#241d12; background:linear-gradient(#ffda91,#efb65b); border-color:#ffdf9a; box-shadow:0 3px #915a29 }
+    button:disabled { opacity:.6 }
+    footer { margin-top:18px; font-size:13px; text-align:center; color:#c9cbb8 }
+  </style>
+  <script defer src="rooms.js?v=13"></script>
+  <script defer src="check.js?v=13"></script>
+</head>
+<body>
+  <main>
+    <header><img src="icons/icon-180.png" alt=""> KOTATO <small>Connection check</small></header>
+    <section role="status" aria-live="polite">
+      <h1 id="title">Checking connection…</h1>
+      <p id="details">Testing the game site and cloud saves from this browser.</p>
+    </section>
+    <dl>
+      <div><dt>Game site</dt><dd id="game">Waiting</dd></div>
+      <div><dt>Cloud saves</dt><dd id="accounts">Waiting</dd></div>
+    </dl>
+    <a class="play" href="./index.html?update=13">Open Kotato v13</a>
+    <a id="direct" hidden>Open Kotato directly</a>
+    <button type="button" id="again">Check again</button>
+    <footer>No email or password needed. Your saves stay untouched.</footer>
+    <noscript>Turn on JavaScript to run this check.</noscript>
+  </main>
+</body>
+</html>

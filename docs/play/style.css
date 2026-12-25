@@ -1092,6 +1092,17 @@ kbd { color: var(--sand); padding: 2px 4px; border: 1px solid var(--border); bor
   box-shadow:none;
 }
 .account-form { text-align:left; }
+.connection-check {
+  grid-column:1 / -1;
+  display:block;
+  padding:11px 4px;
+  text-align:center;
+  color:#dddcc8;
+  font-size:14px;
+  line-height:22px;
+  text-underline-offset:3px;
+}
+.connection-check:focus-visible, .connection-check:hover { color:#ffda91; }
 .account-form label { display:grid; gap:6px; font-size:14px; font-weight:750; }
 .account-form input:not([type=checkbox]) {
   min-width:0;

@@ -265,6 +265,7 @@ function renderAccount() {
         <button class="primary" data-command="signin">Sign in</button>
         <button data-command="signup">Sign up</button>
         <button class="guest-play" data-command="guest">Play as guest</button>
+        <a class="connection-check" href="./check.html">Kotato v13 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -282,6 +283,7 @@ function renderAccount() {
         <p class="account-status" id="account-status" role="status"></p>
         <button type="submit" class="primary">${title}</button>
         <button type="button" id="account-offline" data-command="${signup?'save-device':'guest'}" hidden>${signup?'Save on this device':'Play as guest'}</button>
+        <a class="connection-check" href="./check.html" id="check-accounts" hidden>Check connection without signing in</a>
         <button type="button" data-command="welcome">Back</button>
       </form>`;
   }
@@ -333,6 +335,7 @@ async function submitAccount(form,device = false) {
     form.retrySalt = error.retrySalt;
     if (error.status === 401) fields.password.value = '';
     $('account-offline').hidden = !error.unavailable;
+    $('check-accounts').hidden = !error.unavailable;
     if (error.unavailable) {
       form.querySelector('[type=submit]').textContent = 'Try again';
       status.textContent = error.retrySalt
@@ -3248,6 +3251,7 @@ panel.addEventListener('input', event => {
   if (form?.id !== 'kotato-login' || form.dataset.busy) return;
   $('account-status').textContent = '';
   $('account-offline').hidden = true;
+  $('check-accounts').hidden = true;
   form.querySelector('[type=submit]').textContent = mode === 'signup' ? 'Sign up' : 'Sign in';
   if (field.name === 'email') {
     form.retrySalt = undefined;
