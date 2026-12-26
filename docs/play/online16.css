@@ -1,0 +1,49 @@
+/* Party lobby, profile cards and connection readouts. */
+.party-nickname { display:grid; gap:6px; color:var(--sand); text-align:left; }
+.party-nickname small,.party-tip { font-size:12px; color:var(--faded); font-weight:500; line-height:1.4; }
+.party-nickname input { font:600 16px/1.3 system-ui; width:100%; padding:10px; border-radius:6px; background:#161c12; border:1px solid #707756; color:var(--sand); }
+.party-person { display:flex; align-items:center; gap:6px; min-width:0; text-align:left; }
+.party-person canvas { width:48px; height:auto; flex:none; }
+.party-person small,.friend-row .party-person small { color:#f2d78d; display:block; font-size:11px; }
+.friend-row .party-person + small { margin-left:54px; }
+.party-rank-link { width:100%; margin-bottom:7px; color:#ffdc95; border-color:#b59958; }
+.panel:has(.party-ranking) { width:min(100%,530px); }
+.party-ranking { max-height:48dvh; overflow-y:auto; display:grid; gap:6px; padding-right:2px; margin:0 0 14px; }
+.rank-row { display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:6px; padding:10px 8px; align-items:center; background:#20251a; border:1px solid #505842; border-radius:6px; font-size:14px; }
+.rank-row.me { border-color:#ad9256; background:#363624; }
+.rank-row > b,.rank-row > div:last-child strong { color:#ffce77; }
+.rank-row > div:last-child { text-align:right; }
+.rank-row > div:last-child small { color:#d0cebc; display:block; margin-top:4px; }
+#party-list { display:grid; gap:4px; margin:13px 0 10px; }
+#party-list > div { display:flex; align-items:center; background:#1a2118; padding:7px 10px; border-radius:5px; font-size:14px; }
+#party-list small { margin-left:auto; color:#cddcae; padding-left:8px; }
+.party-change { margin-bottom:10px; width:100%; }
+.party-bars { display:inline-block; width:12px; height:10px; margin-right:5px; color:#8f9c8c; background:currentColor; clip-path:polygon(0 68%,25% 68%,25% 100%,38% 100%,38% 36%,62% 36%,62% 100%,75% 100%,75% 0,100% 0,100% 100%,0 100%); }
+.party-bars.good { color:#aadd75; }
+.party-bars.fair { color:#ffc66f; clip-path:polygon(0 68%,25% 68%,25% 100%,38% 100%,38% 36%,62% 36%,62% 100%,0 100%); }
+.party-bars.poor { color:#ff917d; clip-path:polygon(0 68%,25% 68%,25% 100%,0 100%); }
+.party-after { margin:16px 0; }
+.party-after button { width:100%; min-height:45px; }
+.party-after p { margin:9px 0; font-size:13px; }
+#party-calls { position:absolute; left:84px; top:66px; z-index:5; }
+#call-toggle { min-height:44px; min-width:57px; font-size:13px; color:#ffdc93; background:#283426ee; border-color:#9e9c68; padding:7px 11px; }
+#call-toggle[aria-expanded=true] { background:#4b3d28; }
+#call-wheel { position:absolute; z-index:6; left:-66px; top:48px; width:208px; height:164px; border-radius:50%; background:radial-gradient(ellipse,#141b12fa,#243021e3 64%,transparent 66%); filter:drop-shadow(1px 3px 6px #111e); }
+#call-wheel button { position:absolute; padding:4px; font-size:13px; min-height:44px; width:80px; white-space:nowrap; border-radius:18px; background:#252c20; border:1px solid var(--call,#b8c693); color:var(--call,#e9edcd); }
+#call-wheel button:is(:hover,:focus-visible,:active) { background:#414e38; }
+#call-wheel [data-ping="help"] { top:0; left:64px; }
+#call-wheel [data-ping="ready"] { bottom:0; left:64px; }
+#call-wheel [data-ping="follow"] { top:60px; left:0; }
+#call-wheel [data-ping="retreat"] { top:60px; right:0; }
+#call-wheel #call-cancel { left:82px; top:60px; font-size:22px; width:44px; border-radius:50%; }
+#party-signal { position:absolute; top:32%; max-width:80%; left:50%; transform:translateX(-50%); pointer-events:none; z-index:3; text-align:center; color:#ffde96; background:#252b1bee; border:1px solid #9e975b; border-radius:9px; padding:6px 12px; font:700 13px/1.3 system-ui; }
+@media(max-width:455px){
+  .rank-row { grid-template-columns:16px minmax(0,1fr); gap:4px; }
+  .rank-row > div:last-child { grid-column:2; text-align:left; font-size:12px; display:flex; align-items:center; gap:8px; }
+  .rank-row > div:last-child small { margin:0; font-size:12px; }
+  .stage:has(#party-calls:not([hidden])) .raid-status { max-width:calc(100% - 165px); }
+}
+@media(max-height:520px) and (orientation:landscape){
+  #party-calls { top:38px; }
+  #call-wheel { left:62px; top:-26px; }
+}

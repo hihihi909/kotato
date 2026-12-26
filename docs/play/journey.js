@@ -155,7 +155,7 @@ globalThis.kotatoJourney = (() => {
 
   const checkpointKey=()=> 'kotato-local-run-v1-'+kotatoAccount.checkpointOwner;
   function checkpoint() {
-    if(online || !stages.includes(mode) || !run?.team?.length || run.team.some(p=>p.peer)) return;
+    if(online || (typeof isPractice==='function' && isPractice()) || !stages.includes(mode) || !run?.team?.length || run.team.some(p=>p.peer)) return;
     try {
       const state={v:1,mode,shopSeat,upgradeSeat,inspectedSlot,
         run:{...run,particles:[],effects:[],scorches:[]},at:Date.now(),
@@ -266,7 +266,7 @@ globalThis.kotatoJourney = (() => {
     if(next==='welcome'){selected=0;lastResult='';selectedBackup='';}
     if(next==='market'||next==='upgrade')trackDaily();
     if(stages.includes(next))checkpoint();
-    if(next==='pause' && !online && $('checkpoint-status'))$('checkpoint-status').textContent=checkpointWarning||'Checkpoint saved on this device';
+    if(next==='pause' && !online && $('checkpoint-status'))$('checkpoint-status').textContent=globalThis.isPractice?.()?'Practice is temporary. Your saved run is unchanged.':checkpointWarning||'Checkpoint saved on this device';
   }
 
   function bind() {

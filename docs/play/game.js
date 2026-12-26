@@ -15,25 +15,29 @@ const campaignWaves = 20;
 const runModes = [
   {id:'campaign',name:'Campaign · 20 waves',description:'Build your loadout and survive twenty waves.'},
   {id:'endless',name:'Endless survival',description:'Survive increasingly dangerous waves for your record.'},
-  {id:'competitive',name:'Competitive survival · 10 waves',description:'Last potato standing wins. No revives; remaining ties are ranked by waves survived, kills and health.'},
-  {id:'raid',name:'Boss raid · 4 stages',description:'Start with a rank-II weapon and defeat four escalating bosses together before each timer expires.'}
+  {id:'competitive',name:'Competitive survival · 10 waves',description:'Last potato standing wins. Ties are ranked by waves survived, kills and health.'},
+  {id:'raid',name:'Boss raid · 4 stages',description:'Start with a rank-II weapon and defeat four escalating bosses together before each timer expires.'},
+  {id:'practice',name:'Practice arena',description:'Choose a training wave and try unlocked weapons with a free loadout bench. Progress stays separate.'},
+  {id:'hardcore',name:'Hardcore',description:'Survive 20 waves. Enemies move faster and grow more aggressive every wave. Missing health carries over.'},
+  {id:'rush',name:'Infinite boss rush',description:'Hunt a repeating cycle of tougher bosses. Defeat each before time runs out.'}
 ];
 const options = { difficulty: 1, map: 0, mode:'campaign', endless: false };
 
 function normalizeConfig(config={}){
   const selected=runMode(config);
-  return {...config,difficulty:Math.min(4,Math.max(0,Math.trunc(config.difficulty??1)||0)),map:Math.min(2,Math.max(0,Math.trunc(config.map??0)||0)),mode:selected,endless:selected==='endless'};
+  return {...config,difficulty:Math.min(4,Math.max(0,Math.trunc(config.difficulty??1)||0)),map:Math.min(arenas.length-1,Math.max(0,Math.trunc(config.map??0)||0)),mode:selected,endless:selected==='endless'};
 }
 function runMode(config=run?.config??options){
-  if(config.mode==='raid'||config.mode==='competitive')return config.mode;
+  if(['raid','competitive','practice','hardcore','rush'].includes(config.mode))return config.mode;
   return config.mode==='endless'||config.endless?'endless':'campaign';
 }
-function isRaid(config=run?.config??options){return runMode(config)==='raid';}
+function isRaid(config=run?.config??options){return ['raid','rush'].includes(runMode(config));}
+function isPractice(config=run?.config??options){return runMode(config)==='practice';}
 function isCompetitive(config=run?.config??options){return runMode(config)==='competitive';}
-function isSurvival(config=run?.config??options){return !isRaid(config)&&!isCompetitive(config);}
+function isSurvival(config=run?.config??options){return !isRaid(config)&&!isCompetitive(config)&&!isPractice(config);}
 function waveLimit(config=run?.config??options){
   const selected=runMode(config);
-  return selected==='endless'?Infinity:selected==='raid'?4:selected==='competitive'?10:campaignWaves;
+  return ['endless','rush','practice'].includes(selected)?Infinity:selected==='raid'?4:selected==='competitive'?10:campaignWaves;
 }
 function hasBossWave(wave,config=run?.config??options){return isRaid(config)||wave%5===4;}
 function waveDuration(wave,config=run?.config??options){
@@ -41,9 +45,10 @@ function waveDuration(wave,config=run?.config??options){
 }
 const kitLimit = 6;
 const upgrades = [
-  ['Core','♥','maxHp',7], ['Muscle','◆','damageBonus',3], ['Hands','✦','haste',.10],
+  ['Core','♥','maxHp',7], ['Muscles','◆','damageBonus',3], ['Hands','✦','haste',.10],
   ['Teeth','▼','crit',.055], ['Skin','⬡','armor',1.5], ['Legs','↟','speed',16],
-  ['Eyes','◎','range',.10], ['Roots','♧','regen',.48], ['Reflexes','⌁','dodge',.04], ['Heart','✚','lifesteal',.03], ['Fortune','◈','luck',.06]
+  ['Eyes','◎','range',.10], ['Roots','♧','regen',.48], ['Reflexes','⌁','dodge',.04], ['Heart','✚','lifesteal',.03], ['Fortune','◈','luck',.06],
+  ['Brain','✺','xp',.12], ['Bones','▰','thorns',4], ['Lungs','◉','magnet',26]
 ].map(([name,glyph,stat,value])=>({name,glyph,stat,value}));
 const upgradeMultipliers=[1,1.5,2,3];
 const classes = [
@@ -67,7 +72,9 @@ const characterLooks = [
   ['visor',.995,1.02,'#a08662'],['moss',1.04,.97,'#547848'],['stripe',.965,1.035,'#a6b779'],['plate',1.045,.985,'#89908b'],['lamp',.99,1.025,'#d6aa56'],['rivets',1.02,.995,'#985238'],
   ['thorns',.99,1.02,'#657348'],['goggles',1.02,.985,'#b6773c'],['spikes',1.035,.995,'#806346'],['hood',.97,1.04,'#775381'],['candle',1.01,1.01,'#e5c184'],['stripe',.975,1.03,'#807e71'],
   ['flame',1.02,1,'#c25936'],['visor',.985,1.02,'#546e75'],['plate',1.055,.965,'#b49a67'],['wrap',.97,1.035,'#ae9160'],['lamp',1.025,.98,'#bc8740'],['moon',.99,1.03,'#aaa9ce'],
-  ['scar',1.01,1,'#956c6c'],['stone',1.06,.97,'#70534c'],['rivets',.995,1.015,'#c5a25b'],['mask',.995,1.025,'#ddd0af'],['pack',1.05,.98,'#67775a'],['crown',.98,1.04,'#585070']
+  ['scar',1.01,1,'#956c6c'],['stone',1.06,.97,'#70534c'],['rivets',.995,1.015,'#c5a25b'],['mask',.995,1.025,'#ddd0af'],['pack',1.05,.98,'#67775a'],['crown',.98,1.04,'#585070'],
+  ['vampire',1,1.015,'#ad3846'],['tank',1.05,.985,'#668174'],['assassin',.98,1.025,'#493763'],['engineer',1.025,1,'#cc7b29'],
+  ['merchant',1.01,1,'#bb8135'],['berserker',1.04,.97,'#9c3b25'],['gambler',1,1,'#3e644b'],['ghost',1,.99,'#74ceb4']
 ];
 classes.forEach((profile,i)=>{ profile.look=characterLooks[i]; });
 classes.slice(0,6).forEach((p,i)=>Object.assign(p,[{perk:'hp',value:5},{perk:'crit',value:.05},{perk:'thorns',value:3},{perk:'regen',value:.35},{perk:'range',value:.12},{perk:'haste',value:.12}][i]));
@@ -87,6 +94,13 @@ const forgedWeapons = [
 ].map(([recipe,name,kind,damage,delay,range,pattern,description],i) =>
   ({id:baseWeaponCount+i, recipe, name, kind, damage, delay, range, pattern, description, price:20}));
 weapons.push(...forgedWeapons);
+// Save and room IDs 23–28 belong to the six original forge recipes.
+const combat16=globalThis.kotatoCombat16;
+if(combat16){
+  weapons.push(...combat16.models);
+  weapons[7].description='A venomous bolt jumps between enemies. Fire ignites the poison.';
+}
+const starterWeaponIds=weapons.map((w,i)=>w.recipe?-1:i).filter(i=>i>=0);
 const keys = new Set();
 const sticks = [{ id: null, x: 0, y: 0, control: $('stick'), thumb: $('thumb') },
   { id: null, x: 0, y: 0, control: $('stick2'), thumb: $('thumb2') }];
@@ -140,7 +154,7 @@ function syncMusic() {
 function createPlayer({ profile, weapon, cosmetic=0 }, i) {
   const p = { x: 1040 + i * 65, y: 825 - i * 38, r: 17, hp: profile.hp, maxHp: profile.hp,
     speed: profile.speed, armor: profile.armor ?? 0, damageBonus: 0, haste: 1, range:1, crit:.05, lifesteal:0, regen:0, dodge:0, magnet:90, income:1, xp:1, thorns:0, burn:0, pierce:0, scrap:0, items:{}, locks:[], weapon, profile, cosmetic,
-    kit: [{ id: weapons.indexOf(weapon), rank: 1, fireIn: 0 }], inv: 0, facing: i ? -.8 : -.18, stride: 0, recoil: 0, revive:0, upgradePoints:0, bodyLevels:Array(upgrades.length).fill(0), upgradeOffers:[], upgradeRolls:0, marketReady:false };
+    kit: [{ id: weapons.indexOf(weapon), rank: 1, fireIn: 0 }], inv: 0, facing: i ? -.8 : -.18, stride: 0, recoil: 0, upgradePoints:0, bodyLevels:Array(upgrades.length).fill(0), upgradeOffers:[], upgradeRolls:0, marketReady:false };
   Object.assign(p,{luck:0,kills:0,damageDealt:0,knockouts:0,slowTime:0});
   if (profile.perk==='hp') { p.hp+=profile.value; p.maxHp+=profile.value; }
   else if (profile.perk) p[profile.perk]+=profile.value;
@@ -149,7 +163,7 @@ function createPlayer({ profile, weapon, cosmetic=0 }, i) {
 
 function freshRun(selection = [{ profile: classes[0], weapon: weapons[0] }]) {
   const config=normalizeConfig(options);
-  if(selection.length<2&&(isRaid(config)||isCompetitive(config))){config.mode='campaign';config.endless=false;}
+  if(selection.length<2&&(runMode(config)==='raid'||isCompetitive(config))){config.mode='campaign';config.endless=false;}
   const team=selection.map((entry,i)=>{
     const p=createPlayer(entry,i);
     Object.assign(p,{kills:0,damageDealt:0,knockouts:0,survivedWaves:0,eliminated:false});
@@ -164,13 +178,16 @@ function xpTarget() { return 8 + (run.level - 1) * 4; }
 
 function hud() {
   const limit=waveLimit();
-  $('wave').textContent = `${isRaid()?'RAID':isCompetitive()?'VS WAVE':'WAVE'} ${String(run.wave + 1).padStart(2, '0')} / ${Number.isFinite(limit)?limit:'∞'}`;
+  $('wave').textContent = `${isPractice()?'PRACTICE':runMode()==='rush'?'RUSH':isRaid()?'RAID':isCompetitive()?'VS WAVE':'WAVE'} ${String(run.wave + 1).padStart(2, '0')} / ${Number.isFinite(limit)?limit:'∞'}`;
   const seconds=Math.ceil(run.time);
   $('time').textContent = run.time <= 0 && run.enemies.some(e => e.boss) ? 'BOSS' : `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
   const mySeat = online?.role === 'guest' ? Math.max(0, run.team.findIndex(p => p.peer === online.id)) : 0;
-  const p1 = run.team[mySeat];
+  const mine = run.team[mySeat];
   const p2 = !online ? run.team[1] : null;
-  $('hp-label').textContent = online?.started || (online?.role === 'guest' && run.team.length > 1) ? `PLAYER ${mySeat + 1} HEALTH` : p2 ? 'TEAM HEALTH' : 'HEALTH';
+  updateBattleInterface(mySeat,mine,p2);
+  const watching=online && spectatorSeat>=0;
+  const p1 = watching ? run.team[spectatorSeat] : mine;
+  $('hp-label').textContent = watching ? `FOLLOWING P${spectatorSeat+1}` : online?.started || (online?.role === 'guest' && run.team.length > 1) ? `PLAYER ${mySeat + 1} HEALTH` : p2 ? 'TEAM HEALTH' : 'HEALTH';
   $('hp').textContent = `${p2 ? 'P1 ' : ''}${Math.max(0, Math.ceil(p1.hp))} / ${p1.maxHp}`;
   $('health').style.width = `${minmax(p1.hp / p1.maxHp, 0, 1) * 100}%`;
   $('partner-health').hidden = !p2;
@@ -194,7 +211,6 @@ function hud() {
       }).join('');
     }
   }
-  updateBattleInterface(mySeat,p1,p2);
 }
 
 function updateBattleInterface(mySeat,player,partner){
@@ -204,7 +220,12 @@ function updateBattleInterface(mySeat,player,partner){
   if(spectating&&!candidates.some(c=>c.i===spectatorSeat))spectatorSeat=candidates[0].i;
   if(!spectating)spectatorSeat=-1;
   const spectator=$('spectator-banner');
-  if(spectator){spectator.hidden=!spectating;if(spectating){$('spectator-label').textContent=`Spectating P${spectatorSeat+1} · ${run.team[spectatorSeat].profile.name}`;$('spectator-next').disabled=candidates.length<=1;}}
+  if(spectator){spectator.hidden=!spectating;if(spectating){
+    const observed=run.team[spectatorSeat];
+    $('spectator-label').textContent=`Spectating P${spectatorSeat+1} · ${observed.nickname||observed.profile.name}`;
+    $('spectator-next').disabled=candidates.length<=1;
+    $('spectator-next').hidden=candidates.length<=1;
+  }}
   if(playing){sticks[0].control.hidden=player.hp<=0;if(partner)sticks[1].control.hidden=partner.hp<=0;}
   const threat=$('wave-threat');
   if(threat){
@@ -216,7 +237,12 @@ function updateBattleInterface(mySeat,player,partner){
     threat.title=run.waveEvent?.hint??entry.description;
   }
   const team=$('team-status');
-  if(team){team.hidden=!playing||run.team.length<2;const text=run.team.map((p,i)=>`<span class="${p.hp<=0?'downed':''}">P${i+1} ${p.profile.name} · ${isCompetitive()?`${p.kills??0} kills`:`${Math.ceil(p.hp)} HP`}${p.eliminated?' · OUT':''}</span>`).join('');if(team.innerHTML!==text)team.innerHTML=text;}
+  if(team){
+    team.hidden=!playing||run.team.length<2;
+    const text=run.team.map((p,i)=>`<span class="${p.hp<=0?'downed':''}">${online?globalThis.kotatoOnline?.indicator(p)??'':''}P${i+1} ${safe(p.nickname||p.profile.name)} · ${p.eliminated?'OUT':isCompetitive()?`${p.kills??0} kills`:`${Math.ceil(p.hp)} HP`}</span>`).join('');
+    if(team.innerHTML!==text)team.innerHTML=text;
+  }
+  globalThis.kotatoOnline?.hud(playing,player);
   const raid=$('raid-status');
   if(raid){const boss=run.enemies.find(e=>e.boss);raid.hidden=!playing||!isRaid();raid.textContent=boss?`Raid boss · ${Math.ceil(boss.hp)} / ${boss.maxHp} HP`:'Raid · Defeat the boss before time runs out';}
   const stats=$('live-stats'),button=$('stats-toggle');
@@ -246,10 +272,10 @@ function setupIntro(title, description) {
 
 function expeditionOptions() {
   if (onlineIntent==='join' || setupPlayer!==0) return '';
-  const select=(name,values,chosen)=>`<label>${name}<select data-option="${name.toLowerCase()}">${values.map((value,i)=>`<option value="${i}" ${i===chosen?'selected':''}>${value.name??value}</option>`).join('')}</select></label>`;
-  const modes=online?.role==='host'||playerCount>1?runModes:runModes.slice(0,2);
+  const select=(name,values,chosen)=>`<label>${name}<select data-option="${name.toLowerCase()}">${values.map((value,i)=>`<option value="${name==='Mode'?runModes.indexOf(value):i}" ${i===chosen?'selected':''}>${value.name??value}</option>`).join('')}</select></label>`;
+  const modes=online?.role==='host'||playerCount>1?runModes:runModes.filter(m=>m.id!=='raid'&&m.id!=='competitive');
   const chosen=Math.max(0,modes.findIndex(entry=>entry.id===runMode(options)));
-  return `<div class="expedition">${select('Difficulty',difficulties,options.difficulty)}${select('Arena',arenas,options.map)}${select('Mode',modes,chosen)}</div><p class="record" id="mode-description">${modes[chosen].description}</p>`;
+  return `<div class="expedition">${select('Difficulty',difficulties,options.difficulty)}${select('Arena',arenas,options.map)}${select('Mode',modes,chosen)}</div><p class="record" id="mode-description">${modes[chosen].description}</p>${globalThis.kotatoWorld?.optionsMarkup()??''}`;
 }
 
 function discoveredCount(){
@@ -260,6 +286,7 @@ function discoveredCount(){
 }
 
 function recordWaveDiscovery(){
+  if(isPractice())return;
   const previous = discoveredCount();
   save.discoveredWave = previous;
   if (!isSurvival() || !Number.isSafeInteger(run.wave) || run.wave < 0) return;
@@ -269,8 +296,10 @@ function recordWaveDiscovery(){
   persist();
 }
 
+function knownSpecies(){return guideSpecies.filter(e=>e.wave<=discoveredCount()).length;}
 function monsterGuideEntries(){
-  return waveIntroductions.slice(0,discoveredCount()).map((entry,index)=>{
+  return guideSpecies.filter(e=>e.wave<=discoveredCount()).map(entry=>{
+    const index=entry.wave-1;
     const bossIndex=bossTypes.indexOf(entry.type),spec=monsterSpecs[entry.type]??{};
     const flags=bossIndex>=0?{boss:true,brute:true,bossIndex}:{...spec};
     const event=waveEventFor(index,{mode:'campaign'});
@@ -283,13 +312,13 @@ function monsterGuideEntries(){
 
 function renderMonsterGuide(){
   const guide=monsterGuideEntries();
-  const hint = guide.length === waveIntroductions.length ? '' : `<p>Reach wave ${guide.length+1} in Campaign or Endless to discover ${guide.length?'another':'your first'} monster.</p>`;
+  const hint = discoveredCount() === waveIntroductions.length ? '' : `<p>Reach wave ${discoveredCount()+1} in Campaign or Endless to discover ${guide.length?'another':'your first'} monster.</p>`;
   const baseline=guide.length?'<small>First encounter on Normal · Solo · No armor</small>':'';
   const mutations=[];
-  if(guide.length>=6)mutations.push('Silver shields absorb damage');
-  if(guide.length>=9)mutations.push('Purple bubbles leave poison');
-  if(guide.length>=12)mutations.push('Lit fuses explode on death');
-  panel.innerHTML=`<span class="eyebrow">${guide.length} / ${waveIntroductions.length} discovered</span><h2>Monster guide</h2>${hint}${baseline}
+  if(discoveredCount()>=6)mutations.push('Silver plates break as they absorb hits');
+  if(discoveredCount()>=9)mutations.push('Fire detonates purple poison');
+  if(discoveredCount()>=12)mutations.push('Lit fuses chain into nearby blasts');
+  panel.innerHTML=`<span class="eyebrow">${guide.length} / ${guideSpecies.length} discovered</span><h2>Monster guide</h2>${hint}${baseline}
     ${mutations.length?`<small>${mutations.join(' · ')}</small>`:''}
     <div class="monster-guide scroll-grid">${guide.map((entry,i)=>`<article class="monster-card" data-monster-type="${entry.category.toLowerCase()}">
       <canvas data-monster-portrait="${i}" width="240" height="184" aria-hidden="true"></canvas>
@@ -300,6 +329,7 @@ function renderMonsterGuide(){
       ${entry.flags.boss?`<small>Below half health · ${bossMoves[entry.flags.bossIndex]}</small>`:''}
       <strong>${entry.kills.toLocaleString()} eliminated</strong>
     </article>`).join('')}</div><button data-command="title">Back</button>`;
+  if(combat16){combat16.startGuide(guide);return;}
   for(const canvas of panel.querySelectorAll?.('[data-monster-portrait]')??[]){
     const index=Number(canvas.dataset.monsterPortrait),entry=guide[index];if(!entry)continue;
     const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);
@@ -308,6 +338,7 @@ function renderMonsterGuide(){
 }
 
 function nextWavePreview(){
+  if(isPractice())return '<div class="next-threat"><b>Practice arena</b><small>Free rerolls. Your records stay unchanged.</small></div>';
   if(run.wave+1>=waveLimit())return '';
   const threat=waveIntro(run.wave+1,run.config);
   if(waveIntroductions.findIndex(entry=>entry.type===threat.type)>=discoveredCount()){
@@ -331,19 +362,19 @@ function renderAccount() {
         <button data-command="signup">Sign up</button>
         <button class="guest-play" data-command="guest">Play as guest</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v15 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v16 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
     const title = signup ? 'Sign up' : 'Sign in';
-    const previous = save.discoveredWave || save.wave || save.totalKills || save.best || save.level > 1 || save.wins ||
+    const previous = save.discoveredWave || save.wave || save.totalKills || save.best || save.level > 1 || save.wins || save.movies?.length || save.avatar || save.username || save.rewardMask ||
       !save.sound || !save.wide || !save.effects;
     panel.innerHTML = `${hero}<h2>${title}</h2>
       <form id="kotato-login" class="account-form" method="post" novalidate>
         <label>Email<input name="email" type="email" placeholder="you@gmail.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" aria-describedby="email-hint" required>
           <small id="email-hint" role="status" hidden>Enter your full email address, like you@gmail.com.</small></label>
         <label>Kotato password<input name="password" type="password" autocomplete="${signup?'new-password':'current-password'}" ${signup?'minlength="15"':''} maxlength="256" required></label>
-        ${signup ? '<small>Choose a separate Kotato password of at least 15 characters. There’s no email reset.</small><small>If cloud saves are unavailable, start on this device. Sign-up will finish when the server reconnects.</small>' : '<small>Use your Kotato password. Offline sign-in works on a device where you’ve saved your profile.</small>'}
+        ${signup ? '<small>Choose a separate Kotato password of at least 15 characters. After signing up, save a recovery code from your profile.</small><small>If cloud saves are unavailable, start on this device. Sign-up will finish when the server reconnects.</small>' : '<small>Use your Kotato password. Offline sign-in works on a device where you’ve saved your profile.</small>'}
         ${signup && previous ? `<label class="import-progress"><input type="checkbox" name="importSave" checked>Include this device’s guest progress and settings (level ${Number(save.level)}, best ${Number(save.best)}).</label>` : ''}
         ${!signup && kotatoAccount.hasPendingRegistration() ? '<label class="import-progress"><input type="checkbox" name="cloudOnly">Open my cloud save instead of a pending device save.</label>' : ''}
         <label class="import-progress keep-login"><input type="checkbox" name="keepSignedIn" checked>Keep me signed in on this device</label>
@@ -352,6 +383,7 @@ function renderAccount() {
         <button type="submit" class="primary">${title}</button>
         <button type="button" id="account-offline" data-command="${signup?'save-device':'guest'}" hidden>${signup?'Save on this device':'Play as guest'}</button>
         <a class="connection-check" href="./check.html" id="check-accounts" hidden>Check connection without signing in</a>
+        ${!signup?'<button type="button" data-command="recover">Forgot password?</button>':''}
         <button type="button" data-command="welcome">Back</button>
       </form>`;
   }
@@ -436,13 +468,13 @@ function show(next) {
   const sharedKeyboard = !online && run.team.length === 2;
   $('keyboard-help').innerHTML = sharedKeyboard ? '<kbd>W A S D</kbd> P1 · <kbd>↑ ↓ ← →</kbd> P2' : '<kbd>W A S D</kbd> or <kbd>↑ ↓ ← →</kbd> to move';
   $('touch-help').textContent = sharedKeyboard ? 'Left stick: P1 · Right stick: P2' : 'Drag the stick to move';
-  panel.classList.toggle('wide', ['class', 'weapon', 'market', 'upgrade', 'achievements','leaderboard','bestiary','mastery'].includes(mode));
+  panel.classList.toggle('wide', ['class', 'weapon', 'market', 'upgrade', 'achievements','leaderboard','bestiary','mastery','profile','movie','controls'].includes(mode));
   panel.classList.toggle('between', mode === 'market' || mode === 'upgrade');
   const accountScreen = ['welcome','signin','signup'].includes(mode);
   panel.classList.toggle('account', accountScreen);
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<span class="eyebrow">Quarry survival · v15</span><h1>KOTATO</h1><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${discoveredCount()}/${waveIntroductions.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v16</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button><button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Run history</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -458,23 +490,26 @@ function show(next) {
   }
   if (mode === 'lobby') panel.innerHTML = `<span class="eyebrow">ONLINE CO-OP</span><h2>${online.role === 'host' ? 'Invite your friends' : 'Waiting for the host'}</h2>${online.role === 'host' ? '<div class="room-entry"><label for="invite-url">Invite link</label><input id="invite-url" readonly><button data-command="friends">Invite friends</button><div class="actions"><button data-command="copy-invite">Share / copy invite</button><button class="primary" data-command="host-start" id="host-start" disabled>Start run</button></div></div>' : `<p>Ready up when you want to start.</p><button data-command="ready">${online.ready?'Not ready':'Ready up'}</button>`}<p class="room-status" id="room-status" role="status"></p><button data-command="title">Leave room</button>`;
   if (mode === 'rooms') { panel.innerHTML='<h2>Public lobbies</h2><div id="room-list" role="status">Loading…</div><div class="actions"><button data-command="browse-rooms">Refresh</button><button data-command="multiplayer">Back</button></div>'; void loadPublicRooms(); }
-  if (mode === 'class') panel.innerHTML = `${setupIntro('Choose a character', '30 potatoes with distinct strengths and trade-offs.')}${expeditionOptions()}<div class="setup-grid scroll-grid">${classes.map((card, i) => setupCard(card, i, 'class-choice', `<small>${card.hp+(card.perk==='hp'?card.value:0)} HP · ${card.speed} speed</small><small class="pros">${card.good}</small><small class="cons">${card.bad}</small>${card.perk&&itemLabels[card.perk]?`<small>Passive · ${statLabel(card.perk,card.value)}</small>`:''}`)).join('')}</div><button data-command="setup-back">Back</button>`;
+  if (mode === 'class') panel.innerHTML = `${setupIntro('Choose a character', '38 potatoes with distinct strengths and trade-offs.')}${expeditionOptions()}<div class="setup-grid scroll-grid">${classes.map((card, i) => setupCard(card, i, 'class-choice', `<small>${card.hp+(card.perk==='hp'?card.value:0)} HP · ${card.speed} speed</small><small class="pros">${card.good}</small><small class="cons">${card.bad}</small>${card.perk&&itemLabels[card.perk]?`<small>Passive · ${statLabel(card.perk,card.value)}</small>`:''}`)).join('')}</div><button data-command="setup-back">Back</button>`;
   if (mode === 'weapon') {
     const profile = loadouts[setupPlayer].profile;
-    panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${weapons.slice(0,baseWeaponCount).map((item, i) => setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)).join('')}</div><button data-command="setup-back">Back</button>`;
+    panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${starterWeaponIds.map(i=>{const item=weapons[i];return setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)}).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="backups">Cloud backups</button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud backups</button><button data-command="versions">Update history <b>v16</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
   if (mode === 'upgrade') renderUpgrades();
   if (mode === 'market') renderMarket();
-  if (mode === 'won' || mode === 'lost') panel.innerHTML = `<span class="eyebrow">${isRaid()?'Boss raid':isCompetitive()?'Competitive survival':'Quarry survival'}</span><h2>${resultTitle(mode==='won')}</h2><p>${run.kills} eliminated · Level ${run.level} · Record ${save.best}</p><p class="mastery-rank">${globalThis.kotatoJourney?.summary()??''}</p>${mode==='won'&&!isCompetitive()?bossRewardMarkup(online?.role==='guest'?Math.max(0,run.team.findIndex(p=>p.peer===online.id)):0):''}${isCompetitive()?`<div class="score-table">${competitiveStandings().map((r,i)=>`<div><strong>${i+1}. P${r.seat+1} · ${r.name}</strong><span>${r.kills} kills · ${r.waves} waves · ${r.health}% HP</span><small>${Math.round(r.damage)} damage ${r.eliminated?'· Out':''}</small></div>`).join('')}</div>`:''}<div class="actions">${online ? '' : '<button class="primary" data-command="retry">Play again</button>'}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
+  if (mode === 'won' || mode === 'lost') panel.innerHTML = `<span class="eyebrow">${isRaid()?'Boss raid':isCompetitive()?'Competitive survival':'Quarry survival'}</span><h2>${resultTitle(mode==='won')}</h2><p>${run.kills} eliminated · Level ${run.level} · Record ${save.best}</p><p class="mastery-rank">${isPractice()?'Practice does not affect your records.':globalThis.kotatoJourney?.summary()??''}</p>${mode==='won'&&!isCompetitive()?bossRewardMarkup(online?.role==='guest'?Math.max(0,run.team.findIndex(p=>p.peer===online.id)):0):''}${isCompetitive()?`<div class="score-table">${competitiveStandings().map((r,i)=>`<div><strong>${i+1}. P${r.seat+1} · ${r.name}</strong><span>${r.kills} kills · ${r.waves} waves · ${r.health}% HP</span><small>${Math.round(r.damage)} damage ${r.eliminated?'· Out':''}</small></div>`).join('')}</div>`:''}<div class="actions">${online ? '' : '<button class="primary" data-command="retry">Play again</button>'}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
+  if(mode==='title')globalThis.kotatoWorld?.home();
   if (mode==='friends') globalThis.kotatoFriends?.render();
+  globalThis.kotatoOnline?.screen(mode);
   globalThis.kotatoFriends?.screen(mode);
   globalThis.kotatoJourney?.screen(mode);
+  globalThis.kotatoPrefs?.screen(mode);
   globalThis.refreshUpdateNotice?.();
-  if (!['play','signin','signup'].includes(mode)) panel.querySelector('button')?.focus({ preventScroll: true });
+  if (!['play','signin','signup'].includes(mode)) panel.querySelector(mode==='title'?'.home-menu button':'button')?.focus({ preventScroll: true });
   if (mode === 'lobby') updateLobby();
   if (mode === 'class'||mode==='weapon') drawPortraits();
   if (mode === 'welcome' || mode === 'settings') globalThis.refreshOfflineStatus?.();
@@ -483,6 +518,12 @@ function show(next) {
 }
 
 function beginWave() {
+  if(isPractice() && !run.practiceReady){
+    run.practiceReady=true;
+    run.wave=minmax(Math.floor(run.config.training||0),0,Math.max(0,discoveredCount()-1));
+    for(const p of run.team)p.scrap=5000;
+    openMarket();return;
+  }
   paintFloor();
   run.time = waveDuration(run.wave,run.config);
   run.spawnIn = .25;
@@ -492,9 +533,11 @@ function beginWave() {
   run.twinPending = run.waveEvent?.kind==='twin';
   run.hazards=[];
   run.scorches=[];
+  globalThis.kotatoWorld?.startWave();
   run.team.forEach((p, i) => {
-    const eliminated=isCompetitive()&&p.eliminated;
-    Object.assign(p, { x: 1040 + i * 65, y: 825 - i * 38, hp: eliminated?0:p.maxHp, inv: eliminated?0:.5,revive:0,slowTime:0 });
+    if(p.eliminated||p.hp<=0){eliminate(p);return;}
+    if(i===0&&!online)p.nickname=globalThis.kotatoOnline?.username()||'';
+    Object.assign(p, { x: 1040 + i * 65, y: 825 - i * 38, hp:runMode()==='hardcore'?p.hp:p.maxHp, inv:.5,slowTime:0 });
     p.kit.forEach((slot, j) => { slot.fireIn = j * .08; slot.heat=0;slot.flash=0; });
   });
   for (const pile of ['enemies', 'shots', 'particles', 'warnings', 'drops', 'effects']) run[pile] = [];
@@ -522,6 +565,9 @@ function competitiveStandings(){
 }
 
 function resultTitle(won){
+  if(isPractice())return 'Practice complete';
+  if(runMode()==='rush')return `Boss rush · ${run.wave} defeated`;
+  if(runMode()==='hardcore')return won?'Hardcore cleared':'Hardcore · Overrun';
   if(isRaid())return won?'Boss raid cleared':'Raid failed';
   if(isCompetitive()){
     const winner=competitiveStandings()[0];
@@ -531,6 +577,7 @@ function resultTitle(won){
 }
 
 function recordRunResult(won,seat=0){
+  if(isPractice())return;
   const mine=run.team[seat];
   const kills=isCompetitive()?(mine?.kills??0):run.kills;
   save.best=Math.max(save.best,kills);
@@ -538,14 +585,14 @@ function recordRunResult(won,seat=0){
   // their own eliminations, once, under the normal end-of-run result guard.
   save.monsterKills??={};
   for(const player of online?[mine]:run.team){
-    for(const {type} of waveIntroductions){
+    for(const {type} of guideSpecies){
       const count=player?.monsterKills?.[type];
       if(Number.isSafeInteger(count)&&count>0)save.monsterKills[type]=(save.monsterKills[type]??0)+count;
     }
   }
   save.totalKills+=kills;
-  save.revives+=run.revives;
   globalThis.kotatoJourney?.finish(seat);
+  globalThis.kotatoPrefs?.movieResult(won,seat);
   const completed=won&&!isCompetitive()&&Number.isFinite(waveLimit())?waveLimit():run.wave;
   save.wave=Math.max(save.wave,(mine?.survivedWaves??0),completed);
   if(isCompetitive()){
@@ -557,7 +604,7 @@ function recordRunResult(won,seat=0){
     save.highestDifficulty=Math.max(save.highestDifficulty,run.config.difficulty);
     if(online)save.onlineWins++;
   }
-  if(online)save.lastRoomResult=online.code;
+  if(online)save.lastRoomResult=online.match??online.code;
   persist();
 }
 
@@ -584,7 +631,7 @@ function weaponForOffer(id) {
 }
 
 function stock(player) {
-  const list = weapons.slice(0,baseWeaponCount).map((_,i)=>i).filter(i=>i!==4||run.wave>=6||save.wins).filter(i=>i<5||weapons[i].price<29||run.wave>=5);
+  const list = starterWeaponIds.filter(i=>i!==4||run.wave>=6||save.wins).filter(i=>i<5||weapons[i].price<29||run.wave>=5);
   const pick=list=>list[Math.floor(Math.random()*list.length)];
   const existing=player?.kit.filter(slot=>list.includes(slot.id)&&slot.rank<4)??[];
   const matching = existing.length?pick(existing):null;
@@ -609,10 +656,11 @@ function offerFor(id){
   const slot=weaponForOffer(id);
   return slot?weapons[slot.id]:null;
 }
-function priceFor(id){
+function priceFor(id,player){
   const offer=offerFor(id);if(!offer)return Infinity;
   const slot=weaponForOffer(id);
-  return slot?Math.ceil(offer.price*[1,1.65,2.7,4.3][slot.rank-1]):offer.price;
+  const base=slot?Math.ceil(offer.price*[1,1.65,2.7,4.3][slot.rank-1]):offer.price;
+  return player?.profile?.name==='Merchant'?Math.ceil(base*.75):base;
 }
 const roman = rank => ['I', 'II', 'III', 'IV', 'Evolved'][rank - 1];
 const evolutionPrice=45;
@@ -648,7 +696,7 @@ function kitAfterForging(player,plan) {
   kit.splice(plan.b,1);
   return kit;
 }
-const rerollPrice = player => 4 + (player.rerolls ?? 0) * 3;
+const rerollPrice = player => isPractice()?0:4 + (player.rerolls ?? 0) * 3;
 const myMarketSeat = () => online?.role==='guest'?run.team.findIndex(p=>p.peer===online.id):shopSeat;
 function canTrade(seat){
   if(!run.team[seat]||run.team[seat].eliminated)return false;
@@ -659,8 +707,12 @@ function canTrade(seat){
 function guestsShopping(){
   return online?.role==='host'?run.team.slice(1).filter(p=>!p.eliminated&&online.peers.some(peer=>peer.id===p.peer)&&!p.marketReady):[];
 }
+function canEquipGear(player,id){
+  if(player?.profile?.name!=='Ghost'||id<1000)return true;
+  const item=items[id-1000];return item && item.stat!=='armor' && gearSlots[item.family]!=='armor';
+}
 function canBuy(player,id){
-  if(!offerFor(id)||player.scrap<priceFor(id))return false;
+  if(!offerFor(id)||player.scrap<priceFor(id,player)||!canEquipGear(player,id))return false;
   if(id>=1000||player.kit.length<kitLimit)return true;
   const weapon=weaponForOffer(id);
   return weapon.rank<4&&player.kit.some(slot=>slot.id===weapon.id&&slot.rank===weapon.rank);
@@ -686,7 +738,7 @@ function statSheet(p) {
     ['Scrap gain',statValue(p,'income')], ['XP gain',statValue(p,'xp')], ['Pickup range',Math.round(p.magnet??0)],
     ['Damage dealt',Math.round(p.damageDealt??0)], ['Kills',p.kills??0], ['Pierce',p.pierce??0]
   ];
-  return `<div class="stat-sheet">${stats.map(([name,value])=>`<div class="stat-card"><span>${name}</span><strong>${value}</strong></div>`).join('')}</div>`;
+  return `<div class="stat-sheet">${stats.map(([name,value])=>`<div class="stat-card"><span>${name}</span><strong>${value}</strong></div>`).join('')}</div>${combat16?.stats(p)??''}`;
 }
 
 function bossRewardMarkup(seat){
@@ -714,7 +766,7 @@ function teamTrade(seat,command){
   run.trades??=[];
   if(command.op==='trade-offer'){
     const item=items[command.slot],target=run.team[command.to];
-    if(!item||!Number.isInteger(command.slot)||!Number.isInteger(command.to)||command.to===seat||!target||target.eliminated||target.marketReady||!Number.isInteger(command.price)||command.price<0||command.price>9999||!(p.items[item.id]>0)||run.trades.some(t=>t.from===seat))return false;
+    if(!item||!Number.isInteger(command.slot)||!Number.isInteger(command.to)||command.to===seat||!target||!canEquipGear(target,1000+item.id)||target.eliminated||target.marketReady||!Number.isInteger(command.price)||command.price<0||command.price>9999||!(p.items[item.id]>0)||run.trades.some(t=>t.from===seat))return false;
     run.tradeSerial=(run.tradeSerial??0)+1;
     run.trades.push({id:run.tradeSerial,from:seat,to:command.to,item:item.id,price:command.price});
     run.lastTrade=`${p.profile.name} offered ${item.name}.`;
@@ -723,7 +775,7 @@ function teamTrade(seat,command){
     if(!t)return false;
     if(command.op==='trade-accept'){
       const donor=run.team[t.from],item=items[t.item];
-      if(t.to!==seat||!donor||donor.eliminated||donor.marketReady||!item||p.scrap<t.price||!removeItem(donor,item))return false;
+      if(t.to!==seat||!donor||donor.eliminated||donor.marketReady||!item||!canEquipGear(p,1000+item.id)||p.scrap<t.price||!removeItem(donor,item))return false;
       p.scrap-=t.price;donor.scrap+=t.price;applyItem(p,item);
       run.lastTrade=`${donor.profile.name} traded ${item.name} to ${p.profile.name}.`;
     }else if(command.op==='trade-cancel'&&t.from===seat)run.lastTrade='Trade offer cancelled.';
@@ -749,9 +801,9 @@ function scrapPrice(amount) {
 function breakHeader(title, player, reroll, disabled) {
   const shop = mode === 'market';
   const cost = shop ? rerollPrice(player) : upgradePrice(player);
-  const exit = online?.role === 'guest' ? '<button class="exit-room" data-command="title">Leave room</button>' : '';
+  const exit = online?.role === 'guest' ? '<button class="exit-room" data-command="title">Leave room</button>' : isPractice()?'<button class="exit-room" data-command="title">End practice</button>':'';
   return `<div class="break-head">
-    <div><span class="wave-cleared">Wave ${run.wave + 1} cleared</span><h2>${title}</h2></div>
+    <div><span class="wave-cleared">${isPractice()?'Training wave '+(run.wave+1):'Wave '+(run.wave+1)+' cleared'}</span><h2>${title}</h2></div>
     <div class="break-funds">${scrapPrice(player.scrap)}<span aria-hidden="true">Scrap</span></div>
     <button class="roll-button" ${reroll} ${disabled || player.scrap < cost ? 'disabled' : ''}>
       <span aria-hidden="true">↻</span> Reroll ${scrapPrice(cost)}
@@ -798,11 +850,11 @@ function offerCard(player, id, index, editable) {
   const slot = weaponForOffer(id);
   const tier = slot ? slot.rank - 1 : offer.rank;
   const locked = Boolean(player.locks[index]);
-  const affordable = player.scrap >= priceFor(id);
+  const affordable = player.scrap >= priceFor(id,player);
   const full = slot && player.kit.length === kitLimit;
   const canFuse = full && slot.rank < 4 && player.kit.some(s => s.id === slot.id && s.rank === slot.rank);
   const name = slot ? `${offer.name} ${roman(slot.rank)}` : itemFamilies[offer.family][0];
-  const label = full && !canFuse ? 'Full' : canFuse ? 'Fuse' : 'Buy';
+  const label = !canEquipGear(player,id)?'No armor':full && !canFuse ? 'Full' : canFuse ? 'Fuse' : 'Buy';
   const preview=canFuse ? {...slot,rank:slot.rank+1} : slot;
   const projected=slot && !full ? synergyFor({...player,kit:[...player.kit,slot]}) : synergyFor(player);
   const effect = slot ? `<b class="offer-damage">${canFuse?'After fusion · ':''}${weaponDamage(offer,preview.rank,player,projected)} damage · ${weaponCooldown(offer,preview.rank,player,projected).toFixed(2)}s</b>
@@ -815,7 +867,7 @@ function offerCard(player, id, index, editable) {
     <div class="shop-art">${slot ? weaponDemo(slot) : gearIcon('item',offer.family)}</div>
     <div class="goods-info"><strong>${name}</strong>${effect}</div>
     <button class="buy" data-market="buy" data-slot="${index}" ${editable && canBuy(player,id)?'':'disabled'}>
-      ${label} <span class="${affordable?'':'short'}">${scrapPrice(priceFor(id))}</span>
+      ${label} <span class="${affordable?'':'short'}">${scrapPrice(priceFor(id,player))}</span>
     </button>
   </article>`;
 }
@@ -885,29 +937,31 @@ function weaponRack(player, editable) {
 
 function renderMarket() {
   const isGuest = online?.role === 'guest';
-  const seat = Math.max(0, myMarketSeat());
+  const own = Math.max(0, myMarketSeat());
+  const watching = isGuest && run.team[own].eliminated;
+  const seat = watching ? Math.max(0,run.team.findIndex(p=>!p.eliminated)) : own;
   const player = run.team[seat];
   if (!player) return;
   const offers = run.market[seat] ?? [];
   inspectedSlot = minmax(inspectedSlot, 0, player.kit.length - 1);
   const equipped = player.kit[inspectedSlot];
   const pending = Boolean(isGuest && online.command);
-  const editable = canTrade(seat) && !player.marketReady && !pending;
+  const editable = !watching && canTrade(seat) && !player.marketReady && !pending;
   const tabs = !isGuest && run.team.length > 1 ? `<div class="market-nav">${run.team.map((p, i) => `<button data-seat="${i}" aria-pressed="${i === seat}">P${i + 1} · ${safe(p.profile.name)}${p.marketReady?' ✓':''}</button>`).join('')}</div>` : '';
   const waiting = guestsShopping();
   const ready = isGuest
-    ? `<button class="primary" data-market="market-ready" data-slot="0" ${pending||player.eliminated?'disabled':''}>${player.eliminated?'Spectating':player.marketReady?'Ready ✓ · Edit shop':'Ready for next wave'}</button>`
-    : `<button class="primary" data-command="next" ${waiting.length?'disabled':''}>${waiting.length?`Waiting for ${waiting.length}`:`Start wave ${run.wave + 2} →`}</button>`;
-  const message = pending ? 'Confirming with host…' : player.eliminated ? 'You are spectating.' : !canTrade(seat) ? 'This player is shopping on their device.' : '';
+    ? `<button class="primary" data-market="market-ready" data-slot="0" ${pending||watching?'disabled':''}>${watching?'Spectating':player.marketReady?'Ready ✓ · Edit shop':'Ready for next wave'}</button>`
+    : `<button class="primary" data-command="next" ${waiting.length?'disabled':''}>${waiting.length?`Waiting for ${waiting.length}`:isPractice()?`Train on wave ${run.wave+1} →`:`Start wave ${run.wave + 2} →`}</button>`;
+  const message = watching ? `Spectating P${seat+1} · ${safe(player.nickname||player.profile.name)}` : pending ? 'Confirming with host…' : player.eliminated ? 'You are spectating.' : !canTrade(seat) ? 'This player is shopping on their device.' : '';
   panel.innerHTML = `<div class="intermission shop">
     <div class="choices">
       ${breakHeader('Shop',player,'data-market="reroll" data-slot="0"',!editable || offers.every((_,i)=>player.locks[i]))}
-      ${tabs}${bossRewardMarkup(seat)}
+      ${tabs}${bossRewardMarkup(seat)}${isPractice()?globalThis.kotatoWorld?.bench(player,editable)??'':''}
       ${message ? `<p class="record" role="status">${message}</p>` : ''}
       <div class="compare-label">Compared with <strong>${weapons[equipped.id].name} ${roman(equipped.rank)}</strong> · Select a slot below to change</div>
       <div class="goods">${offers.map((id,i)=>offerCard(player,id,i,editable)).join('')}</div>
       ${weaponRack(player,editable)}
-      ${tradeMarkup(seat,editable,pending)}
+      ${watching?'':tradeMarkup(seat,editable,pending)}
     </div>
     ${playerSheet(player)}
     <div class="proceed">${nextWavePreview()}${ready}</div>
@@ -929,6 +983,7 @@ function synergyFor(p) {
 }
 
 function adjustStat(p,stat,delta){
+  if(stat==='armor'&&p.profile.name==='Ghost')return;
   p.rawStats??={};
   const raw=(p.rawStats[stat]??p[stat]??0)+delta;
   p.rawStats[stat]=raw;
@@ -938,6 +993,7 @@ function adjustStat(p,stat,delta){
 }
 
 function applyItem(p,item) {
+  if(!canEquipGear(p,item.id+1000))return;
   p.items[item.id]=(p.items[item.id]??0)+1;
   adjustStat(p,item.stat,item.value);
   if(item.down)adjustStat(p,item.down,item.penalty);
@@ -958,10 +1014,12 @@ function trade(seat, op, i) {
   if(op==='market-ready'){p.marketReady=!p.marketReady;if(p.marketReady)run.trades=(run.trades??[]).filter(t=>t.from!==seat&&t.to!==seat);renderMarket();return true;}
   if(p.marketReady)return false;
   const slot = p.kit[i];
-  if (op === 'buy') {
+  if (op === 'train-weapon' && isPractice()) {
+    if(!globalThis.kotatoWorld?.equip(p,i))return false;
+  } else if (op === 'buy') {
     const id = run.market[seat][i];
     if (!canBuy(p,id)) return false;
-    p.scrap -= priceFor(id);
+    p.scrap -= priceFor(id,p);
     if(id>=1000)applyItem(p,items[id-1000]);
     else {
       const purchased=weaponForOffer(id);
@@ -1030,11 +1088,11 @@ function createProps(){
 function blastEffect({x,y},radius,color){
   run.effects.push({type:'explosion',x,y,radius,life:.4,color});
   run.scorches??=[];
-  run.scorches.push({x,y,radius,life:6});
+  run.scorches.push({x,y,radius,life:6,color});
   if(run.scorches.length>14)run.scorches.shift();
 }
 
-function damageProp(prop,damage,owner){
+function damageProp(prop,damage,owner,weaponId){
   if(prop.hp<=0)return;
   prop.hp=Math.max(0,prop.hp-damage);prop.hit=.14;
   const color=prop.kind==='barrel'?'#f1a863':'#ac9373';
@@ -1045,9 +1103,9 @@ function damageProp(prop,damage,owner){
     blastEffect(prop,radius,'#ffb25d');
     particles(prop.x,prop.y,'#ffbc6a',25,245);
     for(const enemy of [...run.enemies]){
-      if(enemy.hp>0&&distance(enemy,prop)<radius+enemy.r){hitEnemy(enemy,Math.round(force*(enemy.boss?.65:1)),owner,false);if(!enemy.boss&&enemy.hp>0){const a=Math.atan2(enemy.y-prop.y,enemy.x-prop.x);move(enemy,Math.cos(a)*42,Math.sin(a)*42);}}
+      if(enemy.hp>0&&distance(enemy,prop)<radius+enemy.r){hitEnemy(enemy,Math.round(force*(enemy.boss?.65:1)),owner,false,weaponId);if(!enemy.boss&&enemy.hp>0){const a=Math.atan2(enemy.y-prop.y,enemy.x-prop.x);move(enemy,Math.cos(a)*42,Math.sin(a)*42);}}
     }
-    for(const other of run.props??[])if(other!==prop&&other.hp>0&&distance(other,prop)<radius)damageProp(other,force,owner);
+    for(const other of run.props??[])if(other!==prop&&other.hp>0&&distance(other,prop)<radius)damageProp(other,force,owner,weaponId);
     if(!owner)for(const p of run.team)if(p.hp>0&&distance(p,prop)<radius*.68)hurtPlayer(p,8+run.wave*.3);
   }else{
     run.effects.push({type:'death',x:prop.x,y:prop.y,radius:prop.r,life:.48,color,variant:'crate'});
@@ -1063,15 +1121,15 @@ const waveIntroductions=[
   ['brute','Rock Brute','Heavy bodies take more hits and hit harder.'],
   ['shooter','Needleback','Ranged creatures strafe and fire needle bolts.'],
   ['warden','Sump Warden','A boss unleashes rings and fans of projectiles.'],
-  ['splitter','Forkhide','Splits into two small Quickfoots when defeated.'],
-  ['charger','Horn Charger','A horned elite winds up and rushes forward.'],
-  ['burrower','Burrowjaw','Its low armored charge alternates with short burrowing lunges.'],
+  ['splitter','The Splitter','Breaks into two smaller, faster offspring when killed.'],
+  ['charger','Horn Charger','A horned elite rushes forward to trample fighters.'],
+  ['burrower','The Burrower','Tunnels under shots and lunges up from the ground.'],
   ['bulwark','Shieldback','An armored elite refreshes its protective shell.'],
   ['hive','Cinder Hive','A boss summons helpers while firing radial barrages.'],
   ['shaman','Root Shaman','A support elite heals nearby monsters.'],
   ['spitter','Acid Spitter','A ranged elite fans out seven bolts.'],
   ['stalker','Briar Stalker','A swift flanker weaves around the edge of the group.'],
-  ['detonator','Volatile Pod','A glowing creature warns before exploding at close range.'],
+  ['detonator','Volatile Pod','Detonates at close range and sets off neighboring pods.'],
   ['titan','Gravel Titan','A stone boss mixes heavy charges with piercing volleys.'],
   ['leech','Sump Leech','A biting predator restores its own health on contact.'],
   ['sentinel','Spine Sentinel','A planted shooter alternates needles and radial fire.'],
@@ -1079,6 +1137,10 @@ const waveIntroductions=[
   ['broodling','Brood Mother','A large monster summons little hunters at marked locations.'],
   ['maw','Quarry Maw','The final boss alternates dense rings and focused volleys.'],
 ].map(([type,name,description])=>({type,name,description}));
+const guideSpecies=[
+  ...waveIntroductions.map((entry,index)=>({...entry,wave:index+1})),
+  ...(combat16?.arrivals??[])
+].sort((a,b)=>a.wave-b.wave);
 const bossTypes=['warden','hive','titan','maw'];
 const bossMoves=[
   'A second, slower ring closes the gaps between bolts.',
@@ -1087,6 +1149,7 @@ const bossMoves=[
   'Alternating spiral volleys bend toward the edges of the arena.'
 ];
 const monsterSpecs={
+  ...combat16?.specs,
   crawler:{r:16,hp:11,speed:151,weight:10},
   runner:{r:13,hp:8,speed:194,weight:7,runner:true},
   brute:{r:25,hp:27,speed:113,weight:5,brute:true},
@@ -1109,26 +1172,28 @@ function waveEventFor(wave,config=run?.config??options){
   if(!isSurvival(config))return null;
   const stage=wave%20+1;
   if([4,11,18].includes(stage))return {kind:'swarm',title:'Swarm',hint:'Swarm · Dodge the packs'};
-  if([7,13,19].includes(stage))return {kind:'quake',title:'Survival',hint:'Survive the cave-in · Avoid amber rings'};
+  if([7,13,19].includes(stage))return {kind:'quake',title:'Survival',hint:'Survive the cave-in · Stay mobile'};
   if(stage===15)return {kind:'twin',title:'Double boss',hint:'Double boss · Defeat both'};
   return null;
 }
 
 function waveIntro(wave=run.wave,config=run.config){
-  const intro=waveIntroductions[isRaid(config)?(Math.min(3,wave)+1)*5-1:wave%waveIntroductions.length];
+  const intro=waveIntroductions[isRaid(config)?(wave%4+1)*5-1:wave%waveIntroductions.length];
   const bossIndex=bossTypes.indexOf(intro.type);
   return bossIndex<0?intro:{...intro,bossIndex};
 }
 
 function normalSpawnTypes(wave=run.wave,config=run.config){
   const end=isRaid(config)?Math.min(20,(wave+1)*5):Math.min(20,wave+1);
-  return waveIntroductions.slice(0,end).map(intro=>intro.type).filter(type=>monsterSpecs[type]);
+  return guideSpecies.filter(e=>e.wave<=end&&monsterSpecs[e.type]).map(e=>e.type);
 }
 
 function spawnSpecies(){
   const intro=waveIntro();
   const pending=run.warnings.some(w=>w.type===intro.type);
   if(monsterSpecs[intro.type]&&((run.introSpawnWave!==run.wave&&!pending)||Math.random()<.29))return intro.type;
+  const debut=combat16?.arrivals.find(a=>a.wave===run.wave+1);
+  if(debut&&isSurvival()&&run.specialDebut!==run.wave&&!run.warnings.some(w=>w.type===debut.type))return debut.type;
   const eligible=normalSpawnTypes();
   let roll=Math.random()*eligible.reduce((sum,type)=>sum+monsterSpecs[type].weight,0);
   return eligible.find(type=>(roll-=monsterSpecs[type].weight)<=0)??eligible[0]??'crawler';
@@ -1202,7 +1267,7 @@ function spawnSlime(warning){
   const elite=Boolean(spec.eliteType);
   const share=bossHealthShare(run.waveEvent,boss,warning.twin);
   const hp=monsterHealth(type,run.wave,run.team.length,tuning.hp*share,survival,isRaid());
-  const speed=(boss?[104,96,126,112][bossIndex]:spec.speed+pace+Math.random()*12)*tuning.speed;
+  const speed=(boss?[104,96,126,112][bossIndex]:spec.speed+pace+Math.random()*12)*tuning.speed*(runMode()==='hardcore'?1.09+run.wave*.008:1);
   const enemy={id:++run.serial,type,x,y,r,hp,maxHp:hp,speed,hit:0,seed:Math.random()*fullCircle,
     brute:boss||Boolean(spec.brute),runner:Boolean(spec.runner),elite:!boss&&elite,shooter:!boss&&Boolean(spec.shooter),splitter:!boss&&Boolean(spec.splitter),eliteType:boss?null:spec.eliteType??null,
     eliteShield:type==='bulwark'?Math.ceil(hp*.24):0,face:0,volley:boss?1.8:1.15+Math.random()*1.2,sprint:0,spawnMark:.4,spawnX:x,spawnY:y};
@@ -1223,6 +1288,11 @@ function spawnSlime(warning){
     $('alert').textContent=waveIntroductions.find(intro=>intro.type===type).name.toUpperCase();
     $('alert').hidden=false;alertLeft=2.5;
   }
+  if(combat16){
+    combat16.decorate(enemy,warning,wave,survival);
+    if(combat16.arrivals.some(a=>a.type===type&&a.wave===run.wave+1))run.specialDebut=run.wave;
+  }
+  globalThis.kotatoWorld?.onSpawn(enemy);
   run.enemies.push(enemy);
   if(type===waveIntro().type)run.introSpawnWave=run.wave;
   return true;
@@ -1237,9 +1307,10 @@ function direction(i) {
   }
   const solo = Boolean(online) || run.team.length === 1;
   const input = sticks[i];
+  const pad = globalThis.kotatoPrefs?.pad(i);
   const has = (key, arrow) => (i === 0 && keys.has(key)) || ((solo || i === 1) && keys.has(arrow));
-  const x = Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')) + input.x;
-  const y = Number(has('KeyS', 'ArrowDown')) - Number(has('KeyW', 'ArrowUp')) + input.y;
+  const x = Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')) + input.x + (pad?.[0]||0);
+  const y = Number(has('KeyS', 'ArrowDown')) - Number(has('KeyW', 'ArrowUp')) + input.y + (pad?.[1]||0);
   const length = Math.max(1, Math.hypot(x, y));
   return [x / length, y / length];
 }
@@ -1256,8 +1327,9 @@ function move(actor, dx, dy) {
 }
 
 function weaponDamage(weapon, rank, player, synergy = synergyFor(player)) {
-  const flatEffect = ['spread', 'cone','flame'].includes(weapon.pattern) ? .45 : weapon.pattern === 'burst' ? .65 : weapon.pattern==='minigun'?.32:1;
-  return Math.max(1, Math.round((weapon.damage * player.profile[weapon.kind] * (1 + .58 * (rank - 1)) * synergy.damage + player.damageBonus * flatEffect)*(rank>=5?1.14:1)));
+  const power=player.profile.name==='Berserker'?1+.9*(1-player.hp/player.maxHp):player.rollPower??1;
+  const flatEffect = ['spread', 'cone','flame'].includes(weapon.pattern) ? .45 : weapon.pattern === 'burst' ? .65 : ['minigun','twin','torch','saw'].includes(weapon.pattern)?.32:1;
+  return Math.max(1, Math.round((weapon.damage * player.profile[weapon.kind] * (1 + .58 * (rank - 1)) * synergy.damage + player.damageBonus * flatEffect)*(rank>=5?1.14:1)*power));
 }
 
 function weaponCooldown(weapon, rank, player, synergy = synergyFor(player)) {
@@ -1274,7 +1346,7 @@ function attack(p, slot, dt) {
   let nearest;
   let range = weapon.range*p.range;
   for (const e of run.enemies) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e.underground>0) continue;
     const d = distance(p, e);
     if (d < range) { nearest = e; range = d; }
   }
@@ -1283,13 +1355,13 @@ function attack(p, slot, dt) {
   }
   if (!nearest) return;
   const critical = Math.random() < Math.min(.92,p.crit);
-  const damage = Math.round(weaponDamage(weapon, slot.rank, p, synergy) * (critical ? 1.8 : 1));
+  const damage = Math.round(weaponDamage(weapon, slot.rank, p, synergy) * (critical ? p.profile.name==='Assassin'?3:1.8 : 1));
   p.facing = Math.atan2(nearest.y - p.y, nearest.x - p.x);
   const mount=weaponMount(p.kit.indexOf(slot),p.kit.length);
   const origin={x:p.x+mount.x*1.19,y:p.y+mount.y*1.19};
   slot.angle=Math.atan2(nearest.y-origin.y,nearest.x-origin.x);
   slot.flash=.12;
-  if(weapon.kind==='gun'&&!['laser','flame','cone','burst','blast'].includes(weapon.pattern)&&weapon.name!=='Solar Drill'&&run.effects.length<150){
+  if(weapon.kind==='gun'&&!['laser','flame','cone','burst','blast','torch','plasma'].includes(weapon.pattern)&&weapon.name!=='Solar Drill'&&run.effects.length<150){
     run.effects.push({type:'case',x:origin.x,y:origin.y,angle:slot.angle+(Math.cos(slot.angle)<0?1:-1)*1.92,life:.48});
   }
   slot.fireIn = weaponCooldown(weapon, slot.rank, p, synergy);
@@ -1298,25 +1370,26 @@ function attack(p, slot, dt) {
   }
   p.weapon = weapon;
   p.recoil = weapon.kind === 'axe' ? .17 : .09;
+  if(combat16?.improvedAttack(p,slot,weapon,nearest,origin,damage,critical))return;
   if (weapon.kind === 'axe') {
     const halfArc = weapon.pattern==='pulse'?Math.PI:['wide','katana'].includes(weapon.pattern)?1.54:.95;
     const arc=Math.min(Math.PI,halfArc+(slot.rank>=5?.35:0));
     run.effects.push({ type: 'arc', x: p.x, y: p.y, angle: p.facing, radius: weapon.range*p.range, halfArc:arc, life: .18, evolved:slot.rank>=5 });
     let hit = false;
     for (const enemy of [...run.enemies]) {
-      if (enemy.hp <= 0 || distance(p, enemy) > weapon.range*p.range) continue;
+      if (enemy.hp <= 0 || enemy.underground>0 || distance(p, enemy) > weapon.range*p.range) continue;
       const radial = Math.atan2(enemy.y - p.y, enemy.x - p.x) - p.facing;
       if (Math.abs(Math.atan2(Math.sin(radial), Math.cos(radial))) > arc) continue;
       hit = true;
-      hitEnemy(enemy, damage,p,critical);
+      hitEnemy(enemy, damage,p,critical,slot.id);
       if (!enemy.boss) move(enemy, Math.cos(p.facing) * (weapon.pattern === 'pulse' ? 20 : 12), Math.sin(p.facing) * (weapon.pattern === 'pulse' ? 20 : 12));
     }
     for(const prop of run.props??[]){
       if(prop.hp<=0||distance(p,prop)>weapon.range*p.range)continue;
       const radial=Math.atan2(prop.y-p.y,prop.x-p.x)-p.facing;
-      if(Math.abs(Math.atan2(Math.sin(radial),Math.cos(radial)))<=arc)damageProp(prop,damage,p);
+      if(Math.abs(Math.atan2(Math.sin(radial),Math.cos(radial)))<=arc)damageProp(prop,damage,p,slot.id);
     }
-    if (hit && slot.id === 4) p.hp = Math.min(p.maxHp, p.hp + 1);
+    if (hit && slot.id === 4 && p.hp>0 && !p.eliminated) p.hp = Math.min(p.maxHp, p.hp + healing(p,1));
     return;
   }
   if(weapon.pattern==='laser'){
@@ -1325,7 +1398,7 @@ function attack(p, slot, dt) {
     let power=damage;
     for(const target of shotContacts({x:tx,y:ty,hitIds:[]},origin.x,origin.y,[...run.enemies,...(run.props??[])])){
       if(target.hp<=0)continue;
-      if(target.kind==='barrel'||target.kind==='crate')damageProp(target,power,p);else hitEnemy(target,power,p,critical);
+      if(target.kind==='barrel'||target.kind==='crate')damageProp(target,power,p,slot.id);else hitEnemy(target,power,p,critical,slot.id);
       power=Math.max(Math.round(damage*.55),Math.round(power*.88));
     }
     return;
@@ -1339,7 +1412,7 @@ function attack(p, slot, dt) {
     const muzzle = Math.min(23, distance(origin,nearest)/2) / speed;
     run.shots.push({ id: ++run.serial, x: origin.x + dx * muzzle, y: origin.y + dy * muzzle, dx, dy,
       ammo:weapon.name==='Solar Drill'?'drill':weapon.name==='Ash Cannon'?'cannon':undefined,
-      damage, magic:weapon.kind==='magic', pattern:weapon.pattern, owner:run.team.indexOf(p), pierce:Math.max(0,Math.floor(p.pierce)+(weapon.pattern==='pierce'?2:weapon.pattern==='flame'?1:0)+(slot.rank>=5?1:0)), hitIds:[], critical, life: weapon.range*p.range / speed,evolved:slot.rank>=5 });
+      damage, weaponId:slot.id, magic:weapon.kind==='magic', pattern:weapon.pattern, owner:run.team.indexOf(p), pierce:Math.max(0,Math.floor(p.pierce)+(weapon.pattern==='pierce'?2:weapon.pattern==='flame'?1:0)+(slot.rank>=5?1:0)), hitIds:[], critical, life: weapon.range*p.range / speed,evolved:slot.rank>=5 });
   }
 }
 
@@ -1347,14 +1420,19 @@ function combatNumber(x, y, value) {
   if ((save.effects||online) && run.effects.length < 160) run.effects.push({ type:'number', x, y, value, life:.55 });
 }
 
-function damageSlime(enemy, damage, critical = false, owner = null) {
+function damageSlime(enemy, damage, critical = false, owner = null, weaponId) {
   if (enemy.hp <= 0) return;
+  if(owner){
+    const dealt=Math.min(enemy.hp+(enemy.eliteShield||0),damage);
+    if(combat16)combat16.tally(owner,weaponId,dealt);
+    else owner.damageDealt=(owner.damageDealt??0)+dealt;
+  }
   if(enemy.eliteShield>0){
+    enemy.plateMax??=enemy.eliteShield;
     const blocked=Math.min(enemy.eliteShield,damage);enemy.eliteShield-=blocked;damage-=blocked;
-    if(owner)owner.damageDealt=(owner.damageDealt??0)+blocked;
+    if(enemy.eliteShield<=0)combat16?.shatter(enemy);
     if(damage<=0){enemy.hit=.12;combatNumber(enemy.x,enemy.y-14,'SHIELD');return;}
   }
-  if(owner)owner.damageDealt=(owner.damageDealt??0)+Math.min(enemy.hp,damage);
   enemy.hp -= damage;
   enemy.hit = critical ? .19 : .11;
   if (damage >= 1) combatNumber(enemy.x, enemy.y-14, critical ? `CRIT ${Math.round(damage)}` : Math.round(damage));
@@ -1374,34 +1452,37 @@ function damageSlime(enemy, damage, critical = false, owner = null) {
     owner.monsterKills??={};
     owner.monsterKills[type]=(owner.monsterKills[type]??0)+1;
   }
-  if(enemy.mutation==='poison')warnHazard('poison',enemy,54,.65);
-  if(enemy.mutation==='explosive')warnHazard('explosive',enemy,74,.9);
+  combat16?.kill(enemy,owner,weaponId,critical);
   const luck=Math.min(.9,Math.max(0,owner?.luck??0));
   const bonus=Math.random()<luck*.25?1:0;
   const survival=isSurvival();
   const reward=survival?(enemy.boss?10:enemy.elite?3:enemy.brute?2:1):(enemy.boss?20:enemy.elite?8:enemy.brute?3:1);
   run.drops.push({ x: enemy.x, y: enemy.y, type: 'xp', value: reward+bonus });
   if(run.effects.length<200)run.effects.push({type:'death',x:enemy.x,y:enemy.y,radius:enemy.r,life:.5,color:enemy.boss?'#8cdb67':enemy.elite?'#c8d86a':'#79bf4e',variant:enemy.eliteType??(enemy.boss?'boss':'slime')});
-  if(enemy.splitter&&run.enemies.length<135)for(let i=0;i<2;i++)queueSlime('runner',{x:enemy.x+(i*2-1)*34,y:enemy.y+16});
+  if(enemy.splitter&&run.enemies.length<135)for(let i=0;i<2;i++){
+    if(queueSlime('runner',{x:enemy.x+(i*2-1)*34,y:enemy.y+16}))run.warnings.at(-1).offspring=true;
+  }
   if (Math.random() < (survival ? .07+luck*.16 : .13+luck*.23)) run.drops.push({ x: enemy.x + 15, y: enemy.y - 10, type: 'heal' });
 }
 
-function igniteEnemy(enemy, power, duration, player){
+function igniteEnemy(enemy, power, duration, player, weaponId){
   if(enemy.hp<=0||power<=0)return;
   if(!(enemy.burnTime>0))enemy.burnTick=.5;
   if(power>=(enemy.burn??0)||!(enemy.burnTime>0)){
-    enemy.burn=power;enemy.burnOwner=player?run.team.indexOf(player):-1;
+    enemy.burn=power;enemy.burnWeapon=weaponId;enemy.burnOwner=player?run.team.indexOf(player):-1;
   }
   enemy.burnTime=Math.max(enemy.burnTime??0,duration);
 }
 
-function hitEnemy(enemy,damage,player,critical) {
-  if (enemy.hp <= 0) return;
-  damageSlime(enemy,damage,critical,player);
+function healing(p,n){return p.profile.name==='Berserker'?n*.5:n;}
+function hitEnemy(enemy,damage,player,critical,weaponId) {
+  if (enemy.hp <= 0 || enemy.underground>0) return;
+  damageSlime(enemy,damage,critical,player,weaponId);
+  combat16?.chemistry(enemy,player,weaponId);
   if (!player) return;
-  if (enemy.hp > 0 && player.burn > 0) igniteEnemy(enemy,player.burn,2,player);
+  if (enemy.hp > 0 && player.burn > 0) igniteEnemy(enemy,player.burn,2,player,weaponId);
   if (player.hp > 0 && player.hp < player.maxHp && player.lifesteal > 0 && !(player.leechDelay > 0) && Math.random() < player.lifesteal) {
-    player.hp = Math.min(player.maxHp, player.hp + 1 + (critical ? 1 : 0));
+    player.hp = Math.min(player.maxHp, player.hp + healing(player,critical?2:1));
     player.leechDelay = .11;
   }
 }
@@ -1409,7 +1490,17 @@ function hitEnemy(enemy,damage,player,critical) {
 function waveDamage(wave,survival){return survival ? 1+minmax(wave-4,0,5)*.2 : 1;}
 function contactDamage(e,wave){
   if(e.type==='detonator')return 12+wave*.42;
-  return (e.boss?13+Math.floor(wave*.45):e.brute?8+Math.floor(wave*.48):5+Math.floor(wave*.35))*(e.eliteType==='charger'&&e.sprint>0?1.45:1);
+  return (e.boss?13+Math.floor(wave*.45):e.brute?8+Math.floor(wave*.48):5+Math.floor(wave*.35))*(['charger','juggernaut'].includes(e.eliteType)&&e.sprint>0?1.45:1)*(1+(e.meals??0)*.12);
+}
+
+function eliminate(p) {
+  if(!p.eliminated)p.knockouts=(p.knockouts??0)+1;
+  p.eliminated=true;
+  p.hp=0;
+  p.marketReady=true;
+  p.upgradePoints=0;
+  p.upgradeOffers=[];
+  p.signal=null;
 }
 
 function hurtPlayer(p,damage,e) {
@@ -1420,14 +1511,17 @@ function hurtPlayer(p,damage,e) {
     return;
   }
   const pressure = waveDamage(run.wave,isSurvival());
-  const scaled = damage * pressure * difficulties[run.config.difficulty].damage;
+  const scaled = damage * pressure * difficulties[run.config.difficulty].damage*(runMode()==='hardcore'?1.16:1);
   const armorMultiplier = p.armor >= 0 ? 100 / (100 + p.armor * 7) : 1 + Math.min(.75, -p.armor * .07);
   const received = Math.max(1, Math.round(scaled * armorMultiplier));
   p.hp = Math.max(0, p.hp - received);
+  if(e?.frost)p.slowTime=Math.max(p.slowTime??0,1.5);
+  if(e?.venom)p.venomTime=2.35;
   p.inv = .62;
-  if(p.hp===0){p.knockouts=(p.knockouts??0)+1;if(isCompetitive())p.eliminated=true;}
+  if(p.hp===0)eliminate(p);
   combatNumber(p.x,p.y-30,`-${received}`);
-  if(e&&p.thorns>0)damageSlime(e,p.thorns,false,p);
+  if(e?.affix==='frost')p.slowTime=1.1;
+  if(e&&p.thorns>0)damageSlime(e,p.thorns,false,p,-2);
   particles(p.x,p.y,'#e59b70',9,120);
 }
 
@@ -1437,29 +1531,29 @@ function gainXp(value) {
     run.xp -= xpTarget();
     run.level++;
     run.picks++;
-    run.team.forEach(p=>{if(!isCompetitive()||!p.eliminated)p.upgradePoints=(p.upgradePoints??0)+1;});
+    run.team.forEach(p=>{if(!p.eliminated&&p.hp>0)p.upgradePoints=(p.upgradePoints??0)+1;});
     $('alert').textContent=`LEVEL ${run.level} · BODY UPGRADE EARNED`;
     $('alert').hidden=false; alertLeft=2;
-    if (run.level > save.level) { save.level = run.level; persist(); }
+    if (!isPractice() && run.level > save.level) { save.level = run.level; persist(); }
   }
 }
 
 function clearWave() {
-  save.wave = Math.max(save.wave, run.wave + 1);
-  persist();
+  if(!isPractice()) { save.wave = Math.max(save.wave, run.wave + 1); persist(); }
   run.bossRewards=[];
   if(hasBossWave(run.wave)&&!run.bossPending&&!run.enemies.some(e=>e.boss&&e.hp>0)){
     const rewards=items.filter(item=>item.rank===3&&!item.down);
     run.team.forEach((p,seat)=>{
-      if(p.eliminated)return;
-      const item=rewards[Math.floor(Math.random()*rewards.length)];
+      if(p.eliminated||p.hp<=0)return;
+      const eligible=rewards.filter(item=>canEquipGear(p,item.id+1000));
+      const item=eligible[Math.floor(Math.random()*eligible.length)];
       if(item){applyItem(p,item);run.bossRewards.push({seat,item:item.id});}
     });
   }
   run.team.forEach(p=>{
     if(p.hp>0)p.survivedWaves=Math.max(p.survivedWaves??0,run.wave+1);
-    if(isCompetitive()&&(p.eliminated||p.hp<=0)){
-      p.eliminated=true;p.upgradePoints=0;p.upgradeOffers=[];p.marketReady=true;
+    if(p.eliminated||p.hp<=0){
+      eliminate(p);
       return;
     }
     const reward=isRaid()?38+run.wave*14:9+run.wave*2;
@@ -1469,7 +1563,7 @@ function clearWave() {
   if((isRaid()||isCompetitive())&&run.wave>=waveLimit()-1){finish(true);return;}
   if(competitiveComplete()){finish(true);return;}
   if (run.picks) {
-    run.team.forEach(p=>{p.upgradeRolls=0;p.upgradeOffers=p.upgradePoints?rollUpgrades(run.wave,p.luck):[];});
+    run.team.forEach(p=>{p.upgradeRolls=0;p.upgradeOffers=p.upgradePoints?rollUpgrades(run.wave,p.luck,p):[];});
     upgradeSeat=run.team[0]?.upgradePoints?0:Math.max(0,run.team.findIndex(p=>p.upgradePoints>0));show('upgrade');
   }
   else if (run.wave>=waveLimit()-1) finish(true);
@@ -1487,8 +1581,8 @@ function canChooseUpgrade(seat) {
   return seat===0 || !online.peers.some(peer=>peer.id===run.team[seat]?.peer);
 }
 
-function rollUpgrades(wave=run.wave,luck=0) {
-  const choices=upgrades.map((_,id)=>id);
+function rollUpgrades(wave=run.wave,luck=0,player) {
+  const choices=upgrades.map((_,id)=>id).filter(id=>player?.profile.name!=='Ghost'||upgrades[id].stat!=='armor');
   const offers=[];
   for(let i=0;i<4;i++){
     const id=choices.splice(Math.floor(Math.random()*choices.length),1)[0];
@@ -1506,11 +1600,11 @@ function upgradeValue(offer){
 function rerollUpgrade(seat){
   const p=run.team[seat];
   if(mode!=='upgrade'||!p?.upgradePoints||p.eliminated||p.scrap<upgradePrice(p))return false;
-  p.scrap-=upgradePrice(p);p.upgradeRolls++;p.upgradeOffers=rollUpgrades(run.wave,p.luck);renderUpgrades();hud();return true;
+  p.scrap-=upgradePrice(p);p.upgradeRolls++;p.upgradeOffers=rollUpgrades(run.wave,p.luck,p);renderUpgrades();hud();return true;
 }
 
 function statValue(player, stat) {
-  const relative = stat === 'haste' || stat === 'range';
+  const relative = ['haste','range','xp','income'].includes(stat);
   const value = (player[stat] ?? 0) - (relative ? 1 : 0);
   if (percentStats.has(stat)) return `${Number((value * 100).toFixed(2))}%`;
   return Number(value.toFixed(2));
@@ -1533,12 +1627,14 @@ function upgradeCard(player, offer, allowed) {
 }
 
 function renderUpgrades() {
-  const seat = Math.max(0,myUpgradeSeat());
+  const own = Math.max(0,myUpgradeSeat());
+  const watching=online?.role==='guest'&&run.team[own].eliminated;
+  const seat = watching?Math.max(0,run.team.findIndex(p=>!p.eliminated&&p.upgradePoints>0)):own;
   const player = run.team[seat];
   const pending = Boolean(online?.role === 'guest' && online.command);
-  const allowed = canChooseUpgrade(seat) && !pending && player.upgradePoints > 0;
+  const allowed = !watching && canChooseUpgrade(seat) && !pending && player.upgradePoints > 0;
   const tabs = run.team.length > 1 ? `<div class="market-nav">${run.team.map((p,i)=>`<button data-upgrade-seat="${i}" aria-pressed="${i===seat}" ${online?.role==='guest'&&i!==seat?'disabled':''}>P${i+1} · ${safe(p.profile.name)} · ${p.upgradePoints??0} left</button>`).join('')}</div>` : '';
-  const action = pending ? 'Confirming with host…' : !player.upgradePoints ? 'Waiting for teammates to choose.' : !allowed ? 'Waiting for this player to choose.' : 'Choose one upgrade';
+  const action = watching ? `Spectating P${seat+1} · ${safe(player.nickname||player.profile.name)}` : pending ? 'Confirming with host…' : !player.upgradePoints ? 'Waiting for teammates to choose.' : !allowed ? 'Waiting for this player to choose.' : 'Choose one upgrade';
   const choices = (player.upgradeOffers ?? []).map(offer => upgradeCard(player, offer, allowed)).join('');
   panel.innerHTML = `<div class="intermission level-up">
     <div class="choices">
@@ -1560,7 +1656,7 @@ function chooseUpgrade(seat,i) {
   const hpBefore=p.maxHp;adjustStat(p,stat,value);
   if(stat==='maxHp')p.hp=Math.min(p.maxHp,p.hp+p.maxHp-hpBefore);
   p.bodyLevels??=Array(upgrades.length).fill(0);p.bodyLevels[i]=(p.bodyLevels[i]??0)+1;p.upgradePoints--;
-  p.upgradeOffers=p.upgradePoints?rollUpgrades(run.wave,p.luck):[];p.upgradeRolls=0;
+  p.upgradeOffers=p.upgradePoints?rollUpgrades(run.wave,p.luck,p):[];p.upgradeRolls=0;
   run.picks=Math.max(...run.team.map(player=>player.upgradePoints??0));
   if(!run.picks){if(run.wave>=waveLimit()-1)finish(true);else openMarket();}
   else { if(!online&&!p.upgradePoints)upgradeSeat=run.team.findIndex(player=>player.upgradePoints>0);renderUpgrades();hud(); }
@@ -1568,7 +1664,7 @@ function chooseUpgrade(seat,i) {
 }
 
 function steerEnemy(enemy, player, dt, length) {
-  const speed = enemy.speed * (enemy.sprint > 0 ? enemy.type==='burrower'?2.3:2.65 : 1) * (enemy.windup > 0 ? .24 : enemy.hit > 0 ? .86 : 1)*(enemy.slowTime>0?.53:1);
+  const speed = enemy.speed * (enemy.sprint > 0 ? enemy.type==='burrower'?2.3:2.65 : 1) * (enemy.hit > 0 ? .86 : 1)*(enemy.slowTime>0?.53:1);
   const advance = enemy.fuse>=0&&enemy.type==='detonator'?.15:enemy.shooter ? length > 250 ? 1 : length < 150 ? -.65 : 0 : 1;
   let dx = (player.x - enemy.x) / length * advance;
   let dy = (player.y - enemy.y) / length * advance;
@@ -1608,21 +1704,15 @@ function steerEnemy(enemy, player, dt, length) {
 function enemyVolley(enemy, player) {
   const phase = enemy.volleyPhase = (enemy.volleyPhase ?? 0) + 1;
   let count = 1, spread = .20, speed = 265, damage = 5 + Math.floor(run.wave*.22), radial = false, slow=0;
-  if(enemy.type==='burrower'){
-    enemy.windup=.55;enemy.eliteShield=Math.max(enemy.eliteShield??0,Math.ceil(enemy.maxHp*.14));
-    run.effects.push({type:'elite',x:enemy.x,y:enemy.y,radius:45,life:.55,color:'#bb9870',variant:'burrower'});return;
-  }
+  if(combat16?.specialVolley(enemy))return;
   if(enemy.type==='broodling'){
     for(let i=0;i<2;i++)queueSlime('runner',{x:enemy.x+(i*2-1)*65,y:enemy.y+45});
     run.effects.push({type:'elite',x:enemy.x,y:enemy.y,radius:68,life:.6,color:'#ddbd67',variant:'broodling'});return;
   }
   if(enemy.type==='sentinel'){radial=phase%2===0;count=radial?8:3;spread=.18;speed=280;damage+=1;}
   if(enemy.type==='wisp'){count=phase%2===0?3:1;spread=.29;speed=235;damage=Math.max(3,damage-2);slow=1.8;}
-  if (enemy.elite) {
-    if(enemy.eliteType==='charger'){
-      enemy.windup=.4;combatNumber(enemy.x,enemy.y-enemy.r,'CHARGE');
-      run.effects.push({type:'elite',x:enemy.x,y:enemy.y,radius:55,life:.6,color:'#f4ac63',variant:'charger'});return;
-    }
+  if (enemy.elite&&enemy.eliteType) {
+    if(enemy.eliteType==='charger'){enemy.sprint=.50;return;}
     if(enemy.eliteType==='bulwark'){
       enemy.eliteShield=Math.max(enemy.eliteShield??0,Math.ceil(enemy.maxHp*.19));
       run.effects.push({type:'elite',x:enemy.x,y:enemy.y,radius:enemy.r+9,life:.6,color:'#9fbbe5',variant:'bulwark'});return;
@@ -1637,7 +1727,7 @@ function enemyVolley(enemy, player) {
     damage = 9 + Math.floor(run.wave*.30);
     if (enemy.bossIndex === 0) { radial = phase%2===1; count = radial ? 12 : 5; speed = 255; }
     if (enemy.bossIndex === 1) { radial = true; count = 9; speed = 240; for(let i=0;i<2;i++)queueSlime('crawler',{x:enemy.x+(i*2-1)*60,y:enemy.y+35}); }
-    if (enemy.bossIndex === 2) { count = 5; spread = .23; speed = 315; enemy.windup=.42; combatNumber(enemy.x,enemy.y-enemy.r,'CHARGE'); }
+    if (enemy.bossIndex === 2) { count = 5; spread = .23; speed = 315; enemy.sprint=.49; }
     if (enemy.bossIndex === 3) { radial = phase%3!==0; count = radial ? 16 : 7; spread = .17; speed = 280 + phase%2*35; }
     if(enemy.phaseTwo){
       if(enemy.bossIndex===0){radial=true;count=9;}
@@ -1663,12 +1753,12 @@ function enemyVolley(enemy, player) {
 }
 
 function shotContacts(shot, fromX, fromY, targets) {
-  const width = shot.pattern==='blast' && !shot.magic ? 8 : 4;
+  const width = shot.pattern==='torch'?11:shot.pattern==='plasma'?10:shot.pattern==='blast' && !shot.magic ? 8 : 4;
   const dx = shot.x-fromX, dy = shot.y-fromY;
   const lengthSquared = dx*dx+dy*dy || 1;
   const hits = [];
   for (const target of targets) {
-    if (target.hp <= 0 || shot.hitIds?.includes(target.id)) continue;
+    if (target.hp <= 0 || target.underground>0 || shot.hitIds?.includes(target.id)) continue;
     const offsetX = target.x-fromX, offsetY = target.y-fromY;
     const at = minmax((offsetX*dx+offsetY*dy)/lengthSquared,0,1);
     const x = offsetX-dx*at, y = offsetY-dy*at;
@@ -1748,7 +1838,7 @@ function rebound(shot,hit){
   shot.bounces??=(shot.pattern==='chain'?2:1)+(shot.evolved?1:0);
   if(!shot.bounces)return false;
   shot.hitIds??=[];
-  const candidates=run.enemies.filter(e=>e!==hit&&e.hp>0&&!shot.hitIds.includes(e.id)&&distance(e,hit)<138);
+  const candidates=run.enemies.filter(e=>e!==hit&&e.hp>0&&!(e.underground>0)&&!shot.hitIds.includes(e.id)&&distance(e,hit)<138);
   const next=nearestFighter(candidates,hit);
   if(!next)return false;
   const angle=Math.atan2(next.y-hit.y,next.x-hit.x),speed=820;
@@ -1777,23 +1867,23 @@ function fight(dt) {
   const raid=isRaid(),duration=waveDuration(run.wave,run.config);
   for(const prop of run.props??[])prop.hit=Math.max(0,(prop.hit??0)-dt);
   run.team.forEach((p, i) => {
-    if (p.hp <= 0) return;
+    if (p.eliminated||p.hp<=0) {
+      if(!p.eliminated||p.hp!==0)eliminate(p);
+      return;
+    }
     p.slowTime=Math.max(0,(p.slowTime??0)-dt);
     const [x, y] = direction(i);
     p.stride += Math.hypot(x, y) * dt * 14;
     p.inv -= dt;
     p.leechDelay = Math.max(0,(p.leechDelay??0)-dt);
-    p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.regen)*dt);
+    p.hp=Math.min(p.maxHp,p.hp+healing(p,Math.max(0,p.regen))*dt);
     p.recoil = Math.max(0, p.recoil - dt);
     const speed=p.speed*(p.slowTime>0?.72:1);
-    move(p, x * speed * dt, y * speed * dt);
-  });
-  run.team.filter(p=>p.hp<=0&&!p.eliminated&&!isCompetitive()).forEach(p=>{
-    const nearby=run.team.some(ally=>ally.hp>0&&distance(ally,p)<55);
-    p.revive=nearby?p.revive+dt:Math.max(0,p.revive-dt*.5);
-    if(p.revive>=2.7){p.hp=Math.max(1,Math.ceil(p.maxHp*.35));p.inv=2;p.revive=0;run.revives++;}
+    if(globalThis.kotatoWorld)kotatoWorld.advance(p,i,x*speed,y*speed,dt);
+    else move(p, x * speed * dt, y * speed * dt);
   });
   run.time = Math.max(0, run.time - dt);
+  globalThis.kotatoWorld?.igniteVents();
   updateWaveEvent(dt);
   updateHazards(dt);
   if(run.bossPending&&run.time<(raid?duration-1.0:duration*.72)&&!run.warnings.some(w=>bossTypes.includes(w.type))){
@@ -1807,7 +1897,7 @@ function fight(dt) {
     const amount = Math.min(run.time ? 16 : 5,batch,140-run.enemies.length-run.warnings.length);
     for (let i = 0; i < amount; i++) queueSlime();
     const interval=run.wave===0 && isSurvival()?1.1:Math.max(.45,.95-run.wave*.022);
-    run.spawnIn = interval * (run.time ? 1 : 1.7);
+    run.spawnIn = interval * (run.time ? 1 : 1.7)*(runMode()==='hardcore'?.86-run.wave*.012:1);
   }
   run.warnings = run.warnings.filter(w => {
     w.time -= dt;
@@ -1826,33 +1916,26 @@ function fight(dt) {
     e.spawnMark=Math.max(0,(e.spawnMark??0)-dt);
     e.hit -= dt;
     e.slowTime=Math.max(0,(e.slowTime??0)-dt);
-    if(e.burnTime>0){e.burnTime-=dt;e.burnTick-=dt;if(e.burnTick<=0){damageSlime(e,e.burn*.5,false,run.team[e.burnOwner]);e.burnTick=.5;if(e.hp<=0)continue;}}
+    if(e.poisonTime>0)e.poisonTime-=dt;
+    if(e.burnTime>0){e.burnTime-=dt;e.burnTick-=dt;if(e.burnTick<=0){damageSlime(e,e.burn*.5,false,run.team[e.burnOwner],e.burnWeapon);e.burnTick=.5;if(e.hp<=0)continue;}}
     const p = nearestFighter(run.team.filter(actor => actor.hp > 0),e);
     if (!p) break;
     const length = distance(e, p) || 1;
     e.face = Math.atan2(p.y - e.y, p.x - e.x);
     if(e.type==='detonator'){
-      if(e.fuse<0&&length<84){
-        e.fuse=.72;run.effects.push({type:'elite',x:e.x,y:e.y,radius:94,life:.72,color:'#ffa15c',variant:'detonator'});
-        combatNumber(e.x,e.y-e.r,'FUSE');
-      }
-      if(e.fuse>=0){
-        e.fuse-=dt;
-        if(e.fuse<=0){
-          e.hp=0;
-          const radius=94;
-          blastEffect(e,radius,'#ff9752');
-          particles(e.x,e.y,'#ffc174',25,235);
-          for(const player of run.team)if(player.hp>0&&distance(player,e)<radius+player.r)hurtPlayer(player,contactDamage(e,run.wave),e);
-          for(const prop of run.props??[])if(prop.hp>0&&distance(prop,e)<radius+prop.r)damageProp(prop,20+run.wave*2,null);
-          continue;
-        }
+      if(e.fuse<0&&length<84)e.fuse=.72;
+      if(e.fuse>=0&&(e.fuse-=dt)<=0){
+        e.hp=0;
+        combat16?.detonate(e,null,undefined,'contact');
+        continue;
       }
     }
-    if (e.windup > 0) { e.windup -= dt; if (e.windup <= 0) e.sprint=.65; }
     e.sprint = Math.max(0,(e.sprint??0)-dt);
-    steerEnemy(e,p,dt,length);
-    if(e.boss||e.elite||e.shooter||monsterSpecs[e.type]?.volley){
+    const special=combat16?.specialMovement(e,p,length,dt);
+    if(special)continue;
+    if(!(e.type==='juggernaut'&&e.sprint>0))steerEnemy(e,p,dt,length);
+    if(e.hp<=0)continue;
+    if(e.boss||e.eliteType||e.shooter||monsterSpecs[e.type]?.volley){
       e.volley -= dt;
       if (e.volley <= 0 && (e.boss||length<610)) {
         e.volley = e.boss?[1.85,2.8,2.5,1.6][e.bossIndex]:monsterSpecs[e.type]?.volley??(e.eliteType==='bulwark'?4:e.eliteType==='shaman'?3.4:e.eliteType==='charger'?2.8:e.elite?2.3:2.1);
@@ -1869,7 +1952,7 @@ function fight(dt) {
   }
   const alive = run.team.filter(p => p.hp > 0);
   if (!alive.length) { finish(false); return; }
-  for (const p of alive) for (const slot of p.kit) attack(p, slot, dt);
+  for (const p of alive) for (const slot of p.kit) { if(p.hp<=0||p.eliminated)break;attack(p, slot, dt); }
   run.shots = run.shots.filter(shot => {
     const fromX=shot.x,fromY=shot.y;
     advanceShot(shot,dt);
@@ -1883,17 +1966,19 @@ function fight(dt) {
       return !target && shot.life > 0;
     }
     const owner=run.team[shot.owner];
+    combat16?.lightPool(shot,owner);
     for (const hit of shotContacts(shot,fromX,fromY,[...run.enemies,...(run.props??[])])) {
       if (hit.hp <= 0) continue;
       const prop=hit.kind==='barrel'||hit.kind==='crate';
-      if(prop)damageProp(hit,shot.damage,owner);else hitEnemy(hit,shot.damage,owner,shot.critical);
-      if(!prop&&shot.pattern==='flame')igniteEnemy(hit,Math.max(4,shot.damage*.8),2.2,owner);
-      if(!prop&&shot.pattern==='burst')igniteEnemy(hit,Math.max(2,shot.damage*.15),1.2,owner);
+      if(prop)damageProp(hit,shot.damage,owner,shot.weaponId);else hitEnemy(hit,shot.damage,owner,shot.critical,shot.weaponId);
+      if(!prop&&['flame','torch','cone'].includes(shot.pattern))igniteEnemy(hit,Math.max(4,shot.damage*.8),2.2,owner,shot.weaponId);
+      if(!prop&&shot.pattern==='burst')igniteEnemy(hit,Math.max(2,shot.damage*.15),1.2,owner,shot.weaponId);
+      if(shot.pattern==='plasma'){combat16?.plasma(shot,hit,owner);return false;}
       if (shot.pattern==='blast') {
         const radius = shot.evolved?112:83;
         blastEffect(hit,radius,shot.magic?'#ca84fc':'#ff883f');
-        run.enemies.filter(e=>e!==hit&&e.hp>0&&distance(e,hit)<radius).forEach(e=>hitEnemy(e,Math.round(shot.damage*.65),owner,false));
-        for(const other of run.props??[])if(other!==hit&&other.hp>0&&distance(other,hit)<radius)damageProp(other,Math.round(shot.damage*.65),owner);
+        run.enemies.filter(e=>e!==hit&&e.hp>0&&distance(e,hit)<radius).forEach(e=>hitEnemy(e,Math.round(shot.damage*.65),owner,false,shot.weaponId));
+        for(const other of run.props??[])if(other!==hit&&other.hp>0&&distance(other,hit)<radius)damageProp(other,Math.round(shot.damage*.65),owner,shot.weaponId);
       } else if (shot.magic&&!prop&&rebound(shot,hit))return true;
       if (!(shot.pierce > 0)) return false;
       shot.pierce--;
@@ -1911,7 +1996,7 @@ function fight(dt) {
     const d = distance(drop, p);
     if (d < p.r + 6) {
       if (drop.type === 'xp') collectSalvage(p,drop.value);
-      else p.hp = Math.min(p.maxHp, p.hp + 5);
+      else p.hp = Math.min(p.maxHp, p.hp + healing(p,5));
       return false;
     }
     if (d < p.magnet) {
@@ -1961,6 +2046,7 @@ function ellipse(g, color, x, y, rx, ry) {
 
 function castShadow(g,x,y,rx,ry,lift=0) {
   if(save.effects){
+    globalThis.kotatoWorld?.shadow(g,x,y,rx,ry,lift);
     ellipse(g,'#17191120',x+4+lift*.25,y+5+lift*.18,rx*1.28,ry*1.32);
     ellipse(g,'#11130d55',x+3+lift*.25,y+3+lift*.18,rx*1.1,ry*1.1);
   }
@@ -2019,6 +2105,7 @@ function paintFloor() {
     for(let y=375;y<world.h-100;y+=420)box(g,'#2b302cac',85,y,world.w-170,8);
   }
   if(arena.kind==='desert'){for(let i=0;i<50;i++){const x=rand()*world.w,y=rand()*world.h;ellipse(g,'#bb875018',x,y,32+rand()*100,14+rand()*40);}}
+  globalThis.kotatoWorld?.paint(g,arena.kind,rand);
   g.strokeStyle = arena.edge;
   g.lineWidth = 3;
   g.strokeRect(23, 23, world.w - 46, world.h - 46);
@@ -2074,6 +2161,7 @@ const monsterSprites = new Map();
 const monsterUnit = 48;
 const monsterCanvasSize = 192;
 const monsterArt = {
+  ...combat16?.art,
   crawler: {skin:['#c2d27a','#668c46','#294c34'],eye:'#ffd981',bone:'#d0d6af',shape:[[-1.05,.53],[-1.19,.08],[-.98,-.44],[-.77,-.89],[-.32,-.83],[.02,-1.04],[.46,-.87],[.83,-.66],[1.13,-.23],[1.08,.40],[.63,.86],[.18,.90],[-.44,.83]],rough:.42},
   runner: {skin:['#c1d77b','#73994a','#355434'],eye:'#ffb94c',bone:'#d9d8a5',shape:[[-.88,.65],[-.98,.21],[-.77,-.41],[-.52,-.92],[-.04,-1.11],[.44,-.95],[.77,-.44],[.99,.13],[.87,.60],[.43,1.01],[-.10,.91],[-.54,.93]],rough:.36},
   shooter: {skin:['#b0d1a4','#4b8260','#24483f'],eye:'#c4ff8c',bone:'#d3ceae',shape:[[-1.11,.61],[-1.04,.03],[-1.23,-.36],[-.87,-.83],[-.39,-.99],[.11,-.88],[.70,-.92],[1.11,-.50],[1.15,.05],[.98,.56],[.48,.90],[-.24,.89],[-.70,.86]],rough:.49},
@@ -2537,11 +2625,12 @@ function drawMonster(g,e,time=0){
   const eliteTone={charger:'#e2a45e',bulwark:'#a4c6c5',shaman:'#c6a3df',spitter:'#b6eb78'}[e.eliteType];
   const tone=e.phaseTwo?'#ff7349':e.boss?'#f0ba70':eliteTone??'#d3c181';
   g.save();g.translate(e.x,e.y);
+  if(e.underground>0){combat16?.drawTunnel(g,e,time);g.restore();return;}
   if(type==='wisp')castShadow(g,2,r*.62,r*.81,r*.44,r*.6);
   else castShadow(g,3,6,r*1.14,r*.76,r*.4);
-  // Warning rings remain independent from animation and sprite detail.
+  // Elite markings stay constant throughout the attack cycle.
   if(!preview&&(e.boss||e.elite)){
-    if(e.boss||e.windup>0)glow(g,0,0,r*1.95,tone,.23);
+    if(e.boss)glow(g,0,0,r*1.95,tone,.23);
     g.strokeStyle=tone;g.lineWidth=e.boss?2.3:1.5;g.beginPath();g.arc(0,0,r*1.41,0,fullCircle);g.stroke();
     if(e.phaseTwo){
       g.save();g.rotate(save.effects?time*.64:0);
@@ -2552,26 +2641,14 @@ function drawMonster(g,e,time=0){
       g.restore();
     }
   }
-  if(!preview&&e.windup>0){
-    if(!e.elite&&!e.boss)glow(g,0,0,r*1.82,'#e8b978',.29);
-    g.strokeStyle='#ffdd87';g.lineWidth=3.4;g.beginPath();g.arc(0,0,r*1.50,-Math.PI/2,-Math.PI/2+fullCircle*minmax(e.windup,0,1));g.stroke();
-  }
-  if(!preview&&type==='detonator'&&Number.isFinite(e.fuse)&&e.fuse>=0){
-    const blink=.64+.35*Math.abs(Math.sin(time*16+seed));
-    const alpha=g.globalAlpha;g.globalAlpha=alpha*blink;
-    glow(g,0,0,r*2.4,'#ff923d',.48);
-    g.strokeStyle='#ffac64';g.lineWidth=2.2;g.beginPath();g.arc(0,0,94,0,fullCircle);g.stroke();
-    g.strokeStyle='#ffbf7a';g.lineWidth=3.6;g.beginPath();g.arc(0,0,r*1.42,-Math.PI/2,-Math.PI/2+fullCircle*minmax(e.fuse/.72,0,1));g.stroke();g.globalAlpha=alpha;
-  }
-  if(!preview&&e.eliteShield>0){g.strokeStyle='#b7d4e7d5';g.lineWidth=2;g.beginPath();g.arc(0,0,r*1.19,0,fullCircle);g.stroke();}
   if(!preview&&e.slowTime>0){g.strokeStyle='#80c3d8b8';g.lineWidth=2;g.beginPath();g.arc(0,r*.12,r*1.12,0,fullCircle);g.stroke();}
   g.save();
-  if(save.effects&&!preview){
+  if(save.effects&&(!preview||e.livePreview)){
     const stride=Math.sin(time*(e.runner?12:7)+seed);
     g.translate(0,type==='wisp'?-r*.17-Math.abs(stride)*2.2:-Math.abs(stride)*(e.runner?2.4:1.3));g.scale(1+stride*.012,1-stride*.010);
     if(e.hit>0){const squash=Math.min(.07,e.hit*.36);g.scale(1+squash,1-squash*.55);}
   }
-  g.rotate(preview?-.07:Math.cos(e.face??0)*.19);
+  g.rotate(preview?(e.livePreview?Math.sin(time*1.65+seed)*.125:-.07):Math.cos(e.face??0)*.19);
   const diameter=r*monsterCanvasSize/monsterUnit;
   g.drawImage(sprite.canvas,-diameter/2,-diameter/2,diameter,diameter);
   if(!preview&&e.hit>0){
@@ -2581,6 +2658,7 @@ function drawMonster(g,e,time=0){
   if(!preview&&e.hp>0&&Number.isFinite(e.maxHp)&&e.hp<e.maxHp*.36){
     g.strokeStyle='#483b2cbc';g.lineWidth=Math.max(1,r*.07);g.beginPath();g.moveTo(-r*.73,-r*.31);g.lineTo(-r*.53,-r*.09);g.lineTo(-r*.62,r*.12);g.stroke();
   }
+  combat16?.monsterDetail(g,e,time);
   g.restore();
   if(!preview&&e.mutation){
     g.save();g.translate(0,-r*.9);g.scale(r/19,r/19);
@@ -2607,11 +2685,10 @@ function drawMonster(g,e,time=0){
       ellipse(g,'#df7039bd',x,y,r*.13,r*.33);ellipse(g,'#ffe08ecb',x,y+r*.05,r*.07,r*.17);
     }
   }
-  if(!preview&&(e.boss||e.elite)){
+  if(!preview&&!e.boss&&e.elite){
     const barY=-r*1.64-5,barW=r*2.25;
     box(g,'#172820',-barW/2,barY,barW,6);
     box(g,tone,-barW/2+1,barY+1,(barW-2)*minmax(e.hp/(e.maxHp??e.hp??1),0,1),4);
-    if(e.boss)box(g,'#fff3bc',-1,barY-1,2,8);
   }
   g.restore();
 }
@@ -2624,7 +2701,9 @@ const avatarOutfits = Object.fromEntries([
   ['Rivet','ore','monocle',6,'#b7d3c3'],['Mire','moss','reed',7,'#c1d887'],['Sprinter','sand','runner',8,'#b6dc9a'],['Gravel','slate','gravel',9,'#c4cdae'],['Lantern','earth','lamp',10,'#ffda8e'],['Rust','ore','rust',11,'#e5a46a'],
   ['Thistle','moss','thistle',12,'#d5bede'],['Copper','ore','copper',13,'#e6c17d'],['Bramble','moss','bramble',14,'#ded7ab'],['Vesper','slate','vesper',15,'#ab9de3'],['Tallow','sand','candle',16,'#f0dc8b'],['Silt','sand','silt',17,'#b6c8bd'],
   ['Charcoal','ember','coal',18,'#ff9652'],['Flint','slate','flint',19,'#9ad8e3'],['Husk','sand','shell',20,'#e4d2ab'],['Quicksand','sand','wrap',21,'#dcbb80'],['Ochre','ore','ochre',22,'#ffdb9e'],['Moonroot','slate','moon',23,'#bed6ff'],
-  ['Ashen','ember','scar',24,'#f5b090'],['Grit','slate','grit',25,'#bdc4a1'],['Brass','ore','brass',26,'#f6d78f'],['Pale Ore','sand','mask',27,'#d3e6b6'],['Overburden','earth','pack',28,'#c1d299'],['Blackglass','glass','crown',29,'#d6a5ed']
+  ['Ashen','ember','scar',24,'#f5b090'],['Grit','slate','grit',25,'#bdc4a1'],['Brass','ore','brass',26,'#f6d78f'],['Pale Ore','sand','mask',27,'#d3e6b6'],['Overburden','earth','pack',28,'#c1d299'],['Blackglass','glass','crown',29,'#d6a5ed'],
+  ['Vampire','slate','vampire',30,'#f64a53'],['Tank','slate','tank',31,'#a8cc92'],['Assassin','glass','assassin',32,'#d3b1fb'],['Engineer','ore','engineer',33,'#b8e2e4'],
+  ['Merchant','sand','merchant',34,'#f3da91'],['Berserker','ember','berserker',35,'#f48827'],['Gambler','earth','gambler',36,'#8cd596'],['Ghost','glass','ghost',37,'#b5ffeb']
 ].map(([name,material,gear,seed,eye])=>[name,{material,gear,seed,eye}]));
 
 const avatarMaterials = {
@@ -2706,6 +2785,7 @@ function avatarHeadband(g,accent,gear){
 
 function avatarAdornment(g,profile,outfit,accent){
   const gear=outfit.gear;
+  if(outfit.seed>=30){globalThis.kotatoWorld?.attire(g,gear,accent);return;}
   if(['hood','vesper'].includes(gear)){
     g.beginPath();g.moveTo(-25,-6);g.bezierCurveTo(-24,-20,-11,-26,-1,-27);g.bezierCurveTo(15,-28,26,-17,25,-5);
     g.quadraticCurveTo(25,13,18,18);g.lineTo(16,10);g.quadraticCurveTo(19,-9,10,-15);g.quadraticCurveTo(-1,-22,-13,-15);g.quadraticCurveTo(-20,-8,-17,16);g.lineTo(-22,13);g.quadraticCurveTo(-25,4,-25,-6);g.closePath();
@@ -2887,6 +2967,7 @@ function drawBody(g,profile,stride=0,actor=null,now=0,worn=visibleGear(actor)){
   drawAvatarSkin(g,profile,outfit);
   g.save();g.scale(.95,.95);avatarAdornment(g,profile,outfit,accent);g.restore();
   g.save();g.translate(0,1);g.scale(.92,.92);drawAvatarFace(g,profile,outfit,actor,now,accent);g.restore();
+  globalThis.kotatoWorld?.face(g,outfit.gear,actor,now);
   drawGearLayers(g,worn);
   if(actor&&actor.hp>0&&actor.hp<actor.maxHp*.35){avatarCrack(g,[[-19,-2],[-15,1],[-18,5],[-15,9]],outfit.material);avatarLine(g,[[19,12],[17,15]],'#f4c18a7e',.8);}
   g.restore();
@@ -2938,10 +3019,10 @@ function paintWeaponDemo(canvas,now,still){
     g.beginPath();g.arc(0,0,pattern==='pulse'?9+swing*10:31,-arc,arc);
     g.strokeStyle='#ff7850';g.lineWidth=2.4;g.stroke();
     g.strokeStyle='#fff1c7';g.lineWidth=.9;g.stroke();g.globalAlpha=1;
-    g.rotate(angle);drawWeaponGraphic(g,w,{rank,flash:0});
+    g.rotate(angle);drawWeaponGraphic(g,w,{rank,flash:0,fireIn:1-phase,cycle:1});
   }else{
     g.translate(-19-recoil*3,1);
-    drawWeaponGraphic(g,w,{rank,flash:.12*recoil});
+    drawWeaponGraphic(g,w,{rank,flash:.12*recoil,fireIn:1-phase,cycle:1});
     const {muzzle}=weaponArt(name);
     g.translate(muzzle,0);
     if(pattern==='laser'){
@@ -2951,7 +3032,7 @@ function paintWeaponDemo(canvas,now,still){
     }else{
       const ammo=name==='Ash Cannon'?'cannon':name==='Solar Drill'?'drill':undefined;
       const tile=ammoSprite(ammoKind({magic:kind==='magic',pattern,ammo}));
-      const angles=pattern==='spread'?[-.24,0,.24]:pattern==='burst'?[-.10,.10]:
+      const angles=pattern==='twin'?[-.085,.085]:pattern==='spread'?[-.24,0,.24]:pattern==='burst'?[-.10,.10]:
         pattern==='cone'||pattern==='flame'?[-.32,0,.32]:pattern==='orbit'?[0,fullCircle/3,-fullCircle/3]:[0];
       g.globalAlpha=minmax((.9-phase)*4,0,1);
       for(const angle of angles){
@@ -3058,6 +3139,8 @@ function weaponCrystal(g,x,y,r,color='#d381ac'){
 function buildWeaponModel(g,name){
   // Each silhouette stays compact at avatar scale. Large barrels and blade
   // heads have distinct shapes, while edges and fittings provide finer detail.
+  const muzzle16=combat16?.model(g,name);
+  if(muzzle16!==undefined)return muzzle16;
   switch(name){
     case 'Quake Maul':
       weaponHandle(g,21,'#6a6352');
@@ -3231,6 +3314,7 @@ function weaponArt(name){
 
 function drawWeaponGraphic(g,w,slot){
   const {sprite,muzzle}=weaponArt(w.name);g.drawImage(sprite,-19,-19,58,38);
+  combat16?.reload(g,w,slot,muzzle);
   if(slot.evolved||slot.rank>4){
     ellipse(g,'#382847',-7,-4.5,3,3);ellipse(g,'#e3baf2',-7,-4.5,1.7,1.7);glow(g,-7,-4.5,11,'#d5b5f5',.26);
   }
@@ -3269,6 +3353,7 @@ function drawPotato(p, large=false, now=0) {
   const scale=large?2.18:1.19;
   ctx.scale(scale,scale);
   castShadow(ctx,2,21,27,10,20);
+  if(large)globalThis.kotatoWorld?.idle(p,now);
   drawWeaponRack(ctx,p.kit.length);
   p.kit.forEach((slot,i)=>drawMountedWeapon(ctx,slot,i,p.facing,p.kit.length));
   const worn=visibleGear(p);
@@ -3295,7 +3380,7 @@ function radar() {
 
 function resize() {
   const r = field.getBoundingClientRect();
-  view.dpi = Math.min(devicePixelRatio || 1, 2);
+  view.dpi = Math.min(devicePixelRatio || 1, globalThis.kotatoPrefs?.pixelLimit()??2);
   field.width = Math.round(r.width * view.dpi);
   field.height = Math.round(r.height * view.dpi);
   view.width = r.width;
@@ -3311,6 +3396,7 @@ function effectProgress(effect,now,duration){
 
 function drawBattleEffect(effect,now){
   const {x,y,type}=effect;
+  if(combat16?.drawEffect(effect,now))return;
   if(!save.effects&&(type==='case'||type==='number'))return;
   if(type!=='beam'&&type!=='link'&&!visibleActor(effect,(effect.radius??60)+36))return;
   ctx.save();
@@ -3355,6 +3441,7 @@ function drawBattleEffect(effect,now){
     const progress=effectProgress(effect,now,duration),radius=effect.radius??85,tone=effect.color??(type==='explosion'?'#ff9d55':'#ffe0a1');
     const r=radius*(.22+progress*.86);
     if(type==='explosion'&&save.effects){
+      combat16?.explosion(effect,progress);
       glow(ctx,x,y,radius*(.55+progress*.48),tone,(1-progress)*.6);
       for(let i=0;i<6;i++){
         const a=fullCircle*i/6+y*.033,travel=radius*(.15+progress*.42),s=radius*(.11+progress*.19);
@@ -3407,7 +3494,14 @@ function ammoSprite(kind){
     g.closePath();g.fillStyle=color;g.fill();
     if(outline){g.strokeStyle='#241419';g.lineWidth=outline;g.stroke();}
   };
-  if(kind==='mortar'){
+  if(kind==='plasma'){
+    ellipse(g,'#133043',-2,0,16,12);
+    ellipse(g,'#32aac9',-1,0,14,10);
+    ellipse(g,'#adfbff',2,0,10,8);
+    ellipse(g,'#ffffff',4,-1,6,4);
+    weaponLine(g,[[-26,-2],[-16,-9],[-11,-4],[-2,-8],[8,-1]],'#cbfbff',1.7);
+    weaponLine(g,[[-30,5],[-15,2],[-10,8],[-1,4]],'#80d7ff',2.2);
+  }else if(kind==='mortar'){
     // Swept steel fins, brass collar, a painted warhead and recessed nozzle.
     poly('#697784',[-16,-11,-11,-11,0,-4,0,4,-11,11,-16,11,-13,0],2.5);
     poly('#c9d4ca',[-14,-10,-11,-10,-5,-6,-13,-7]);
@@ -3462,6 +3556,7 @@ function ammoSprite(kind){
 function ammoKind(shot){
   const {pattern}=shot;
   return shot.hostile ? (shot.slow?'venom':'slime')
+    :pattern==='plasma'?'plasma':pattern==='torch'?'fire':pattern==='twin'?'rapid'
     :shot.magic ? (pattern==='blast'?'crystal':pattern==='orbit'?'orb':'hex')
     :pattern==='blast'?'mortar':pattern==='burst'?'arrow':pattern==='spread'?'pellet'
     :pattern==='minigun'?'rapid':pattern==='flame'||pattern==='cone'?'fire'
@@ -3507,6 +3602,7 @@ function drawGroundEffects(){
     if(!visibleActor(mark,mark.radius))continue;
     ctx.save();ctx.translate(mark.x,mark.y);ctx.scale(mark.radius,mark.radius);
     ctx.globalAlpha=Math.min(.56,mark.life*.22);
+    combat16?.impact(mark);
     ellipse(ctx,'#1f15108a',0,0,.65,.5);ellipse(ctx,'#140f0cd9',0,0,.43,.34);
     for(let i=0;i<7;i++){
       ctx.rotate(2.4);
@@ -3516,27 +3612,23 @@ function drawGroundEffects(){
   }
   for(const h of run.hazards??[]){
     if(!visibleActor(h,h.radius+12))continue;
-    const poison=h.kind==='poison',color=poison?'#e584fa':h.kind==='rock'?'#ffd281':'#ff7146';
-    const charge=1-minmax(h.time/h.delay,0,1);
+    if(h.time>0||h.kind!=='poison')continue;
     ctx.save();ctx.translate(h.x,h.y);
-    ctx.globalAlpha=poison&&h.time<=0 ? .58 : .14;
-    ellipse(ctx,color,0,0,h.radius,h.radius);
-    ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(0,0,h.radius,0,fullCircle);ctx.stroke();
-    if(h.time>0){
-      ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,h.radius*charge,0,fullCircle);ctx.stroke();
-      ctx.font='bold 22px Consolas,monospace';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText('!',0,7);
-    }else{
-      for(let i=0;i<6;i++){
-        const radius=3+2*Math.sin(i+(save.effects?h.time*5:0));
-        ellipse(ctx,'#fbe0ff',Math.cos(i*2.4)*h.radius*.7,Math.sin(i*2.4)*h.radius*.7,radius,radius);
-      }
+    ctx.globalAlpha=.62;
+    ellipse(ctx,'#9937b4',0,0,h.radius,h.radius);
+    ctx.globalAlpha=.87;
+    for(let i=0;i<6;i++){
+      const radius=3+2*Math.sin(i+(save.effects?h.time*5:0));
+      ellipse(ctx,'#fbe0ff',Math.cos(i*2.4)*h.radius*.7,Math.sin(i*2.4)*h.radius*.7,radius,radius);
     }
     ctx.restore();
   }
 }
 
 function draw(now) {
+  if(globalThis.kotatoPrefs?.drawFrame(now)===false){requestAnimationFrame(draw);return;}
+  if(mode==='play')combat16?.listen();
+  if(mode==='bestiary')combat16?.animateGuide(now);
   if(mode==='weapon'||mode==='market')drawWeaponDemos(now);
   else if(weaponDemos.length)weaponDemos=[];
   const p = run.team[0];
@@ -3563,6 +3655,7 @@ function draw(now) {
   }
   ctx.setTransform(scale, 0, 0, scale, -view.x * scale+Math.sin(now*.09)*shake*view.dpi, -view.y * scale+Math.cos(now*.11)*shake*view.dpi);
   ctx.drawImage(floor, 0, 0);
+  globalThis.kotatoWorld?.floorLight(now);
   drawGroundEffects();
   for(const warning of run.warnings)drawSpawnMark(warning,now);
   for(const enemy of run.enemies)if(enemy.spawnMark>0)drawSpawnMark({x:enemy.spawnX??enemy.x,y:enemy.spawnY??enemy.y,r:enemy.r,time:enemy.spawnMark,bossIndex:enemy.boss?enemy.bossIndex:undefined},now,true);
@@ -3590,16 +3683,15 @@ function draw(now) {
     if(!visibleActor(player,105))return;
     ctx.globalAlpha = player.hp <= 0 ? .32 : player.inv > 0 && mode === 'play' ? .64 : 1;
     drawPotato(player, mode === 'title',now);
-    if(player.hp<=0&&(player.eliminated||isCompetitive())){
+    if(player.hp<=0){
       ctx.globalAlpha=1;ctx.font='bold 15px Consolas,monospace';ctx.textAlign='center';ctx.strokeStyle='#2d2119';ctx.lineWidth=3;ctx.strokeText('OUT',player.x,player.y+48);ctx.fillStyle='#ffbc92';ctx.fillText('OUT',player.x,player.y+48);
-    }else if(player.hp<=0&&run.team.some(p=>p.hp>0)) {
-      ctx.globalAlpha=1;ctx.strokeStyle='#d2b97c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.x,player.y,45,0,fullCircle);ctx.stroke();
-      ctx.lineWidth=5;ctx.strokeStyle='#b7e886';ctx.beginPath();ctx.arc(player.x,player.y,45,-Math.PI/2,-Math.PI/2+fullCircle*player.revive/2.7);ctx.stroke();
-      ctx.fillStyle='#ffe1a4';ctx.font='bold 12px Consolas';ctx.textAlign='center';ctx.fillText('REVIVE',player.x,player.y+50);
     }
-    if (run.team.length > 1 && mode === 'play'&&player.hp>0) {
-      ctx.fillStyle = i ? '#b8e994' : '#f8d3a0'; ctx.font = 'bold 12px Consolas, monospace'; ctx.textAlign = 'center';
-      ctx.fillText(`P${i + 1} · ${player.profile.name}`, player.x, player.y + 48);
+    if ((run.team.length > 1 || player.nickname) && mode === 'play'&&player.hp>0) {
+      if(globalThis.kotatoOnline)kotatoOnline.drawLabel(ctx,player,i);
+      else {
+        ctx.fillStyle = i ? '#b8e994' : '#f8d3a0'; ctx.font = 'bold 12px Consolas, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`P${i + 1} · ${player.profile.name}`, player.x, player.y + 48);
+      }
     }
   });
   ctx.globalAlpha = 1;
@@ -3621,10 +3713,11 @@ function updateStick(stick, event) {
   const r = stick.control.getBoundingClientRect();
   const x = event.clientX - r.left - r.width / 2;
   const y = event.clientY - r.top - r.height / 2;
-  const divisor = Math.max(29, Math.hypot(x, y));
+  const travel=Math.max(15,r.width*.27);
+  const divisor = Math.max(travel, Math.hypot(x, y));
   stick.x = x / divisor;
   stick.y = y / divisor;
-  stick.thumb.style.transform = `translate(${stick.x * 26}px, ${stick.y * 26}px)`;
+  stick.thumb.style.transform = `translate(${stick.x * travel}px, ${stick.y * travel}px)`;
 }
 
 for (const stick of sticks) {
@@ -3643,13 +3736,14 @@ for (const stick of sticks) {
 function setup(count) {
   playerCount = count;
   setupPlayer = 0;
-  if(count===1&&online?.role!=='host'&&(isRaid(options)||isCompetitive(options))){options.mode='campaign';options.endless=false;}
+  if(count===1&&online?.role!=='host'&&(runMode(options)==='raid'||isCompetitive(options))){options.mode='campaign';options.endless=false;}
   loadouts = Array.from({ length: count }, () => ({}));
   show('class');
 }
 
 function updateLobby() {
   if (mode !== 'lobby' || !online) return;
+  globalThis.kotatoOnline?.lobby(online);
   if (online.role === 'host') {
     $('invite-url').value = quarryRooms.invite(online.code);
     const ready=online.peers.filter(p=>p.ready).length;
@@ -3660,8 +3754,8 @@ function updateLobby() {
 
 function saveSession(){
   if(!online)return;
-  const {code,key,id,role,ready,sequence,command}=online;
-  try { sessionStorage.setItem('kotato-room',JSON.stringify({owner:kotatoAccount.owner,code,key,id,role,ready,sequence,command})); }
+  const {code,key,id,role,ready,sequence,command,match,again,gear}=online;
+  try { sessionStorage.setItem('kotato-room',JSON.stringify({owner:kotatoAccount.owner,code,key,id,role,ready,sequence,command,match,again,gear})); }
   catch { /* Signed-in players can recover their seat from the server. */ }
 }
 
@@ -3678,7 +3772,7 @@ async function makeRoom(publicRoom=false) {
   roomBusy = true;
   $('room-status').textContent = 'Creating room…';
   try {
-    const joined = await quarryRooms.request('create', {public:publicRoom});
+    const joined = await quarryRooms.request('create', {public:publicRoom,protocol:globalThis.kotatoOnline?.protocol});
     if (mode !== 'multiplayer') { void quarryRooms.request('leave', { code: joined.code }, joined.key, true).catch(() => {}); return; }
     online = { ...joined, role: 'host', peers: [], lastSeen: 0, sequence: 0, started: false };
     saveSession();
@@ -3696,7 +3790,7 @@ async function joinRoom() {
   const control = panel.querySelector('button:not(:disabled)');
   if (control) control.disabled = true;
   try {
-    const joined = await quarryRooms.request('join', { code: joining,
+    const joined = await quarryRooms.request('join', { code: joining,protocol:globalThis.kotatoOnline?.protocol,nickname:globalThis.kotatoOnline?.username(),
       profile: classes.indexOf(loadouts[0].profile), weapon: weapons.indexOf(loadouts[0].weapon), cosmetic:loadouts[0].cosmetic??0 });
     if (mode !== 'weapon' || onlineIntent !== 'join') {
       void quarryRooms.request('leave', { code: joined.code, id: joined.id }, joined.key, true).catch(() => {});
@@ -3766,13 +3860,13 @@ function copyInvite() {
 }
 
 function roomFrame(room) {
-  return { schema:6,seq: ++room.sequence, mode, run: { ...run, particles: run.particles.slice(-12),
+  return { schema:globalThis.kotatoOnline?.protocol??6,seq: ++room.sequence, mode, run: { ...run, particles: run.particles.slice(-12),
     warnings: run.warnings.map(w => ({...w})) } };
 }
 
 function receiveFrame(room, frame) {
   if (!frame || frame.seq <= (room.received ?? 0)) return true;
-  if(![5,6].includes(frame.schema)&&!(room.role==='host'&&[2,3,4].includes(frame.schema))){connection('This room uses a different Kotato version. Ask the host to refresh.');return false;}
+  if(![5,6,7].includes(frame.schema)&&!(room.role==='host'&&[2,3,4].includes(frame.schema))){connection('This room uses a different Kotato version. Ask the host to refresh.');return false;}
   room.received = frame.seq;
   room.schema = frame.schema;
   const previousTeam = run.team;
@@ -3782,9 +3876,17 @@ function receiveFrame(room, frame) {
   const upgradeKey=state=>JSON.stringify(state.team.map(p=>[p.upgradePoints,p.bodyLevels,p.upgradeOffers,p.upgradeRolls,p.scrap]));
   const previousUpgrades=mode==='upgrade'?upgradeKey(run):'';
   const next = frame.run;
+  if (!next?.team?.length || next.team.some(p=>!Array.isArray(p.kit)||p.kit.some(slot=>!weapons[slot.id]))) {
+    connection('This room uses a different Kotato version. Reopen the updated game.');
+    return false;
+  }
   next.config=normalizeConfig(next.config);
   next.props??=[];next.trades??=[];next.tradeSerial??=0;
-  next.team.forEach(p=>{p.upgradePoints??=next.picks??0;p.bodyLevels??=Array(upgrades.length).fill(0);p.profile.look=classes.find(c=>c.name===p.profile.name)?.look??characterLooks[0];p.luck??=0;p.kills??=0;p.damageDealt??=0;p.knockouts??=0;p.survivedWaves??=0;p.eliminated??=false;p.upgradeRolls??=0;p.upgradeOffers??=p.upgradePoints?rollUpgrades(next.wave,p.luck):[];p.marketReady??=false;p.slowTime??=0;});
+  next.team.forEach(p=>{p.upgradePoints??=next.picks??0;p.bodyLevels??=Array(upgrades.length).fill(0);p.profile.look=classes.find(c=>c.name===p.profile.name)?.look??characterLooks[0];p.luck??=0;p.kills??=0;p.damageDealt??=0;p.knockouts??=0;p.survivedWaves??=0;p.eliminated??=false;p.upgradeRolls??=0;p.upgradeOffers??=p.upgradePoints?rollUpgrades(next.wave,p.luck,p):[];p.marketReady??=false;p.slowTime??=0;});
+  for(const member of next.team) {
+    if(member.eliminated||member.hp<=0)eliminate(member);
+    globalThis.kotatoOnline?.sanitize(member);
+  }
   const changedMap=next.config.map!==run.config.map;
   next.warnings=(next.warnings??[]).filter(w=>Number.isFinite(w.x)&&Number.isFinite(w.y)&&typeof w.type==='string');
   if(frame.schema<5){
@@ -3808,12 +3910,12 @@ function receiveFrame(room, frame) {
   // A guest or a returning host may first receive the shop or results
   // instead of the frame where the wave started.
   if (['play','pause','market','upgrade','won','lost'].includes(frame.mode)) recordWaveDiscovery();
-  if(room.role==='guest'&&(run.wave>save.wave||run.level>save.level)){save.wave=Math.max(save.wave,run.wave);save.level=Math.max(save.level,run.level);persist();}
+  if(!isPractice()&&room.role==='guest'&&(run.wave>save.wave||run.level>save.level)){save.wave=Math.max(save.wave,run.wave);save.level=Math.max(save.level,run.level);persist();}
   room.sequence=Math.max(room.sequence??0,run.ack[room.id]??0);
   const acknowledged=Boolean(room.command && run.ack[room.id] >= room.command.seq);
   if (acknowledged) { room.command = null; saveSession(); }
   if (mode !== frame.mode) {
-    if (['won', 'lost'].includes(frame.mode) && room.role==='guest' && save.lastRoomResult!==room.code) {
+    if (['won', 'lost'].includes(frame.mode) && room.role==='guest' && save.lastRoomResult!==(room.match??room.code)) {
       recordRunResult(frame.mode==='won',Math.max(0,run.team.findIndex(p=>p.peer===room.id)));
       void submitRecord(frame.mode==='won');
     }
@@ -3822,7 +3924,7 @@ function receiveFrame(room, frame) {
     hud();
     if (mode === 'market' && (acknowledged||previousMarket !== marketKey(run))) renderMarket();
     if (mode === 'upgrade' && (acknowledged||previousUpgrades !== upgradeKey(run))) renderUpgrades();
-    if(mode==='market'||mode==='upgrade'||mode==='play'){ save.wave=Math.max(save.wave,run.wave);save.level=Math.max(save.level,run.level); }
+    if(!isPractice()&&(mode==='market'||mode==='upgrade'||mode==='play')){ save.wave=Math.max(save.wave,run.wave);save.level=Math.max(save.level,run.level); }
   }
   return true;
 }
@@ -3830,14 +3932,17 @@ function receiveFrame(room, frame) {
 async function roomTick(room) {
   if (!room || online !== room || room.polling) return;
   room.polling=true;
+  const requestStart=performance.now();
   if (room.retryTimer) clearTimeout(room.retryTimer);
   try {
     if(globalThis.navigator?.onLine===false) throw new Error('Offline');
     if (room.role === 'host') {
-      const out = await quarryRooms.request('host', { code: room.code, resume:room.restoring, frame: room.started ? roomFrame(room) : null }, room.key);
+      if(room.started)globalThis.kotatoOnline?.relay(room);
+      const out = await quarryRooms.request('host', { code: room.code, match:room.match,rematch:room.again===true,resume:room.restoring, frame: room.started ? roomFrame(room) : null }, room.key);
       if (online !== room) return;
       const previousPeers=room.peers.map(p=>p.id).join(',');
       room.peers = out.peers;
+      globalThis.kotatoOnline?.syncMatch(room,out);
       if (room.restoring && out.frame) {
         if (!receiveFrame(room,out.frame)) {
           leaveRoom(false);
@@ -3867,9 +3972,10 @@ async function roomTick(room) {
       } else updateLobby();
       connection('');
     } else {
-      const [x, y] = mode === 'play' ? direction(0) : [0, 0];
-      const out = await quarryRooms.request('peer', { code: room.code, id: room.id, x, y, ready:room.ready,command: room.command }, room.key);
+      const [x, y] = mode === 'play' && run.team.some(p=>p.peer===room.id && p.hp>0&&!p.eliminated) ? direction(0) : [0, 0];
+      const out = await quarryRooms.request('peer', { code: room.code, id: room.id, x, y, ready:room.ready,command: room.command,...globalThis.kotatoOnline?.peerData(room) }, room.key);
       if (online !== room) return;
+      globalThis.kotatoOnline?.syncMatch(room,out);
       if(receiveFrame(room, out.frame))connection(out.connected ? '' : 'Waiting for the host to reconnect…');
       room.waiting=!out.connected;
     }
@@ -3877,6 +3983,7 @@ async function roomTick(room) {
     room.failures=0;
     rememberSeat(room);
     room.lastSeen = performance.now();
+    globalThis.kotatoOnline?.sample(room,room.lastSeen-requestStart);
   } catch (error) {
     if (online !== room) return;
     if ([401, 410].includes(error.status)) {
@@ -3902,14 +4009,18 @@ async function startHostedRun() {
   if (!room || roomBusy) return;
   roomBusy = true;
   try {
-    const out = await quarryRooms.request('host', { code: room.code, seal: true }, room.key);
+    const out = await quarryRooms.request('host', { code: room.code, match:room.match,seal: true }, room.key);
     if (online !== room) return;
     const guests = out.peers.slice(0, 3);
     if (!guests.length||!out.started) { room.peers = guests; onlineIntent = ''; show('lobby'); return; }
     const party = [loadouts[0], ...guests.map(p => ({ profile: classes[p.profile], weapon: weapons[p.weapon], cosmetic:p.cosmetic??0 }))];
     run = freshRun(party);
     guests.forEach((p, i) => { run.team[i + 1].peer = p.id; });
+    room.match=out.match??room.code;
+    room.peers=guests;
     room.started = true;
+    globalThis.kotatoOnline?.relay(room);
+    saveSession();
     onlineIntent = '';
     beginWave();
   } catch (error) {
@@ -3935,9 +4046,15 @@ addEventListener('pageshow',()=>{if(online)void roomTick(online);});
 
 function safe(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadLeaderboard(){try{const out=await quarryRooms.request('leaderboard',{});if(mode!=='leaderboard')return;$('ranking').innerHTML=out.records.length?`<div class="kit">${out.records.map((r,i)=>`<div class="kit-slot"><b>${i+1}. ${safe(r.label)}</b><small>Wave ${r.wave} · ${r.kills} kills</small><small>${difficulties[r.difficulty]?.name} · ${safe(r.game_mode)}</small></div>`).join('')}</div>`:'No scores yet.';}catch{if(mode==='leaderboard')$('ranking').textContent='Leaderboard unavailable.';}}
-async function loadPublicRooms(){try{const out=await quarryRooms.request('lobbies',{});if(mode!=='rooms')return;$('room-list').innerHTML=out.rooms.length?out.rooms.filter(r=>/^[a-f0-9]{12}$/.test(r.code)).map(r=>`<button class="setup-card" data-public-code="${r.code}">Room ${r.code.slice(0,6)} · ${r.players}/4 players</button>`).join(''):'No public lobbies yet.';}catch{if(mode==='rooms')$('room-list').textContent='Public rooms unavailable.';}}
+async function loadPublicRooms(){
+  try{
+    const out=await quarryRooms.request('lobbies',{protocol:globalThis.kotatoOnline?.protocol});
+    if(mode!=='rooms')return;
+    $('room-list').innerHTML=out.rooms.length?out.rooms.filter(r=>/^[a-f0-9]{12}$/.test(r.code)).map(r=>`<button class="setup-card" data-public-code="${r.code}">Room ${r.code.slice(0,6)} · ${r.players}/4 players</button>`).join(''):'No public lobbies yet.';
+  }catch{if(mode==='rooms')$('room-list').textContent='Public rooms unavailable.';}
+}
 async function submitRecord(won){
-  if(isRaid()||isCompetitive())return;
+  if(isRaid()||isCompetitive()||isPractice())return;
   if(!globalThis.crypto?.getRandomValues)return;
   if(!save.boardId){save.boardId=kotatoAccount.uuid();persist();}
   const mine=online?.role==='guest'?run.team.find(p=>p.peer===online.id):run.team[0];
@@ -3952,10 +4069,11 @@ function pause() {
 
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 addEventListener('keydown', event => {
-  if (event.code === 'Escape' && !event.repeat && online?.role !== 'guest') pause();
-  if (mode === 'play' && movement.has(event.code)) { keys.add(event.code); event.preventDefault(); }
+  const code=globalThis.kotatoPrefs?kotatoPrefs.keyCode(event):event.code;
+  if (code === 'Escape' && !event.repeat && online?.role !== 'guest') pause();
+  if (mode === 'play' && movement.has(code)) { keys.add(code); event.preventDefault(); }
 });
-addEventListener('keyup', event => keys.delete(event.code));
+addEventListener('keyup', event => keys.delete(globalThis.kotatoPrefs?kotatoPrefs.mapKey(event.code):event.code));
 function loseFocus() {
   keys.clear();
   sticks.forEach(resetStick);
@@ -3975,6 +4093,7 @@ function requestTradeCommand(command){
   }else teamTrade(seat,command);
 }
 panel.addEventListener('input', event => {
+  globalThis.kotatoPrefs?.input(event.target);
   const field = event.target;
   const form = field.form;
   if (form?.id !== 'kotato-login' || form.dataset.busy) return;
@@ -3992,6 +4111,7 @@ panel.addEventListener('focusout', event => {
   if (field.form?.id === 'kotato-login' && field.name === 'email' && field.value) checkEmail(field);
 });
 panel.addEventListener('submit', event => {
+  if(event.target.id==='recover-form'){event.preventDefault();void globalThis.kotatoPrefs?.submitRecovery(event.target);return;}
   if (event.target.id === 'kotato-login') {
     event.preventDefault();
     if (mode === 'signin' || mode === 'signup') void submitAccount(event.target);
@@ -4017,8 +4137,11 @@ panel.addEventListener('click', event => {
   if (control.dataset.command === 'sync-now') { void kotatoAccount.flush(); return; }
   if (control.dataset.command === 'offline-retry') { void globalThis.retryOfflineInstall?.(); return; }
   if (control.dataset.command === 'signout') { void exitProfile(); return; }
+  combat16?.enableAudio();
   if (!soundtrack&&typeof Audio==='function') {soundtrack=new Audio();soundtrack.loop=true;soundtrack.volume=.24;}
   const { command, upgrade, upgradeReroll, upgradeSeat: chosenSeat, classChoice, weaponChoice, setting, market, slot, seat,publicCode,tradeAction } = control.dataset;
+  if (globalThis.kotatoOnline?.handle(control)) return;
+  if (globalThis.kotatoPrefs?.handle(control)) return;
   if (globalThis.kotatoJourney?.handle(control)) return;
   if (command === 'solo' || command === 'duo') {
     onlineIntent = '';
@@ -4040,6 +4163,7 @@ panel.addEventListener('click', event => {
     const profile = classes[Number(classChoice)];
     if (!profile || (profile.opens && !profile.opens(save))) return;
     loadouts[setupPlayer].profile = profile;
+    if(setupPlayer===0)globalThis.kotatoWorld?.remember(Number(classChoice));
     loadouts[setupPlayer].cosmetic = globalThis.kotatoJourney?.chosen(Number(classChoice)) ?? 0;
     show('weapon');
   }
@@ -4048,6 +4172,7 @@ panel.addEventListener('click', event => {
     if (!weapon || weapon.recipe || (weapon.opens && !weapon.opens(save))) return;
     loadouts[setupPlayer].weapon = weapon;
     if (onlineIntent === 'join') void joinRoom();
+    else if (onlineIntent === 'change') globalThis.kotatoOnline?.selectLoadout();
     else if (onlineIntent === 'host') void startHostedRun();
     else if (setupPlayer + 1 < playerCount) { setupPlayer++; show('class'); }
     else { run = freshRun(loadouts); beginWave(); }
@@ -4056,6 +4181,7 @@ panel.addEventListener('click', event => {
     if (mode === 'weapon') show('class');
     else if (setupPlayer > 0) { setupPlayer--; show('weapon'); }
     else if (onlineIntent === 'host') { onlineIntent = ''; show('lobby'); }
+    else if (onlineIntent === 'change') { onlineIntent = ''; show('lobby'); }
     else if (onlineIntent === 'join') { onlineIntent = ''; show('multiplayer'); }
     else show('title');
   }
@@ -4098,24 +4224,30 @@ panel.addEventListener('click', event => {
     } else if(canTrade(shopSeat))trade(shopSeat, market, Number(slot));
   }
   if (command === 'next' && mode === 'market' && online?.role !== 'guest'&&!guestsShopping().length) {
-    run.wave++;
+    if(!isPractice())run.wave++;
+    else for(const p of run.team)if(!p.eliminated)p.scrap=5000;
     beginWave();
   }
 });
 panel.addEventListener('change', event=>{
+  globalThis.kotatoPrefs?.change(event.target);
+  if(mode==='market' && isPractice() && event.target.dataset.trainingSeat!==undefined){globalThis.kotatoWorld?.selectTraining(event.target);return;}
   const field=event.target.dataset.tradeField;
   if(mode==='market'&&field){const seat=myMarketSeat();tradeDraft[seat]??={};tradeDraft[seat][field]=Number(event.target.value);return;}
   const key=event.target.dataset.option,value=Number(event.target.value);
   if(key==='difficulty')options.difficulty=minmax(value,0,4);
-  if(key==='arena')options.map=minmax(value,0,2);
+  if(key==='arena'){options.map=minmax(value,0,arenas.length-1);globalThis.kotatoWorld?.optionsChanged();}
+  if(key==='training')options.training=value;
   if(key==='mode'){
     const selected=runModes[value]?.id;
-    if(selected){options.mode=selected;options.endless=selected==='endless';const description=$('mode-description');if(description)description.textContent=runModes[value].description;}
+    if(selected){options.mode=selected;options.endless=selected==='endless';const description=$('mode-description');if(description)description.textContent=runModes[value].description;globalThis.kotatoWorld?.optionsChanged();}
   }
 });
 panel.addEventListener('input',event=>{if(mode==='market'&&event.target.dataset.tradeField==='price'){const seat=myMarketSeat();tradeDraft[seat]??={};tradeDraft[seat].price=Number(event.target.value);}});
 
+globalThis.kotatoOnline?.bind();
 globalThis.kotatoJourney?.bind();
+globalThis.kotatoPrefs?.bind();
 run = freshRun();
 paintFloor();
 stone.addEventListener('load', paintFloor);
@@ -4144,7 +4276,10 @@ setInterval(() => {
       actor.y += (actor.targetY - actor.y) * blend;
     }
     for(const shot of run.shots)advanceShot(shot,elapsed);
-    for(const player of run.team)for(const slot of player.kit)slot.flash=Math.max(0,(slot.flash??0)-elapsed);
+    for(const player of run.team)for(const slot of player.kit){
+      slot.flash=Math.max(0,(slot.flash??0)-elapsed);
+      if(slot.fireIn>0)slot.fireIn-=elapsed;
+    }
     return;
   }
   const steps = Math.max(1, Math.ceil(elapsed * 60));

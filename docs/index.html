@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121613">
-  <meta name="description" content="Play Kotato v15 in your browser, install it on iPhone or iPad, or download the desktop game for Windows, Mac and Linux.">
+  <meta name="description" content="Play Kotato v16 in your browser, install it on iPhone or iPad, or download the desktop game for Windows, Mac and Linux.">
   <title>Kotato · Play online or download</title>
   <link rel="icon" href="./play/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./play/icons/icon-180.png">
@@ -120,6 +120,11 @@
       .highlights svg { width:36px; height:36px; padding:6px; }
       .hero-copy { padding-inline:.85rem; }
     }
+    .v16-art { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); margin:2rem 0 0; gap:1rem; align-items:center; }
+    .v16-art img { display:block; width:100%; height:auto; border-radius:12px; border:1px solid #46563b; }
+    .v16-art p { color:var(--muted); margin:0.6rem 0 1.3rem; }
+    .v16-art h3 { color:var(--gold); font-size:clamp(1.2rem,2.3vw,1.8rem); }
+    @media(max-width:760px){ .v16-art { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -137,11 +142,11 @@
   <main>
     <section class="hero" aria-labelledby="kotato">
       <div class="hero-copy">
-        <p class="kicker">Quarry survival · Web v15</p>
+        <p class="kicker">Mutation update · Web v16</p>
         <h1 id="kotato">KOTATO</h1>
-        <p>One potato. Six weapon slots. Survive 20 waves of monsters on your own or team up with friends.</p>
+        <p>Pick your potato, arm six weapon slots and survive 20 waves. Fight solo or bring up to three friends. You get one life per run.</p>
         <div class="actions">
-          <a class="button primary" href="./play/index.html?update=15"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 1 16 9 2 17Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play Kotato v15</a>
+          <a class="button primary" href="./play/index.html?update=16"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 1 16 9 2 17Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play Kotato v16</a>
           <a class="button" href="#install">Get the app</a>
         </div>
       </div>
@@ -193,28 +198,34 @@
     </section>
 
     <section id="new" aria-labelledby="changes">
-      <h2 id="changes">What’s new in v15</h2>
-      <p class="summary">Watch guns kick back and eject casings. Look for new projectiles, smoke trails and a brighter flash on critical hits.</p>
+      <h2 id="changes">What’s new in v16</h2>
+      <p class="summary">Meet eight new potatoes and explore four new arenas. Test a loadout in Practice, try Hardcore or see how far you can get in Infinite Boss Rush.</p>
+      <div class="v16-art">
+        <img src="./graphics/mutation-v16.png" alt="Eight new potato portraits, Brain, Bones and Lungs upgrades, and four new arenas" loading="lazy">
+        <div><h3>38 potatoes. Seven arenas.</h3><p>Try the Engineer’s turrets in the Abandoned Laboratory or dodge through Frozen Caverns as the Ghost. Dodge lava in Volcanic Wasteland and poisonous plants in Dead Forest.</p>
+          <img src="./graphics/weapons-v16.png" alt="The new Minigun, Flamethrower, Plasma Cannon, Chainsaw and Thunder Hammer above six monsters" loading="lazy">
+        </div>
+      </div>
       <div class="highlights">
         <article>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 4 15 3 21 9 17 13 11 8 7 12 3 8Z M11 9 2 19 5 22 15 12"/></svg>
-          <h3>Six weapons to forge</h3>
-          <p>Combine a gun and a wand to fire a Hex Volley, or mix two different guns for a Siege Mortar. Preview attacks, compare stats and sell spare items for scrap.</p>
+          <h3>Five new weapons</h3>
+          <p>Chain lightning with the Thunder Hammer, cut through armor with a Chainsaw, or ignite poison with a Flamethrower. Check your damage by weapon in Stats.</p>
         </article>
         <article>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15V7L7 3 12 6 17 3 21 7V15L17 20H7Z M6 9 10 12 M18 9 14 12 M9 17 12 15 15 17"/></svg>
-          <h3>Bosses fight back</h3>
-          <p>At half health, bosses switch attacks. Watch for special waves, armor, poison and explosive monsters. The Monster Guide tracks your kills as you discover each enemy.</p>
+          <h3>Underground ambushes</h3>
+          <p>Watch the Burrower disappear underground and the Devourer grow with every meal. X marks show where enemies will spawn. Attacks come without warnings.</p>
         </article>
         <article>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z"/></svg>
-          <h3>Make your potato yours</h3>
-          <p>Earn mastery XP for each character and take on a daily challenge to unlock cosmetics. See your armor, boots and other purchases on your potato in battle.</p>
+          <h3>Your profile and builds</h3>
+          <p>Choose a portrait, nickname and achievement badge. Open Movie on the home screen to revisit your last 12 builds. Adjust touch, keyboard and graphics settings on each device.</p>
         </article>
         <article>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21V19Q2 14 9 14T16 19V21 M16 4Q22 8 16 12 M18 15Q22 16 22 21"/></svg>
-          <h3>Pick up where you left off</h3>
-          <p>Invite friends, reconnect to your room or resume a local checkpoint. Signed-in players can manage cloud backups and choose whether to stay signed in.</p>
+          <h3>Stay with your party</h3>
+          <p>Use pings to call for help and check your connection in the lobby. After elimination, spectate a teammate. Return to the lobby together for another round.</p>
         </article>
       </div>
     </section>
@@ -225,11 +236,11 @@
         <h2 id="iphone">Install on iPhone or iPad</h2>
         <p>Open the game in Safari. Tap <strong>Share → Add to Home Screen → Add</strong>. Launch the icon while online and wait for <strong>Offline ready</strong> before playing offline.</p>
       </div>
-      <a class="button" href="./play/index.html?update=15">Open the game ↗</a>
+      <a class="button" href="./play/index.html?update=16">Open the game</a>
     </aside>
     <section id="desktop" aria-labelledby="downloads">
       <h2 id="downloads">Desktop downloads</h2>
-      <p class="summary">These installers are from the latest desktop release. For all v15 features, <a href="./play/index.html?update=15">play the web game</a> on your computer.</p>
+      <p class="summary">These installers are from the latest desktop release. For all v16 features, <a href="./play/index.html?update=16">play the web game</a> on your computer.</p>
       <div class="platforms">
         <article><h3>Windows</h3>
           <a class="download" href="https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-x64.exe">64-bit (x64) · EXE <svg width="20" height="20" aria-hidden="true"><use href="#download"/></svg></a>
@@ -246,6 +257,6 @@
       <a class="checksums" href="https://github.com/hihihi909/kotato/releases/latest">Release notes and checksums ↗</a>
     </section>
   </main>
-  <footer><strong>Ideas for the next release</strong> · A practice arena, remappable controls and co-op pings.</footer>
+  <footer><strong>Ideas for the next release</strong> · Colorblind-friendly palettes, a weekly survival course and saved practice loadouts.</footer>
 </body>
 </html>

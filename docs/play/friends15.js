@@ -55,8 +55,9 @@ globalThis.kotatoFriends = (() => {
     }
     // Poll just the list so refreshes never clear a code someone is typing.
     if (!$('friend-list')) body.innerHTML=`
-      <section class="friend-id"><small>${alias(state.code)} · Your code</small>
+      <section class="friend-id"><small>${globalThis.kotatoOnline?.username()||alias(state.code)} · Your code</small>
         <div><strong>${pretty(state.code)}</strong><button data-social="copy">Copy</button></div></section>
+      <button class="party-rank-link" data-command="friend-board">Friends leaderboard</button>
       <form id="friend-request"><label for="friend-code">Add a friend</label>
         <div><input id="friend-code" placeholder="Friend code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required><button class="primary" type="submit">Send request</button></div></form>
       <div class="friend-privacy"><button id="friend-privacy" data-social="visibility"></button><button data-social="status">Refresh</button></div>
@@ -71,7 +72,8 @@ globalThis.kotatoFriends = (() => {
         : kind==='out' ? button('remove','Cancel')
         : kind==='in' ? button('accept','Accept',true)+button('remove','Decline')
         : button('invite',online?'Invite':'Host & invite',true)+button('remove','Remove');
-      return `<article class="friend-row"><div><strong>${alias(contact.code)}</strong><small class="${contact.present?'present':''}">${prefix}</small></div>
+      const card=globalThis.kotatoOnline?.card(contact,alias(contact.code))??`<strong>${alias(contact.code)}</strong>`;
+      return `<article class="friend-row"><div>${card}<small class="${contact.present?'present':''}">${prefix}</small></div>
         <div class="friend-actions">${controls}</div></article>`;
     };
     const group=(title,kind,filter)=>{
@@ -86,6 +88,7 @@ globalThis.kotatoFriends = (() => {
     if (list.dataset.view!==html) {
       list.dataset.view=html;
       list.innerHTML=html || '<p>Share your code with a friend, or enter theirs above.</p>';
+      if(html && globalThis.kotatoOnline)drawPortraits();
     }
   }
 
@@ -201,5 +204,5 @@ globalThis.kotatoFriends = (() => {
     } else if (onlineProfile()) void update();
   });
   addEventListener('online',()=>{ if(onlineProfile())void update(); });
-  return {render,screen};
+  return {render,screen,alias};
 })();

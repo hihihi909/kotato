@@ -398,8 +398,33 @@ function drawGearArt(canvas, kind, index) {
     glint(74, 24, 12);
   }
 
+  function brain() {
+    shape('M49 15 Q60 6 70 20 Q87 20 86 39 Q100 52 86 65 Q86 80 68 78 Q56 93 47 80 Q34 91 25 78 Q7 77 12 58 Q2 47 13 36 Q14 21 28 22 Q35 8 49 15Z','#d46f82');
+    fill('M16 39 Q23 28 31 32 Q29 17 43 18 L47 58 L36 64 Q29 48 16 58Z M54 18 Q66 16 66 30 Q85 22 81 47 Q66 39 55 55Z','#f6a19d');
+    line('M49 15 Q43 28 49 45 T47 80 M12 58 Q24 48 34 60 Q23 45 38 39 M28 22 Q34 31 26 36 M25 78 Q26 68 38 72 M70 20 Q61 26 67 38 M85 38 Q60 44 68 61 M86 65 Q68 53 60 72 M48 46 L56 40','#552f40',3.4);
+    line('M31 28 Q18 26 19 39 M57 21 L61 22 M72 30 L76 32','#ffe3c0',4);
+  }
+  function bones() {
+    shape('M21 59 L57 22 Q56 7 69 9 Q79 9 79 21 Q97 20 91 35 Q88 44 78 42 L41 77 Q44 91 29 91 Q18 91 19 79 Q7 78 8 67 Q10 57 21 59Z','#c9baa0');
+    fill('M19 65 L61 23 Q62 11 70 15 L74 28 L85 26 L83 35 L74 33 L32 75 L25 75 L24 84 Q21 73 13 71Z',cream);
+    line('M32 58 L59 30 M67 18 L71 23','#ffffff',4);
+    line('M47 58 L45 51 L53 51 L48 44 M73 36 L78 42 M29 69 L34 72','#937353',2.5);
+    glint(23,28,12);
+  }
+  function lungs() {
+    shape('M44 11 H56 V31 L74 51 L66 58 L50 41 L34 57 L26 50 L44 30Z',silver,3.4);
+    for(const side of [-1,1]){
+      g.save();g.translate(50,0);g.scale(side,1);
+      shape('M9 37 C12 23 22 18 29 32 Q44 58 39 79 Q38 90 27 84 L11 76 Q2 73 6 55Z','#bb5352');
+      fill('M13 37 Q19 18 27 38 Q37 60 35 72 L10 66Z','#f88069');
+      line('M1 37 L18 53 L23 71 M18 53 L30 48 M20 62 L13 68','#fad9ae',3);
+      line('M26 33 L31 42','#ffe6bc',3);
+      g.restore();
+    }
+    line('M45 18 H55 M45 24 H55',iron,2);
+  }
   // Match the order of upgrades in game.js and itemFamilies in content.js.
-  const upgrades = [core, muscle, fist, tooth, skin, boot, eye, roots, bolt, heart, clover];
+  const upgrades = [core, muscle, fist, tooth, skin, boot, eye, roots, bolt, heart, clover, brain, bones, lungs];
   const families = [
     charm, spring, shield, () => shield(true), () => boot('grease'), shard, () => roots(true),
     moss, bearing, () => lens(true), magnet, pouch, stone, hide, flame, needle, () => shard(true),

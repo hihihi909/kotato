@@ -1,0 +1,42 @@
+/* Compact arena descriptions and an inline practice rack. */
+.world-options:not(:has(#arena-tip:empty)),.world-options:has(#training-pick:not([hidden])) {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px;padding:10px 14px;margin-bottom:12px;border:1px solid #717857;
+  border-radius:6px;background:linear-gradient(110deg,#39412c,#24291f);
+}
+#arena-tip { margin:0;color:#e4d7af;font-size:14px; }
+#arena-tip:empty { display:none; }
+#training-pick,.training-bench label { display:flex;gap:8px;align-items:center;min-width:0;font-weight:650;font-size:14px;color:var(--amber); }
+#training-pick { flex:1 1 285px; }
+#training-pick select,.training-bench select {
+  flex:1;min-width:0;max-width:300px;min-height:44px;
+  background:#191e16;color:var(--sand);border:1px solid #859463;border-radius:5px;
+  font-size:16px;padding:5px;
+}
+.training-bench {
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  padding:10px 12px;margin-block:10px;background:#303824;
+  border:1px solid #94ad65;border-radius:7px;
+}
+.training-bench label { flex:1 1 225px; }
+.training-bench button { background:#405126;border-color:#7c9757;min-height:44px;color:#deefa6;flex-grow:1; }
+.panel:has(.home-menu) h1 { position:relative; }
+#home-potato {
+  position:absolute;top:50%;left:calc(100% + 10px);
+  height:1.25em;width:auto;transform:translateY(-52%) skew(5deg);
+  filter:drop-shadow(0 4px 4px #100f0ba3);pointer-events:none;
+}
+.expedition { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.expedition label { min-width:0; }
+.expedition select { min-height:44px; max-width:100%; }
+@media(max-width:680px){
+  .expedition { grid-template-columns:minmax(96px,.8fr) minmax(0,1.5fr); }
+  .expedition label:last-child { grid-column:1/-1; }
+  .training-bench { gap:6px; }
+  .training-bench label { flex-basis:100%; }
+  .training-bench select { width:100px; }
+  #home-potato { left:calc(100% + 4px);height:min(1.24em,16vw); }
+}
+@media(max-width:325px){
+  #home-potato { display:none; }
+}

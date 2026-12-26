@@ -1,0 +1,361 @@
+'use strict';
+
+// Controls and frame settings belong to the hardware. Player identity and
+// finished builds belong to the current profile.
+globalThis.kotatoPrefs = (() => {
+  const localKey='kotato-controls-v1';
+  const inputs=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Escape','KeyI'];
+  const labels=['Up','Left','Down','Right','Up','Left','Down','Right','Pause','Stats'];
+  const defaults={keys:inputs.slice(),side:'left',size:102,lift:17,inset:17,quality:'auto',battery:false};
+  const prefs={...defaults};
+  const legal=/^(Key[A-Z]|Digit[0-9]|Arrow(?:Up|Left|Down|Right)|Escape|Space|ShiftLeft|ShiftRight|Numpad[0-9]|Comma|Period|Slash|Semicolon|BracketLeft|BracketRight|Minus|Equal)$/;
+  try {
+    const stored=JSON.parse(localStorage.getItem(localKey));
+    if(stored){
+      for(const field of ['size','lift','inset']) if(Number.isFinite(stored[field]))prefs[field]=stored[field];
+      if(stored.side==='right')prefs.side='right';
+      if(['high','balanced','low','auto'].includes(stored.quality))prefs.quality=stored.quality;
+      prefs.battery=!!stored.battery;
+      if(stored.keys?.length===inputs.length && new Set(stored.keys).size===inputs.length && stored.keys.every(k=>legal.test(k)))prefs.keys=stored.keys;
+    }
+  } catch {}
+  const write=()=>{try{localStorage.setItem(localKey,JSON.stringify(prefs));}catch{}};
+  const chosen=(a,b)=>a===b?'selected':'';
+  const toggle=b=>b?'On':'Off';
+  const number=(v,max=1e10)=>Math.min(max,Math.max(0,Math.round(Number(v)||0)));
+  const keyName=k=>k.replace(/^Key|^Digit/,'').replace('Arrow','').replace('ShiftLeft','L Shift').replace('ShiftRight','R Shift');
+  const badgeName=id=>achievements[id-1]?.[0]||'';
+  const accessible=c=>c&&(!c.opens||c.opens(save));
+  const unlocked=id=>!id||achievements[id-1]?.[2](save);
+  const status=(msg)=>{const el=$('prefs-status');if(el)el.textContent=msg;};
+  const head=(label,back='settings',tag='Settings')=>`<div class="journey-head"><div><span class="eyebrow">${tag}</span><h2>${label}</h2></div><button data-command="${back}">Back</button></div>`;
+  const foot='<p id="prefs-status" class="pref-note" role="status"></p>';
+  let capture=-1, avatar=0, badge=0, movieIndex=0;
+  const pages=['controls','display','versions','profile','movie','recover','recovery-code'];
+  const sticksCss=()=>{
+    const inset=Math.max(4,Math.min(prefs.inset,80))+'px';
+    const offset=mode==='play'&&!online&&run.team.length>1?'min('+inset+', calc(10vw - 6px))':inset;
+    for (const [i,stick] of sticks.entries()){
+      const style=stick.control.style;
+      if(!style)continue;
+      const left=(i===0)===(prefs.side==='left');
+      const size='min('+Math.max(70,Math.min(prefs.size,160))+'px, 38vw, 47dvh)';
+      style.width=size;style.height=size;
+      style.left=left?offset:'auto';style.right=left?'auto':offset;
+      style.bottom='min('+Math.max(4,Math.min(prefs.lift,140))+'px, 40dvh)';
+      stick.thumb.style.width=stick.thumb.style.height='36%';
+    }
+  };
+  const shortKeys=i=>prefs.keys.slice(i,i+4).map(keyName).join(' ');
+  function keyboardHelp() {
+    const el=$('keyboard-help');
+    if(!el)return;
+    const dual=!online&&run.team.length===2;
+    el.textContent=dual?'P1 '+shortKeys(0)+' · P2 '+shortKeys(4):shortKeys(0)+' or '+shortKeys(4)+' to move';
+  }
+  function controls() {
+    const slider=(field,title,min,max)=>`<label>${title} <output id="unit-${field}">${prefs[field]} px</output>
+      <input data-pref="${field}" type="range" min="${min}" max="${max}" value="${prefs[field]}"></label>`;
+    const row=(start,len)=>`<div class="bindings">${labels.slice(start,start+len).map((label,j)=>`<button data-bind="${j+start}" aria-pressed="${capture===j+start}"><span>${label}</span><kbd>${capture===j+start?'Press a key':keyName(prefs.keys[j+start])}</kbd></button>`).join('')}</div>`;
+    panel.innerHTML=head('Controls')+`<div class="prefs-grid"><section class="pref-box"><h3>Touch joystick</h3>
+      <div class="stick-demo" aria-hidden="true"><i></i></div>
+      <button class="row-toggle" data-pref="side">Player 1 side <b>${prefs.side==='left'?'Left':'Right'}</b></button>
+      ${slider('size','Diameter',72,154)}${slider('inset','From side',4,64)}${slider('lift','From bottom',4,120)}</section>
+      <section class="pref-box"><h3>Keyboard</h3><p>Pick a control, then press its new key. Choosing a key already in use swaps the two controls.</p>
+      <h4>Player 1</h4>${row(0,4)}<h4>Player 2</h4>${row(4,4)}${row(8,2)}
+      <button data-pref="reset-controls">Reset controls</button></section></div>
+      <div class="pref-box pad-info"><h3>Controller</h3><p id="pad-status">Press a button on your controller to connect.</p>
+      <p>Left stick or D-pad to move and navigate · A to select · B to go back · Start to pause · Y for stats · X to change spectator. In online play, the left and right bumpers call for help or a follow. The left and right triggers signal retreat or ready. Connect two controllers for local co-op.</p></div>${foot}`;
+    stickPreview();
+    if(capture>=0)panel.querySelector('[data-bind="'+capture+'"]')?.focus({preventScroll:true});
+  }
+  function stickPreview(){
+    const target=panel.querySelector('.stick-demo i');
+    if(!target?.style)return;
+    const css=target.style;css.width=css.height=prefs.size*.39+'px';css.bottom=prefs.lift*.39+'px';
+    css[prefs.side]=prefs.inset*.39+'px';
+  }
+  function keyCode(event){
+    if(capture>=0&&mode==='controls'){
+      event.preventDefault();
+      if(event.repeat)return null;
+      if(!legal.test(event.code)){status('Choose a letter, number, arrow, Space, Shift or punctuation key.');return null;}
+      const next=prefs.keys.slice(),other=next.indexOf(event.code);
+      if(other>=0)next[other]=next[capture];
+      next[capture]=event.code;
+      capture=-1;prefs.keys=next;write();controls();keyboardHelp();
+      status('Control saved on this device.');
+      return null;
+    }
+    if(event.altKey||event.ctrlKey||event.metaKey)return null;
+    const mapped=mapKey(event.code);
+    if(mode==='play'&&mapped==='KeyI'&&!event.repeat){event.preventDefault();$('stats-toggle')?.click();}
+    return mapped;
+  }
+  const mapKey=code=>inputs[prefs.keys.indexOf(code)];
+  const pads=[],held=[],zero=[0,0];
+  let padCount=-1;
+  function pollPads(now) {
+    if(!globalThis.navigator?.getGamepads||document.hidden)return;
+    let controllers;
+    try { controllers=Array.from(navigator.getGamepads()).filter(p=>p?.connected!==false&&p).slice(0,2); }catch{return;}
+    if(mode==='controls'&&$('pad-status')&&padCount!==controllers.length){
+      padCount=controllers.length;
+      $('pad-status').textContent=padCount?padCount+' controller'+(padCount>1?'s':'')+' connected':'Press a button on your controller to connect.';
+    }
+    pads.length=held.length=controllers.length;
+    controllers.forEach((pad,i)=>{
+      const pressed=n=>!!pad.buttons[n]?.pressed;
+      const axis=n=>Math.abs(pad.axes[n]||0)>.2?pad.axes[n]:0;
+      const x=axis(0)+Number(pressed(15))-Number(pressed(14)),y=axis(1)+Number(pressed(13))-Number(pressed(12));
+      pads[i]=[x,y];
+      const prior=held[i] || {};
+      const edge=n=>pressed(n)&&!prior[n];
+      const step=Math.abs(y)>.6?Math.sign(y):Math.abs(x)>.6?Math.sign(x):0;
+      const move=step && (step!==prior.step||now>=prior.next);
+      held[i]={0:pressed(0),1:pressed(1),2:pressed(2),3:pressed(3),9:pressed(9),step,next:move?now+(prior.step===step?165:355):prior.next};
+      if(i)return;
+      if(edge(9)&&['play','pause'].includes(mode)&&online?.role!=='guest'){pause();return;}
+      if(mode==='play'){
+        if(edge(3))$('stats-toggle')?.click();
+        if(edge(2)&&spectatorSeat>=0)nextSpectator();
+        for(const [button,kind] of [[4,'help'],[5,'follow'],[6,'retreat'],[7,'ready']]){
+          if(online&&edge(button))globalThis.kotatoOnline?.ping(kind);
+          held[i][button]=pressed(button);
+        }
+        return;
+      }
+      if(capture>=0){if(edge(1)){capture=-1;controls();}return;}
+      const targets=Array.from(panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href]')).filter(el=>el.getClientRects().length);
+      if(!targets.length)return;
+      const at=targets.indexOf(document.activeElement),el=targets[at];
+      if(move && el?.tagName==='SELECT' && Math.abs(x)>.6){
+        const choices=[...el.options].filter(o=>!o.disabled);
+        const index=choices.indexOf(el.selectedOptions[0]);
+        el.value=choices[(index+step+choices.length)%choices.length].value;
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      } else if(move)targets[at<0?0:(at+step+targets.length)%targets.length].focus();
+      else if(edge(0))(el||targets[0]).click();
+      else if(edge(1))targets.find(t=>/^(Back|Resume|Title screen|Back to lobby)$/.test(t.textContent.trim()))?.click();
+    });
+  }
+  let lastFrame=0,lastPaint=0,samples=0,elapsed=0,adaptive=1,stable=0;
+  const quality=()=>prefs.battery?'low':prefs.quality==='auto'?['low','balanced','high'][adaptive]:prefs.quality;
+  const low=()=>!save.effects||quality()==='low';
+  const pixelLimit=()=>({high:2,balanced:1.45,low:1})[quality()];
+  function drawFrame(now) {
+    pollPads(now);
+    const delta=now-lastFrame;lastFrame=now;
+    // Limit drawing independently of simulation and online room ticks.
+    if(prefs.quality==='auto'&&!prefs.battery&&mode==='play'&&delta>0&&delta<250){
+      samples++;elapsed+=delta;
+      if(elapsed>=2400){
+        const fps=samples*1000/elapsed,old=adaptive;
+        stable=fps>56?stable+1:0;
+        if(fps<42)adaptive=Math.max(0,adaptive-1);
+        if(stable>=3){adaptive=Math.min(2,adaptive+1);stable=0;}
+        if(old!==adaptive)resize();
+        samples=0;elapsed=0;
+      }
+    }
+    const rate=prefs.battery?30:mode!=='play'?45:quality()==='low'?45:90;
+    const interval=1000/rate;
+    if(lastPaint&&now-lastPaint<interval-1)return false;
+    lastPaint=now-Math.max(0,now-lastPaint)%interval;
+    return true;
+  }
+  const expanded=()=>!!(document.fullscreenElement||document.webkitFullscreenElement||document.body.classList.contains('game-expanded'));
+  function display(){
+    panel.innerHTML=head('Display & power')+`<div class="pref-box settings">
+      <button data-pref="full">Full screen <b>${toggle(expanded())}</b></button>
+      <label>Graphics quality<select data-pref="quality">${['auto','high','balanced','low'].map(q=>`<option value="${q}" ${chosen(prefs.quality,q)}>${q==='auto'?'Automatic':q[0].toUpperCase()+q.slice(1)}</option>`).join('')}</select></label>
+      <button data-pref="battery" aria-pressed="${prefs.battery}">Battery saver <b>${toggle(prefs.battery)}</b></button>
+      <p>${prefs.battery?'Battery saver limits drawing to 30 frames per second and lowers effects.':'Automatic adjusts rendering quality as the battle gets busier. Games run at the same speed on all settings.'}</p>
+      <p>On iPhone, use Share → Add to Home Screen in Safari for full-screen play.</p></div>${foot}`;
+  }
+  async function fullscreen(){
+    const doc=document,root=doc.documentElement;
+    try{
+      if(doc.fullscreenElement||doc.webkitFullscreenElement)await (doc.exitFullscreen||doc.webkitExitFullscreen).call(doc);
+      else if(doc.body.classList.contains('game-expanded'))doc.body.classList.remove('game-expanded');
+      else if(root.requestFullscreen||root.webkitRequestFullscreen)await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+      else doc.body.classList.add('game-expanded');
+    } catch {doc.body.classList.toggle('game-expanded');}
+    if(mode==='display'){
+      display();
+      if(doc.body.classList.contains('game-expanded'))status('Game expanded to the browser edges. Install on the Home Screen to hide browser controls.');
+    }
+  }
+
+  function profile(){
+    const username=globalThis.kotatoOnline?.nameField?.()??'';
+    panel.innerHTML=head('Player profile','title','Kotato')+`<div class="prefs-grid">
+      <section class="pref-box avatar-panel">
+        <div class="profile-coin" data-badge="${badge}"><canvas width="290" height="232" aria-label="Profile picture" data-portrait="${avatar}"></canvas></div>
+        <h3>${classes[avatar].name}</h3><div class="earned-badge">${badge?'★ '+badgeName(badge):'No badge'}</div>
+        <p>Unlock potatoes and achievements to expand your collection. Your appearance has no effect on stats.</p>
+      </section><section class="pref-box edit-profile">${username}
+      <label>Profile picture<select data-pref="avatar">${classes.map((c,i)=>`<option value="${i}" ${chosen(i,avatar)} ${accessible(c)?'':'disabled'}>${c.name}${accessible(c)?'':' · Locked'}</option>`).join('')}</select></label>
+      <label>Achievement badge<select data-pref="badge"><option value="0">No badge</option>${achievements.map(([name,desc,done],i)=>`<option value="${i+1}" ${chosen(i+1,badge)} ${done(save)?'':'disabled'}>${name}${done(save)?'':' · Locked'}</option>`).join('')}</select></label>
+      <button class="primary" data-pref="save-profile">Save profile</button>
+      <button data-command="achievements">Achievements</button>
+      ${kotatoAccount.signedIn?'<button data-command="recovery-code">Account recovery</button>':'<p>Guest profile · Saved on this device</p>'}
+      ${foot}</section></div>`;
+    drawPortraits();
+  }
+  function homeCard(){
+    const pic=accessible(classes[save.avatar])?save.avatar:0;
+    const name=save.username||'Profile';
+    const mark=unlocked(save.badge)&&badgeName(save.badge);
+    return `<button class="player-chip" data-command="profile" aria-label="Player profile"><canvas width="120" height="98" data-portrait="${pic}" aria-hidden="true"></canvas><span>${safe(name)}<small>${mark?'★ '+mark:'Edit profile'}</small></span></button>`;
+  }
+  function movieResult(won,seat){
+    if(run.config.mode==='practice')return;
+    const p=run.team[seat];
+    if(!p)return;
+    const frame={id:kotatoAccount.uuid(),at:Date.now(),won:!!won,avatar:Math.max(0,classes.findIndex(c=>c.name===p.profile.name)),
+      cosmetic:number(p.cosmetic,6),map:run.config.map,difficulty:run.config.difficulty,mode:run.config.mode,
+      wave:run.wave+1,level:run.level,kills:p.kills||0,
+      kit:p.kit.map(s=>[s.id,s.rank,number(p.weaponDamage?.[s.id],1e13)]),
+      gear:Object.entries(p.items).map(([id,n])=>[Number(id),n]),body:p.bodyLevels.slice()};
+    save.movies=[frame,...(save.movies||[])].slice(0,12);
+  }
+  function movie(){
+    const frames=save.movies||[], m=frames[movieIndex];
+    if(!m){
+      panel.innerHTML=head('Movie','title','Run history')+`<section class="empty-movie"><div aria-hidden="true">▶</div><h3>No finished runs yet</h3><p>Finish a battle to see your final build here. Practice doesn’t count. Your last 12 runs are saved.</p><button class="primary" data-command="solo">Play single player</button></section>`;
+      return;
+    }
+    const list=frames.map((f,i)=>`<button data-reel="${i}" aria-pressed="${i===movieIndex}"><b>${classes[f.avatar]?.name} · Wave ${number(f.wave)}</b><small>${new Date(f.at).toLocaleDateString()} · ${arenas[f.map]?.name}</small></button>`).join('');
+    const body=m.body.map((n,i)=>n&&upgrades[i]?`<span>${upgrades[i].name} ×${number(n)}</span>`:'').join('');
+    const gear=m.gear.map(([i,n])=>items[i]?`<span>${items[i].name} ×${number(n)}</span>`:'').join('');
+    const counts=new Set();
+    const rack=m.kit.map(([id,rank,damage])=>{
+      if(!weapons[id])return '';
+      const duplicate=counts.has(id);
+      counts.add(id);
+      return `<div><canvas data-weapon-portrait="${number(id)}" width="152" height="94"></canvas><b>${weapons[id].name} ${roman(number(rank,4))}</b><small>${duplicate?'Shared total':number(damage).toLocaleString()+' damage'}</small></div>`;
+    }).join('');
+    panel.innerHTML=head('Movie','title','Run history')+`<div class="movie-grid">
+      <nav aria-label="Finished runs">${list}</nav><section class="reel">
+      <div class="reel-card"><canvas width="220" height="178" data-portrait="${number(m.avatar)}" data-style-preview="${number(m.cosmetic,6)}"></canvas>
+      <div><span class="eyebrow">${m.won?'Victory':'Run ended'} · ${difficulties[m.difficulty]?.name}</span>
+      <h3>${classes[m.avatar]?.name} · Wave ${number(m.wave)}</h3>
+      <p>${arenas[m.map]?.name} · ${runModes.find(t=>t.id===m.mode)?.name||'Campaign'}<br>Level ${number(m.level)} · ${number(m.kills)} eliminations</p></div></div>
+      <h4>Final weapons</h4><div class="movie-kit">${rack||'None'}</div>
+      <h4>Body upgrades</h4><div class="movie-gear">${body||'None'}</div>
+      <h4>Items</h4><div class="movie-gear">${gear||'None'}</div>
+      </section></div>`;
+    drawPortraits();
+  }
+  function versions(){
+    const entries=[
+      [16,'Mutation','Explore four new arenas and eight new potatoes. Fight with five new weapons, try Practice, Hardcore or Infinite Boss Rush, and review your builds in Movie. Death lasts for the rest of a run. You can spectate surviving players.'],
+      [16,'Friends & controls','Stay in a party between matches, send pings and compare scores with friends. Edit your profile and set up account recovery. Change joystick placement, keys, controller and display settings.'],
+      [15,'Mastery & friends','Daily goals, character mastery, unlockable cosmetics, weapon forging, friend codes, mid-run checkpoints and cloud backups.'],
+      [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
+      [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
+    ];
+    panel.innerHTML=head('Update history','settings','Web game · v16')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+  }
+  function recovery(make) {
+    panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+
+      `<p>${make?'Create a single-use code while you have access to this account. A new code replaces the last one. Keep it somewhere private.':'Enter the code you saved from your profile. This signs out existing sessions. Without a saved code, try another device where you still know your password.'}</p>
+      <form id="recover-form" class="prefs-recover" method="post">
+      ${make?'':'<label>Email<input required name="email" type="email" autocomplete="username"></label><label>Recovery code<input name="code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-…" maxlength="60" required></label>'}
+      <label>${make?'Current':'New'} Kotato password<input required type="password" name="password" autocomplete="${make?'current-password':'new-password'}" maxlength="256" ${make?'':'minlength="15"'}></label>
+      ${make?'':'<small>Use at least 15 characters.</small><label><input type="checkbox" name="remember"> Keep me signed in</label>'}
+      <button class="primary" type="submit">${make?'Create new code':'Reset and sign in'}</button></form>${foot}`;
+  }
+  async function submitRecovery(form) {
+    if(form.dataset.busy)return;
+    const fields=form.elements,make=mode==='recovery-code',password=fields.password.value;
+    const page=mode,back=panel.querySelector('[data-command]');
+    form.dataset.busy='1';
+    for(const f of fields)f.disabled=true;
+    back.disabled=true;
+    status(make?'Preparing recovery code…':'Resetting password…');
+    try{
+      if(make){
+        const code=await kotatoAccount.createRecovery(password);
+        if(mode!==page)return;
+        form.innerHTML=`<strong>Save this code now</strong><output class="secret-code">${code}</output><p>This code is shown once. Anyone with your email and this code can reset your password.</p><button type="button" data-command="profile">I saved it</button>`;
+        status('');
+      }else{
+        const profile=await kotatoAccount.recover(fields.email.value,fields.code.value,password,fields.remember.checked);
+        fields.password.value='';fields.code.value='';
+        startProfile(profile);
+      }
+    }catch(error){
+      delete form.dataset.busy;
+      for(const f of fields)f.disabled=false;
+      fields.password.value='';
+      status(error.message);
+    }finally{back.disabled=false;}
+  }
+  function handle(el) {
+    const {command,pref,bind,reel}=el.dataset;
+    if(pages.includes(command)){show(command);return true;}
+    if(bind!==undefined && mode==='controls'){capture=Number(bind);controls();return true;}
+    if(reel!==undefined&&mode==='movie'){movieIndex=Number(reel);movie();return true;}
+    if(!pref)return false;
+    if(pref==='save-profile'){
+      const name=globalThis.kotatoOnline?.readName?.()??'';
+      if(!/^[a-zA-Z0-9 _-]{0,14}$/.test(name)){status('Use up to 14 letters, numbers, spaces, underscores or dashes.');return true;}
+      save.username=name.trim();save.avatar=avatar;save.badge=badge;
+      persist();status('Profile saved.');return true;
+    }
+    if(pref==='side'){prefs.side=prefs.side==='left'?'right':'left';controls();sticksCss();}
+    if(pref==='reset-controls'){
+      for(const key of ['size','lift','side','inset','keys'])prefs[key]=defaults[key];
+      capture=-1;controls();sticksCss();keyboardHelp();
+    }
+    if(pref==='full'){void fullscreen();return true;}
+    if(pref==='battery'){prefs.battery=!prefs.battery;resize();display();}
+    write();
+    return true;
+  }
+  function change(el){
+    const key=el.dataset.pref;
+    if(key==='quality'){
+      prefs.quality=el.value;write();resize();display();
+    }
+    if((key==='avatar'||key==='badge')&&mode==='profile'){
+      const value=Number(el.value);
+      if(key==='avatar'&&accessible(classes[value]))avatar=value;
+      if(key==='badge'&&unlocked(value))badge=value;
+      const prev=$('party-name')?.value;
+      profile();
+      if(prev!==undefined&&$('party-name'))$('party-name').value=prev;
+      panel.querySelector('[data-pref="'+key+'"]')?.focus({preventScroll:true});
+    }
+  }
+  function input(el) {
+    const field=el.dataset.pref;
+    if(['size','lift','inset'].includes(field)){
+      prefs[field]=Number(el.value);write();sticksCss();stickPreview();
+      $('unit-'+field).textContent=el.value+' px';
+    }
+  }
+  function screen(next){
+    capture=-1;
+    if(next==='play')sticksCss();
+    keyboardHelp();
+    if(next==='title')drawPortraits();
+    if(next==='controls'){padCount=-1;controls();}
+    if(next==='display')display();
+    if(next==='versions')versions();
+    if(next==='profile'){
+      avatar=accessible(classes[save.avatar])?save.avatar:0;
+      badge=unlocked(save.badge)?save.badge||0:0;
+      profile();
+    }
+    if(next==='movie'){movieIndex=0;movie();}
+    if(next==='recover'||next==='recovery-code')recovery(next==='recovery-code');
+  }
+  function bind(){
+    sticksCss();
+    for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{if(mode==='display')display();});
+  }
+  return {drawFrame,low,pixelLimit,pad:i=>pads[i]||zero,keyCode,mapKey,handle,input,change,screen,homeCard,bind,badgeName,movieResult,submitRecovery};
+})();

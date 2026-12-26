@@ -5,7 +5,7 @@
 const kotatoAccount = (() => {
   const records = ['best','level','wave','highestDifficulty','discoveredWave'];
   const totals = ['wins','totalKills','revives','onlineWins','competitiveWins','raidWins'];
-  const settings = ['sound','wide','effects','lastRoomResult'];
+  const settings = ['sound','wide','effects','lastRoomResult','username','avatar','badge'];
   const grouped = ['mastery','monsterKills','cosmetics'];
   function snapshot(save) {
     const copy = {...save};
@@ -28,6 +28,41 @@ const kotatoAccount = (() => {
   }
 
   const validEmail = email => email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  async function digest(value) {
+    return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));
+  }
+  async function passwordKey(password,id) {
+    const encoder=new TextEncoder();
+    const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
+    return async salt=>hex(await crypto.subtle.deriveBits({
+      name:'PBKDF2',hash:'SHA-256',iterations:600000,
+      salt:encoder.encode(`kotato-save-v1:${id}:${salt}`)
+    },material,256));
+  }
+  async function createRecovery(password) {
+    const session=active;
+    if(!session || session.registration || !await flush() || !session.token)throw new Error('Connect and finish syncing before creating a code.');
+    const {id,auth:{salt}}=session;
+    const code=hex(crypto.getRandomValues(new Uint8Array(16)));
+    const recovery=await digest('kotato-device-recovery:'+id+':'+code);
+    const proof=await (await passwordKey(password,id))(salt);
+    if(active!==session)throw new Error('Please sign in again.');
+    await request('recovery-code',{id,salt,proof,recovery},session.token,false);
+    return code.toUpperCase().match(/.{4}/g).join('-');
+  }
+  async function recover(email,code,password,keep=false) {
+    if(active || connecting)throw new Error('Sign out before recovering an account.');
+    if(!validEmail(email))throw new Error('Enter your full account email.');
+    const clean=code.toLowerCase().replace(/[\s-]/g,'');
+    if(!/^[a-f0-9]{32}$/.test(clean))throw new Error('Enter all 32 characters of your recovery code.');
+    if(Array.from(password).length<15 || password.length>256)throw new Error('Use 15 to 256 characters for your new password.');
+    const id=await digest('kotato-email-v1:'+email.trim().toLowerCase());
+    const salt=uuid(),proof=await (await passwordKey(password,id))(salt);
+    const recovery=await digest('kotato-device-recovery:'+id+':'+clean);
+    await request('recover',{id,salt,proof,recovery},null,false);
+    try { return await authenticate('signin',email,password,{},undefined,true,false,keep); }
+    catch { throw new Error('Password reset. Return to Sign in and use your new password when connected.'); }
+  }
   function report(session, message) {
     session.status = message;
     if (session !== active) return;
@@ -107,11 +142,7 @@ const kotatoAccount = (() => {
       }
       const signup = action !== 'signin';
       if (signup && draft) throw new Error('This email already has a save on this device. Choose Sign in.');
-      const material = await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
-      const proofFor = async salt => hex(await crypto.subtle.deriveBits({
-        name:'PBKDF2', hash:'SHA-256', iterations:600000,
-        salt:encoder.encode(`kotato-save-v1:${id}:${salt}`)
-      },material,256));
+      const proofFor = await passwordKey(password,id);
       const verifyDevice = async proof => hex(await crypto.subtle.digest('SHA-256',encoder.encode('kotato-device-v1:' + proof)));
       const openDraft = async (draft,proof) => {
         const session = openSession(id,draft.current);
@@ -145,12 +176,25 @@ const kotatoAccount = (() => {
       // The cloud salt is stable. A prior successful login lets this device
       // verify the password locally without storing a reusable credential.
       const local = !signup && !cloudOnly && cached?.check && cached.current;
-      const salt = signup ? retrySalt || uuid() : local ? cached.salt : (await request('salt',{id})).salt;
+      let salt = signup ? retrySalt || uuid() : local ? cached.salt : (await request('salt',{id})).salt;
       const payload = {id, salt, proof:await proofFor(salt),keep};
-      const check = await verifyDevice(payload.proof);
+      let check = await verifyDevice(payload.proof);
       if (signup) payload.save = changes({}, initial);
       let result;
-      try { result = await request(action,payload); }
+      try {
+        try { result = await request(action,payload); }
+        catch(error) {
+          // A reset on a second device replaces the salt. Recheck the
+          // server before rejecting the new password on an old device.
+          if(error.status!==401 || !local)throw error;
+          const latest=(await request('salt',{id})).salt;
+          if(!latest || latest===salt)throw error;
+          payload.salt=salt=latest;
+          payload.proof=await proofFor(salt);
+          check=await verifyDevice(payload.proof);
+          result=await request(action,payload);
+        }
+      }
       catch (error) {
         if (!error.unavailable) throw error;
         if (signup) {
@@ -183,6 +227,16 @@ const kotatoAccount = (() => {
         }
       }
       session.local = snapshot(session.base);
+      if(result.token && cached?.salt && salt!==cached.salt) {
+        try {
+          const prefix='kotato-local-run-v1-'+id+'-';
+          const previous=localStorage.getItem(prefix+cached.salt);
+          if(previous && !localStorage.getItem(prefix+salt)){
+            localStorage.setItem(prefix+salt,previous);
+            localStorage.removeItem(prefix+cached.salt);
+          }
+        } catch {}
+      }
       remember(session);
       if (keep) await keepSession(session,true);
       return session.local;
@@ -291,6 +345,8 @@ const kotatoAccount = (() => {
 
   function changes(before, after) {
     const result = {};
+    const movies=after.movies?.filter(movie=>!before.movies?.some(previous=>previous.id===movie.id));
+    if(movies?.length)result.movies=movies;
     for (const field of grouped) {
       const changes = {};
       for (const [key,value] of Object.entries(after[field] ?? {})) {
@@ -474,7 +530,7 @@ const kotatoAccount = (() => {
   addEventListener('focus',flush);
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
-    authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration,
+    authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover,
     social:(action,body={}) => accountAction('social',{...body,action}),
     backups:(op,id) => accountAction('backups',{op,id}),
     get checkpointOwner() { return active ? active.id+'-'+(active.registration?.draft.salt || active.auth?.salt) : 'guest'; },

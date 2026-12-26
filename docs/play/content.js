@@ -14,6 +14,10 @@ const arenas = [
   { name: 'Quarry', tint: '#45362122', edge: '#9a8867', structure: '#535345', kind: 'rock' },
   { name: 'Foundry', tint: '#3a222b66', edge: '#ad6f54', structure: '#64504a', kind: 'factory' },
   { name: 'Wasteland', tint: '#66533770', edge: '#c4a46b', structure: '#817050', kind: 'desert' },
+  { name:'Volcanic Wasteland', tint:'#45181286', edge:'#ff914c', structure:'#724030', kind:'lava', tip:'Lava vents erupt and ignite nearby monsters.' },
+  { name:'Abandoned Laboratory', tint:'#1233328c', edge:'#84dbc0', structure:'#405a55', kind:'lab', tip:'Corrosive spills and early monster mutations.' },
+  { name:'Frozen Caverns', tint:'#24527991', edge:'#a2e3ff', structure:'#4f7181', kind:'ice', tip:'Slide on frozen pools and watch for chilling hits.' },
+  { name:'Dead Forest', tint:'#22321d93', edge:'#b1a974', structure:'#5a5340', kind:'woods', tip:'Poisonous thickets slow your escape.' },
 ];
 
 // Each tuple defines an original class's base stats, advantage, penalty, and permanent unlock condition.
@@ -42,6 +46,14 @@ const extraClassRows = [
   ['Pale Ore',37,257,.99,1.25,1.18,0,'#c9bd9f','lifesteal',.13,'wave',16,'Heals on damage dealt','No base armor'],
   ['Overburden',48,217,1.17,1.14,1.37,2,'#bda18a','magnet',95,'kills',500,'Huge pickup radius','Slow movement'],
   ['Blackglass',26,291,1.48,1.48,1.48,0,'#aa9dbb','haste',.3,'wins',1,'Powerful rapid attacks','Only 26 HP'],
+  ['Vampire',25,261,.98,1.12,1.21,0,'#c79c8f','lifesteal',.24,'level',2,'Drains life with every weapon','Only 25 HP'],
+  ['Tank',72,157,.98,.91,1.1,7,'#899887','thorns',4,'wave',2,'72 HP and 7 armor','Very slow movement'],
+  ['Assassin',22,301,1.17,1,1.25,0,'#998aa1','crit',.28,'wave',4,'Critical hits deal triple damage','Only 22 HP'],
+  ['Engineer',40,223,.69,.69,.69,1,'#d2a36f','magnet',38,'level',4,'Deploys a turret every 8 seconds','31% less weapon damage'],
+  ['Merchant',39,226,.97,.97,.97,0,'#c99c6f','haste',-.17,'kills',40,'Pays 25% less for shop goods','17% slower attacks'],
+  ['Berserker',52,234,.95,.9,1.12,0,'#d18560','thorns',4,'wave',6,'Up to 90% more damage as HP falls','Half healing during waves'],
+  ['Gambler',36,246,.96,.96,.96,0,'#ccab89','luck',.65,'level',5,'High luck and a fresh roll each wave','Damage rolls from 70% to 155%'],
+  ['Ghost',29,273,.94,1.28,.96,0,'#9accc1','dodge',.36,'wave',8,'36% base dodge','Cannot equip armor'],
 ];
 const extraClasses = extraClassRows.map(([name,hp,speed,gun,magic,axe,armor,tint,perk,value,field,target,good,bad]) => ({name,glyph:'◈',hp,speed,gun,magic,axe,armor,tint,perk,value,good,bad,locked:`${field==='wave'?'Clear wave':field==='level'?'Reach level':field==='kills'?'Total eliminations':'Campaign victories'} ${target}`,opens:save=>(field==='kills'?save.totalKills??0:save[field]??0)>=target}));
 
@@ -90,5 +102,5 @@ const achievements = [
   ['Quarry master','Finish all 20 waves',s=>s.wins>0],['Scholar','Reach level 10',s=>s.level>=10],
   ['Monster crusher','Eliminate 500 monsters',s=>s.totalKills>=500],['Night watch','Clear a Nightmare campaign',s=>s.highestDifficulty>=3],
   ['Inferno survivor','Clear an Inferno campaign',s=>s.highestDifficulty>=4],['Still standing','Reach wave 25',s=>s.wave>=25],
-  ['Together','Win an online campaign',s=>s.onlineWins>0],['Reviver','Revive a teammate',s=>s.revives>0],
+  ['Together','Win an online campaign',s=>s.onlineWins>0],['Raid champion','Win a boss raid',s=>s.raidWins>0||s.revives>0],
 ];
