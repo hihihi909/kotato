@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag
         required: true
-        default: v1.0.1
+        default: v1.0.19
 
 permissions:
   contents: read
@@ -21,8 +21,8 @@ jobs:
           - { runner: windows-latest, target: win, arch: x64, file: Kotato-Windows-x64.exe }
           - { runner: windows-latest, target: win, arch: ia32, file: Kotato-Windows-ia32.exe }
           - { runner: ubuntu-24.04, target: linux, arch: x64, file: Kotato-Linux-x64.AppImage }
-          - { runner: macos-15, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
-          - { runner: macos-15, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
+          - { runner: macos-15-intel, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
+          - { runner: macos-15-intel, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +36,28 @@ jobs:
       - run: npm ci
       - run: node --check desktop.cjs
       - run: npm run package -- --${{ matrix.target }} --${{ matrix.arch }}
+      - name: Compare the packaged game with the release sources
+        run: node scripts/check-package.cjs
+      - name: Test Windows offline gameplay
+        if: matrix.target == 'win'
+        shell: pwsh
+        run: |
+          $app = Get-ChildItem -Path release -Filter Kotato.exe -Recurse | Select-Object -First 1
+          if (!$app) { throw 'Packaged game missing' }
+          $p = Start-Process -FilePath $app.FullName -ArgumentList '--kotato-self-test' -PassThru -Wait -WindowStyle Hidden
+          if ($p.ExitCode -ne 0) { throw 'Offline game check failed' }
+      - name: Check Mac architecture and signature
+        if: matrix.target == 'mac'
+        shell: bash
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          app="$(find release -name Kotato.app -type d | head -1)"
+          arch="$BUILD_ARCH"
+          if [[ "$arch" == x64 ]]; then arch=x86_64; fi
+          lipo "$app/Contents/MacOS/Kotato" -verify_arch "$arch"
+          codesign --verify --deep --strict "$app"
+          if [[ "$(uname -m)" == "$arch" ]]; then "$app/Contents/MacOS/Kotato" --kotato-self-test; fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}
@@ -64,5 +86,5 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato $KOTATO_TAG" --notes 'Desktop downloads for Windows, Linux, and Mac. Windows installers are unsigned. The Mac builds are ad hoc signed and are not notarized by Apple.'
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v19 for desktop ($KOTATO_TAG)" --notes 'Kotato v19 for Windows, Linux, and Mac. Solo play works offline. For a first cloud sign-in and online multiplayer, the Kotato account server must be reachable. Keep your original device save. Windows installers are unsigned. The Mac builds are ad hoc signed and are not notarized by Apple.'
           fi

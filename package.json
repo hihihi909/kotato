@@ -1,13 +1,14 @@
 {
   "name": "kotato",
-  "version": "1.0.1",
+  "version": "1.0.19",
   "private": true,
-  "description": "Kotato — Spore Siege",
+  "description": "Kotato — Quarry Survival",
   "author": "Kotato",
   "main": "desktop.cjs",
   "scripts": {
     "start": "electron .",
-    "package": "electron-builder --publish never"
+    "package": "electron-builder --publish never",
+    "check:desktop": "electron . --kotato-self-test"
   },
   "devDependencies": {
     "electron": "43.10.0",
@@ -16,12 +17,37 @@
   "build": {
     "appId": "games.kotato.sporesiege",
     "productName": "Kotato",
-    "files": ["desktop.cjs", "index.html", "style.css", "mini-rules.js", "game.js", "LICENSE-BROTATO-MINI.txt"],
-    "directories": { "output": "release" },
+    "files": [
+      "desktop.cjs",
+      "scripts/desktop-check.cjs",
+      "docs/play/**/*",
+      "!docs/play/sw.js",
+      "LICENSE-BROTATO-MINI.txt"
+    ],
+    "directories": {
+      "output": "release"
+    },
     "artifactName": "Kotato-${os}-${arch}.${ext}",
-    "win": { "target": "nsis" },
-    "nsis": { "artifactName": "Kotato-Windows-${arch}.exe" },
-    "linux": { "target": "AppImage", "category": "Game", "artifactName": "Kotato-Linux-x64.AppImage" },
-    "mac": { "target": "dmg", "category": "public.app-category.games", "artifactName": "Kotato-macOS-${arch}.dmg", "identity": "-", "notarize": false }
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "Kotato-Windows-${arch}.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "artifactName": "Kotato-Linux-x64.AppImage",
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.games",
+      "artifactName": "Kotato-macOS-${arch}.dmg",
+      "identity": "-",
+      "notarize": false,
+      "icon": "build/icon.icns"
+    }
   }
 }
