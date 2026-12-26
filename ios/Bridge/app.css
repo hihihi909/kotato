@@ -1,0 +1,5 @@
+.ios-links {display:flex;justify-content:center;gap:14px;margin:10px auto 0}
+.ios-links button {background:none;box-shadow:none;color:#efddbd;border-color:transparent;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:5px 10px;font-size:15px}
+.panel button.erase-link {background:#442425;color:#ffd9ca;border-color:#995643}
+html { -webkit-text-size-adjust:100% }
+#panel input, #panel select {font-size:16px}

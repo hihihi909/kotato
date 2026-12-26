@@ -1,0 +1,343 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A18000000000000000000019 /* Kotato.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1800000000000000000000C /* Kotato.swift */; };
+		A1800000000000000000001A /* KotatoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A18000000000000000000011 /* KotatoUITests.swift */; };
+		A1800000000000000000001B /* Game.html in Resources */ = {isa = PBXBuildFile; fileRef = A1800000000000000000000F /* Game.html */; };
+		A1800000000000000000001C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1800000000000000000000E /* PrivacyInfo.xcprivacy */; };
+		A1800000000000000000001D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A18000000000000000000010 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A18000000000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A18000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A18000000000000000000006;
+			remoteInfo = Kotato;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A1800000000000000000000A /* Kotato.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kotato.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1800000000000000000000B /* KotatoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KotatoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1800000000000000000000C /* Kotato.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kotato.swift; sourceTree = "<group>"; };
+		A1800000000000000000000D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1800000000000000000000E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1800000000000000000000F /* Game.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Game.html; sourceTree = "<group>"; };
+		A18000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A18000000000000000000011 /* KotatoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotatoUITests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A18000000000000000000015 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A18000000000000000000017 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A18000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A18000000000000000000003 /* Kotato */,
+				A18000000000000000000005 /* KotatoUITests */,
+				A18000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A18000000000000000000003 /* Kotato */ = {
+			isa = PBXGroup;
+			children = (
+				A1800000000000000000000C /* Kotato.swift */,
+				A1800000000000000000000D /* Info.plist */,
+				A1800000000000000000000E /* PrivacyInfo.xcprivacy */,
+				A18000000000000000000010 /* Assets.xcassets */,
+				A1800000000000000000000F /* Game.html */,
+			);
+			path = Kotato;
+			sourceTree = "<group>";
+		};
+		A18000000000000000000005 /* KotatoUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A18000000000000000000011 /* KotatoUITests.swift */,
+			);
+			path = KotatoUITests;
+			sourceTree = "<group>";
+		};
+		A18000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A1800000000000000000000A /* Kotato.app */,
+				A1800000000000000000000B /* KotatoUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A18000000000000000000006 /* Kotato */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1800000000000000000001F /* Build configuration list for PBXNativeTarget "Kotato" */;
+			buildPhases = (
+				A18000000000000000000012 /* Bundle offline game */,
+				A18000000000000000000013 /* Sources */,
+				A18000000000000000000015 /* Frameworks */,
+				A18000000000000000000014 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Kotato;
+			productName = Kotato;
+			productReference = A1800000000000000000000A /* Kotato.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A18000000000000000000007 /* KotatoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A18000000000000000000020 /* Build configuration list for PBXNativeTarget "KotatoUITests" */;
+			buildPhases = (
+				A18000000000000000000016 /* Sources */,
+				A18000000000000000000017 /* Frameworks */,
+				A18000000000000000000018 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				A18000000000000000000009 /* PBXTargetDependency */,
+			);
+			name = KotatoUITests;
+			productName = KotatoUITests;
+			productReference = A1800000000000000000000B /* KotatoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A18000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A18000000000000000000006 = {CreatedOnToolsVersion = 26.0; };
+					A18000000000000000000007 = {CreatedOnToolsVersion = 26.0; TestTargetID = A18000000000000000000006; };
+				};
+			};
+			buildConfigurationList = A1800000000000000000001E /* Build configuration list for PBXProject "Kotato" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = A18000000000000000000002;
+			productRefGroup = A18000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A18000000000000000000006 /* Kotato */,
+				A18000000000000000000007 /* KotatoUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A18000000000000000000014 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1800000000000000000001B /* Game.html in Resources */,
+				A1800000000000000000001C /* PrivacyInfo.xcprivacy in Resources */,
+				A1800000000000000000001D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A18000000000000000000018 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A18000000000000000000012 /* Bundle offline game */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/prepare.mjs",);
+			name = "Bundle offline game";
+			outputPaths = ("$(SRCROOT)/Kotato/Game.html",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nexport PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\nnode \"$SRCROOT/prepare.mjs\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A18000000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A18000000000000000000019 /* Kotato.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A18000000000000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A1800000000000000000001A /* KotatoUITests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A18000000000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A18000000000000000000006 /* Kotato */;
+			targetProxy = A18000000000000000000008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A18000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A18000000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A18000000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Kotato/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hihihi909.kotato;
+			};
+			name = Debug;
+		};
+		A18000000000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Kotato/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hihihi909.kotato;
+			};
+			name = Release;
+		};
+		A18000000000000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hihihi909.kotato.uitests;
+				SKIP_INSTALL = YES;
+				TEST_TARGET_NAME = Kotato;
+			};
+			name = Debug;
+		};
+		A18000000000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hihihi909.kotato.uitests;
+				SKIP_INSTALL = YES;
+				TEST_TARGET_NAME = Kotato;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1800000000000000000001E /* Build configuration list for PBXProject "Kotato" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A18000000000000000000021 /* Debug */,
+				A18000000000000000000022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1800000000000000000001F /* Build configuration list for PBXNativeTarget "Kotato" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A18000000000000000000023 /* Debug */,
+				A18000000000000000000024 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A18000000000000000000020 /* Build configuration list for PBXNativeTarget "KotatoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A18000000000000000000025 /* Debug */,
+				A18000000000000000000026 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A18000000000000000000001 /* Project object */;
+}

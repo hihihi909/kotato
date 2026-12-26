@@ -1,0 +1,50 @@
+# Kotato · App Store Connect draft
+
+Use these fields for the iPhone and iPad build after testing the signed app. This document is public. Keep reviewer credentials, personal contact details and signing material in App Store Connect or the appropriate private account.
+
+## Product page
+
+| Field | Suggested value |
+| --- | --- |
+| Name | Kotato |
+| Subtitle | Six weapons. Twenty waves. |
+| Primary category | Games |
+| Game subcategories | Action, Arcade |
+| Keywords | survival,arena,roguelite,potato,coop,monsters,shooter,offline,multiplayer,upgrades,boss |
+| Support URL | [Kotato player support](https://hihihi909.github.io/kotato/support/) |
+| Privacy policy URL | [Kotato privacy policy](https://hihihi909.github.io/kotato/privacy/) |
+| Marketing URL | [Kotato](https://hihihi909.github.io/kotato/) |
+
+### Promotional text
+
+Can you finish the quarry with six axes? Mix weapons, test a build in Practice and see which weapon carried you through the last wave.
+
+### Description
+
+Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically, so watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
+
+Build a loadout across six weapon slots. Combine your favorites, try a new weapon in the shop or spend a level-up on tougher skin, faster hands or sharper teeth. Discover 38 characters and take your build into seven arenas.
+
+Play solo or share one device for local co-op. Online, invite up to three friends to a private room and set your own rules. If your potato falls, follow your teammates until the run ends. Everyone gets one life.
+
+Enter the Weekly Cup and race for the most waves cleared with the same starting kit as everyone else. Save a favorite build for Practice, compare damage and accuracy by weapon, or watch a replay of your final wave in Movie.
+
+Guest play, solo runs and local co-op work offline. Online multiplayer needs an internet connection. A Kotato account and connection are required for cloud saves, Friends and ranked Weekly Cup entries. Replay videos stay on the device that recorded them and depend on available storage.
+
+## App Review notes
+
+Kotato is a survival game for iPhone and iPad. The game assets and logic ship in the app. The online service provides account, save, room, friend and ranking functions.
+
+1. Select Play as guest, then Play single player. Pick a character and starting weapon. Move using the touch controls. Attacks are automatic.
+2. Finish a run outside Practice. Return to the home screen and open Movie for the weapon report and any available local replay.
+3. To test online play, select Multiplayer, then Create private room. Paste the invite link or code into Multiplayer on a second device. Choose gear and ready up. The host can start once guests are ready.
+4. Sign in with the dedicated review account supplied separately. Open Weekly Cup for the ranked challenge and Settings for Cloud backups.
+5. To test deletion, open Settings while signed in and choose Delete account. Confirm with the current Kotato password. This permanently removes the test account. In guest mode, Settings offers Erase guest data.
+
+## Before submission
+
+- Confirm the name is available and the build number, bundle identifier, ownership and copyright entries match the signed archive. Check rights for every asset in the submitted bundle. Confirm the price, distribution regions, age rating and export compliance with the account holder.
+- Check the final product page against Apple’s [app information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/) and [version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) references. Provide an actual monitored support contact on the support page before submitting. The public issue tracker alone does not provide an email address, phone number or legal address.
+- Complete the [privacy review](Privacy.md). Check that the app opens both public pages. Verify deletion, a fresh registration, sign-in, an offline launch, progress sync, Movie and two-player online play on real devices.
+- Supply the reviewer’s private contact information and active, disposable test account in App Store Connect. Keep the service and account available throughout review. Apple describes the access reviewers need in the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/).
+- Select real screenshots of gameplay for each supported device family. Suggested order is a crowded wave, a weapon choice, the between-wave shop, the Weekly Cup and a Movie report. Crop out identifiers and invite codes. Check [Apple’s screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) against the final captures.

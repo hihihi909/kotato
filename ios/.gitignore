@@ -1,0 +1,11 @@
+Kotato/Game.html
+xcuserdata/
+DerivedData/
+*.xcarchive
+*.ipa
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.xcuserstate

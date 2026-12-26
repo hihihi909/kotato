@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#121613">
+  <meta name="description" content="Keep your progress when you switch devices, join a friend’s room or find a missing replay.">
+  <title>Player support · Kotato</title>
+  <link rel="icon" href="../play/icons/icon-192.png">
+  <style>
+    :root {
+      color-scheme:dark;
+      --gold:#ffd184; --leaf:#b1da85; --paper:#fcf2dd; --soft:#cbd1c2; --line:#40493e;
+      color:var(--paper); background:#121613; font:16px/1.65 system-ui,-apple-system,sans-serif;
+    }
+    * {box-sizing:border-box}
+    body,h1,h2,p,ul {margin:0}
+    body {overflow-wrap:anywhere}
+    header,main,footer {width:min(100% - 2rem,54rem);margin-inline:auto}
+    header,.brand,nav,footer {display:flex;align-items:center;flex-wrap:wrap}
+    header,footer {justify-content:space-between;gap:.5rem;padding:1.25rem 0}
+    nav {gap:1.1rem}
+    a {color:var(--gold);text-decoration-thickness:1px;text-underline-offset:.2em}
+    a:hover {color:#fff}
+    a:focus-visible {outline:3px solid var(--leaf);outline-offset:4px;border-radius:.2rem}
+    header a,footer a {display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:700}
+    .brand {gap:.65rem;font-size:1.1rem;font-weight:950;letter-spacing:.035em;color:var(--paper)}
+    .brand img {border:1px solid #69563c;border-radius:.65rem}
+    nav a {font-size:.95rem;color:var(--soft)}
+    nav a[aria-current] {color:var(--gold);border-bottom:2px solid var(--gold)}
+    .hero {
+      display:grid;grid-template-columns:1fr auto;align-items:center;gap:1.25rem;
+      padding:clamp(1.25rem,4vw,2.5rem);border:1px solid #626146;border-radius:1.2rem;
+      background:linear-gradient(108deg,#161e14 10%,#1c2318e6 55%,#69431b66),url('../play/quarry-floor.jpg') center/cover;
+    }
+    .hero svg {color:var(--gold);width:clamp(5rem,12vw,7rem);filter:drop-shadow(0 .4rem #18170f)}
+    .eyebrow {color:var(--leaf);font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.12em}
+    h1,h2 {line-height:1.15;text-wrap:balance}
+    h1 {margin:.35rem 0 .75rem;letter-spacing:-.045em;font-size:clamp(2rem,6vw,3.75rem);font-weight:900}
+    h2 {font-size:clamp(1.3rem,4vw,1.6rem);margin-bottom:.75rem;letter-spacing:-.025em}
+    .hero p {max-width:37rem;color:var(--paper);font-size:1.08rem;line-height:1.48}
+    .jump {padding:.65rem 0;gap:.2rem .9rem;border-bottom:1px solid var(--line)}
+    .jump a {display:inline-flex;align-items:center;color:var(--gold);font-weight:650;min-height:44px}
+    section {padding:1.75rem .25rem;border-bottom:1px solid var(--line);scroll-margin-top:.4rem}
+    p,li,footer {color:var(--soft)}
+    strong {color:var(--paper)}
+    p+p,li+li {margin-top:.8rem}
+    ul {padding-inline-start:1.3rem}
+    li::marker {color:var(--leaf)}
+    .button {display:inline-flex;min-height:48px;align-items:center;padding:.6rem 1rem;margin-top:1rem;background:var(--gold);color:#281f0e;border-radius:.55rem;box-shadow:0 3px 0 #a66b31;font-weight:800;text-decoration:none}
+    .button:hover {background:#ffe6ae;color:#11150e}
+    footer {font-size:.9rem;padding-bottom:2.5rem}
+    @media(max-width:560px) {
+      header,footer {padding-top:.65rem}
+      .brand {font-size:1rem;gap:.35rem}
+      nav {gap:.8rem}
+      nav a,.jump a {font-size:.9rem}
+      .hero {grid-template-columns:1fr}
+      .hero svg {display:none}
+      section {padding:1.4rem 0}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img src="../play/icons/icon-180.png" width="36" height="36" alt="">KOTATO</a>
+    <nav aria-label="Main">
+      <a href="../support/" aria-current="page">Support</a>
+      <a href="../privacy/">Privacy</a>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div><span class="eyebrow">Kotato · iPhone &amp; iPad</span>
+        <h1>Player support</h1>
+        <p>Keep your progress when you switch devices, join a friend’s room or find a missing replay.</p>
+      </div>
+      <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 51v-7a36 36 0 0 1 72 0v7M84 57v7q0 19-22 19H49"/><rect x="7" y="40" width="19" height="29" rx="7" fill="#1e2619"/><rect x="70" y="40" width="19" height="29" rx="7" fill="#1e2619"/><path d="M49 83h-8" stroke="#b1da85" stroke-width="9"/></svg>
+    </div>
+    <nav class="jump" aria-label="Support topics">
+      <a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
+      <a href="#movie">Replays</a><a href="#contact">Report a bug</a>
+    </nav>
+    <section id="saves">
+      <h2>Keep your progress</h2>
+      <p><strong>Before you change devices</strong>, open Kotato online on the original device. Wait for <strong>Cloud saved</strong>, then sign in on the new device with the same Kotato account.</p>
+      <p><strong>Sync pending</strong> means changes are still on this device. Keep the game installed, reconnect and choose <strong>Sync now</strong> if shown. If the account server is unavailable, try again later. Avoid clearing app data while a save is pending.</p>
+      <p>Guest saves, unfinished solo runs and replay videos stay with the app or browser where you played. If you started in Safari or a Home Screen web app, open that same copy to sync first. When creating a new account there, keep <strong>Include this device’s guest progress</strong> selected to bring your progress with you.</p>
+      <p>On a signed-in profile, open <strong>Settings</strong> and select <strong>Cloud backups</strong> to view saved versions. Backups contain game progress and settings. They don’t include your videos or a live battle.</p>
+    </section>
+    <section id="account">
+      <h2>Sign in or recover your account</h2>
+      <p>Use your email and a separate Kotato password. On a shared device, uncheck <strong>Keep me signed in on this device</strong>. You can also choose <strong>Sign out</strong> on the home screen.</p>
+      <p><strong>While signed in</strong>, tap your profile at the top of the home screen and choose <strong>Account recovery</strong>. Store the single-use code somewhere private.</p>
+      <p><strong>Forgot your password?</strong> Select <strong>Sign in</strong>, then <strong>Forgot password?</strong> and enter your email, unused recovery code and new password. Kotato doesn’t send password reset emails. Generate a fresh code after a successful reset.</p>
+      <p>To remove a cloud account or clear a guest save, see <a href="../privacy/#delete">deletion instructions</a>.</p>
+    </section>
+    <section id="online">
+      <h2>Join a friend’s run</h2>
+      <p>Choose <strong>Multiplayer</strong> and <strong>Create private room</strong>, then share the invite with your friends. To join from the app, paste the invite link or room code into <strong>Multiplayer</strong> and tap <strong>Join online room</strong>.</p>
+      <p>If a link opens in a browser, copy it into the game instead. Make sure the host is still in the lobby and everyone has an up-to-date game. A room holds four players. Guests choose their gear and tap <strong>Ready up</strong> before the host starts.</p>
+      <p>Online rooms and ranked Weekly Cup entries require a connection. For offline play choose <strong>Play single player</strong> or <strong>Local co-op</strong> on the same device.</p>
+    </section>
+    <section id="movie">
+      <h2>Find a replay or adjust performance</h2>
+      <p>Open <strong>Movie</strong> on the home screen, select a finished run and tap <strong>Watch replay</strong>. Practice runs don’t count. A run can have weapon stats without a clip if you played on another device, recording was off or storage ran out.</p>
+      <p>In <strong>Settings</strong>, tap <strong>Haptics</strong> to change vibration feedback. Open <strong>Display &amp; power</strong> to change recording, graphics quality, colorblind mode or battery saver. Turning off recording keeps clips you already have.</p>
+    </section>
+    <section id="contact">
+      <h2>Report a bug</h2>
+      <p>Open a public GitHub issue with your device model, operating system, Kotato version and the steps that led to the problem. Find the game version in <strong>Settings</strong> under <strong>Update history</strong>.</p>
+      <p><strong>Keep private details out of public reports.</strong> Never include your email, password, recovery code, friend code or invite link. Crop identifying details out of screenshots. Use the in-game recovery and deletion controls for account changes.</p>
+      <a class="button" href="https://github.com/hihihi909/kotato/issues">Kotato issue tracker</a>
+    </section>
+  </main>
+  <footer>
+    <span>Kotato · Updated December 26, 2026</span>
+    <a href="../privacy/">Privacy policy</a>
+  </footer>
+</body>
+</html>
