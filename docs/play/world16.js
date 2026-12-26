@@ -296,7 +296,7 @@ globalThis.kotatoWorld = (() => {
     t.angle=Math.atan2(target.y-t.y,target.x-t.x);
     t.delay=.34/Math.max(.66,p.haste);
     const x=Math.cos(t.angle),y=Math.sin(t.angle);
-    run.shots.push({id:++run.serial,owner,weaponId:-1,x:t.x+x*14,y:t.y+y*14,dx:x*795,dy:y*795,damage:Math.round(12+p.damageBonus+run.wave*1.5),pattern:'single',pierce:0,life:.72,critical:false,hitIds:[]});
+    launchPlayerShot(p,{id:++run.serial,owner,weaponId:-1,x:t.x+x*14,y:t.y+y*14,dx:x*795,dy:y*795,damage:Math.round(12+p.damageBonus+run.wave*1.5),pattern:'single',pierce:0,life:.72,critical:false,hitIds:[]});
     t.flash=.1;
   }
   function advance(p,seat,vx,vy,dt){

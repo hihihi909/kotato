@@ -204,17 +204,22 @@ globalThis.kotatoCombat16=(()=>{
       const arc=saw?.51:1.12;
       run.effects.push({type:'arc',x:p.x,y:p.y,radius:range,angle:p.facing,halfArc:arc,life:.15,color:saw?'#ff9840':'#94eaff'});
       const strikes=[];
+      let struckProp=false;
       for(const e of [...run.enemies,...(run.props??[])]){
         if(!targetable(e)||distance(p,e)>range+e.r*.3)continue;
         const a=Math.atan2(e.y-p.y,e.x-p.x)-p.facing;
         if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>arc)continue;
-        if(e.kind==='barrel'||e.kind==='crate')damageProp(e,damage,p,id);
+        if(e.kind==='barrel'||e.kind==='crate'){
+          struckProp=true;
+          damageProp(e,damage,p,id);
+        }
         else {
           strikes.push(e);
           hitEnemy(e,damage+(saw?Math.min(damage,e.eliteShield||0):0),p,critical,id);
           if(saw&&run.effects.length<180)particles(e.x,e.y,'#ffb662',2,76);
         }
       }
+      recordWeaponUse(p,id,struckProp||strikes.length>0);
       if(!saw&&strikes.length){
         let previous=strikes[0];
         for(let i=0;i<3;i++){
@@ -231,7 +236,7 @@ globalThis.kotatoCombat16=(()=>{
     for(const offset of twin?[-.051,.051]:torch?[Math.sin(slot.pulse*1.4)*.14]:[0]){
       const a=slot.angle+offset,lead=Math.min(23,distance(origin,nearest)*.45);
       const extra=twin?Number(slot.pulse%6===0):torch?3:0;
-      run.shots.push({id:++run.serial,x:origin.x+Math.cos(a)*lead,y:origin.y+Math.sin(a)*lead,
+      launchPlayerShot(p,{id:++run.serial,x:origin.x+Math.cos(a)*lead,y:origin.y+Math.sin(a)*lead,
         dx:Math.cos(a)*v,dy:Math.sin(a)*v,life:range/v,damage,critical,pattern:w.pattern,weaponId:id,
         owner:run.team.indexOf(p),hitIds:[],evolved:slot.rank>=5,pierce:w.pattern==='plasma'?0:Math.max(0,extra+Math.floor(p.pierce)+(slot.rank>=5?1:0))});
     }

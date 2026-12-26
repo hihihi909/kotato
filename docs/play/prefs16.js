@@ -126,7 +126,7 @@ globalThis.kotatoPrefs = (() => {
         return;
       }
       if(capture>=0){if(edge(1)){capture=-1;controls();}return;}
-      const targets=Array.from(panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href]')).filter(el=>el.getClientRects().length);
+      const targets=Array.from(panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href],details>summary')).filter(el=>el.getClientRects().length);
       if(!targets.length)return;
       const at=targets.indexOf(document.activeElement),el=targets[at];
       if(move && el?.tagName==='SELECT' && Math.abs(x)>.6){
@@ -171,6 +171,7 @@ globalThis.kotatoPrefs = (() => {
       <button data-pref="full">Full screen <b>${toggle(expanded())}</b></button>
       <label>Graphics quality<select data-pref="quality">${['auto','high','balanced','low'].map(q=>`<option value="${q}" ${chosen(prefs.quality,q)}>${q==='auto'?'Automatic':q[0].toUpperCase()+q.slice(1)}</option>`).join('')}</select></label>
       ${globalThis.kotatoAccess?.controls()??''}
+      ${globalThis.kotatoReplay?.setting()??''}
       <button data-pref="battery" aria-pressed="${prefs.battery}">Battery saver <b>${toggle(prefs.battery)}</b></button>
       <p>${prefs.battery?'Battery saver limits drawing to 30 frames per second and lowers effects.':'Automatic adjusts rendering quality as the battle gets busier. Games run at the same speed on all settings.'}</p>
       <p>On iPhone, use Share → Add to Home Screen in Safari for full-screen play.</p></div>${foot}`;
@@ -216,17 +217,20 @@ globalThis.kotatoPrefs = (() => {
     const p=run.team[seat];
     if(!p)return;
     const frame={id:kotatoAccount.uuid(),at:Date.now(),won:!!won,avatar:Math.max(0,classes.findIndex(c=>c.name===p.profile.name)),
-      cosmetic:number(p.cosmetic,6),map:run.config.map,difficulty:run.config.difficulty,mode:run.weekly?(run.weekly.ticket?'cup':'cup-free'):run.config.mode,
+      cosmetic:number(p.cosmetic,6),map:run.config.map,difficulty:run.config.difficulty,mode:isUnrankedRoom()?'private':run.weekly?(run.weekly.ticket?'cup':'cup-free'):run.config.mode,
       wave:run.wave+1,level:run.level,kills:p.kills||0,
       kit:p.kit.map(s=>[s.id,s.rank,number(p.weaponDamage?.[s.id],1e13)]),
+      ...globalThis.kotatoCharts?.snapshot(p),
       gear:Object.entries(p.items).map(([id,n])=>[Number(id),n]),body:p.bodyLevels.slice(),
       tiers:globalThis.kotatoPractice?.tiers(p.bodyLevels,p.tiers)};
+    const expired=(save.movies??[]).slice(11).map(m=>m.id);
     save.movies=[frame,...(save.movies||[])].slice(0,12);
+    globalThis.kotatoReplay?.finish(frame,expired);
   }
   function movie(){
     const frames=save.movies||[], m=frames[movieIndex];
     if(!m){
-      panel.innerHTML=head('Movie','title','Run history')+`<section class="empty-movie"><div aria-hidden="true">▶</div><h3>No finished runs yet</h3><p>Finish a battle to see your final build here. Practice doesn’t count. Your last 12 runs are saved.</p><button class="primary" data-command="solo">Play single player</button></section>`;
+      panel.innerHTML=head('Movie','title','Run history')+`<section class="empty-movie"><div aria-hidden="true">▶</div><h3>No finished runs yet</h3><p>Finish a battle to watch your final wave and compare weapons. This device keeps clips for recent runs. Your last 12 builds are saved. Practice doesn’t count.</p><button class="primary" data-command="solo">Play single player</button></section>`;
       return;
     }
     const list=frames.map((f,i)=>`<button data-reel="${i}" aria-pressed="${i===movieIndex}"><b>${classes[f.avatar]?.name} · Wave ${number(f.wave)}</b><small>${new Date(f.at).toLocaleDateString()} · ${arenas[f.map]?.name}</small></button>`).join('');
@@ -244,16 +248,20 @@ globalThis.kotatoPrefs = (() => {
       <div class="reel-card"><canvas width="220" height="178" data-portrait="${number(m.avatar)}" data-style-preview="${number(m.cosmetic,6)}"></canvas>
       <div><span class="eyebrow">${m.won?'Victory':'Run ended'} · ${difficulties[m.difficulty]?.name}</span>
       <h3>${classes[m.avatar]?.name} · Wave ${number(m.wave)}</h3>
-      <p>${arenas[m.map]?.name} · ${m.mode==='cup'?'Weekly Cup':m.mode==='cup-free'?'Weekly Cup · Unranked':runModes.find(t=>t.id===m.mode)?.name||'Campaign'}<br>Level ${number(m.level)} · ${number(m.kills)} eliminations</p></div></div>
+      <p>${arenas[m.map]?.name} · ${m.mode==='private'?'Custom room · Unranked':m.mode==='cup'?'Weekly Cup':m.mode==='cup-free'?'Weekly Cup · Unranked':runModes.find(t=>t.id===m.mode)?.name||'Campaign'}<br>Level ${number(m.level)} · ${number(m.kills)} eliminations</p></div></div>
+      <div class="movie-clip"></div>
       <h4>Final weapons</h4><div class="movie-kit">${rack||'None'}</div>
+      ${globalThis.kotatoCharts?.movie(m)??''}
       <h4>Body upgrades</h4><div class="movie-gear">${body||'None'}</div>
       <h4>Items</h4><div class="movie-gear">${gear||'None'}</div>
       ${globalThis.kotatoPractice?.markup(null,true,m)??''}
       </section></div>`;
     drawPortraits();
+    void globalThis.kotatoReplay?.mount(m);
   }
   function versions(){
     const entries=[
+      [18,'Replays & weapon stats','Open Movie to replay the final wave of a new run. Pause, scrub or change speed. Compare weapon accuracy and damage in Stats, results and Movie. Clips stay on the device where you played.'],
       [17,'Weekly Cup','Compete on Hard with a shared starter kit. Change private room rules, save five Practice builds, choose colorblind palettes and see arena weather and victory poses.'],
       [16,'Mutation','Explore four new arenas and eight new potatoes. Fight with five new weapons, try Practice, Hardcore or Infinite Boss Rush, and review your builds in Movie. Death lasts for the rest of a run. You can spectate surviving players.'],
       [16,'Friends & controls','Stay in a party between matches, send pings and compare scores with friends. Edit your profile and set up account recovery. Change joystick placement, keys, controller and display settings.'],
@@ -261,7 +269,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Web game · v17')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Web game · v18')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+
@@ -317,6 +325,7 @@ globalThis.kotatoPrefs = (() => {
     }
     if(pref==='weather'){globalThis.kotatoVisual?.toggleWeather();display();return true;}
     if(pref==='full'){void fullscreen();return true;}
+    if(pref==='record'){globalThis.kotatoReplay?.toggle();display();return true;}
     if(pref==='battery'){prefs.battery=!prefs.battery;resize();display();}
     write();
     return true;

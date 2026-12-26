@@ -1,0 +1,27 @@
+.movie-clip {min-width:0;color:#cdd1bc;text-align:left;font-size:14px;line-height:1.35}
+.clip-banner {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #93764b;border-radius:9px;background:linear-gradient(112deg,#413720,#232518 75%);box-shadow:inset 4px 0 #eebb65}
+.clip-banner>div {display:grid;gap:3px}
+.clip-banner small,.movie-clip>small {color:#e4ceaa;font-size:14px}
+.clip-banner b {font-size:16px;color:#fff4d5}
+.movie-clip button {font-size:15px;padding:9px 13px}
+.clip-stage {border:1px solid #686346;border-radius:10px;overflow:hidden;background:#0a0c08;display:grid;place-items:center}
+.clip-stage :is(video,img) {display:block;width:100%;max-height:55dvh;object-fit:contain}
+.clip-controls {display:grid;grid-template-columns:auto auto minmax(40px,1fr) auto auto;align-items:center;gap:10px;margin:10px 0}
+.clip-controls output {color:#ffe2aa;font:700 14px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.clip-controls input {width:100%;min-width:0;accent-color:#efb659;touch-action:pan-y;min-height:30px}
+.clip-controls button {min-width:54px}
+@media(max-width:760px){
+  .clip-controls {grid-template-columns:auto 1fr auto auto;gap:6px}
+  .clip-controls input {grid-row:1;grid-column:1/-1}
+  .clip-controls output {text-align:center;font-size:13px}
+  .movie-clip button {padding:8px;font-size:14px}
+  .clip-banner {padding:10px;gap:6px;flex-wrap:wrap}
+  .clip-banner b {font-size:14px}
+  .clip-banner small {font-size:13px}
+}
+@media(max-width:390px){
+  .clip-controls {grid-template-columns:auto auto auto}
+  .clip-controls output {grid-row:1;grid-column:1}
+  .clip-controls input {grid-row:1;grid-column:2/-1}
+  .clip-banner button {flex:1;white-space:nowrap}
+}

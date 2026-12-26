@@ -1,8 +1,16 @@
 # Kotato
 
-**[Play Kotato v17](https://hihihi909.github.io/kotato/play/index.html?update=17)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v18](https://hihihi909.github.io/kotato/play/index.html?update=18)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
+
+## v18 · Replays and weapon charts
+
+- **Replay your final wave.** On the home screen, open **Movie**, pick a run and select **Watch replay**. Movie keeps your 12 most recent finished runs outside Practice. Clips stay on the device that recorded them. Use the same app or browser to watch them again.
+- **Compare your weapons.** Open **Stats** during a run or check **Movie** afterward. The charts group copies of each weapon and include weapons you swapped out earlier in the run.
+- **Read the charts.** Accuracy measures how often an attack connects. A shot that pierces three monsters counts as one hit. The damage chart shows how much damage each weapon dealt across the run.
+
+Earlier Movies still show damage for the weapons you finished with. Recording clips and tracking accuracy start with v18.
 
 ## v17 · Weekly Cup
 
@@ -31,7 +39,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=17), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=18), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -43,7 +51,7 @@ Sign in once while connected to bring an existing cloud profile onto the device.
 
 ## Desktop downloads
 
-The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v17 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=17).
+The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v18 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=18).
 
 | System | Download |
 | --- | --- |
@@ -53,4 +61,4 @@ The installers below follow the [latest desktop release](https://github.com/hihi
 
 ## Ideas for the next release
 
-Team relay challenges, replay clips of your last wave and weapon accuracy charts.
+Share a challenge seed with friends, practice against a specific boss or try an aim training course.
