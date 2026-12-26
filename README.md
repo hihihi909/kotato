@@ -37,6 +37,10 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 [Preview the eight characters and four arenas](docs/graphics/mutation-v16.png)
 
+## iPhone and iPad app
+
+The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Until it is available, use the web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
+
 ## Offline play on iPhone and iPad
 
 [Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=18), then tap **Share → Add to Home Screen → Add**.
