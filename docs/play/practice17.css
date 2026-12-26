@@ -1,0 +1,34 @@
+#practice-library {
+  margin:10px 0;min-width:0;text-align:left;border:1px solid #788451;
+  background:linear-gradient(105deg,#343d29,#22271c);border-radius:7px;
+}
+#practice-library summary {
+  cursor:pointer;min-height:44px;padding:11px 13px;font-size:16px;font-weight:800;color:var(--amber);
+}
+#practice-library summary small {
+  float:right;padding:1px 8px;border-radius:4px;background:#181d14;color:#deefaa;font-weight:700;
+}
+#practice-library summary:focus-visible { outline:2px solid var(--amber);outline-offset:2px; }
+#build-editor {
+  display:grid;gap:10px;min-width:0;margin:0;border:0;border-top:1px solid #58623c;padding:12px;
+}
+#build-editor .build-fields { display:flex;gap:10px;flex-wrap:wrap; }
+#build-editor label { display:grid;gap:5px;min-width:0;flex:1 1 155px;font-weight:700;color:#d5dcba;font-size:14px; }
+#build-editor input,#build-editor select {
+  min-width:0;width:100%;min-height:44px;padding:6px 8px;font-size:16px;
+  border-radius:5px;border:1px solid #89976a;background:#171d13;color:var(--sand);
+}
+#build-editor .build-summary,#build-editor .build-actions,#build-message { display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
+#build-editor .build-summary { font-size:14px;color:#f4e7c6; }
+#build-editor .build-summary span {
+  display:flex;align-items:center;gap:6px;line-height:1.2;padding:3px 8px 3px 4px;
+  border:1px solid #665f44;border-left:3px solid var(--rarity);border-radius:4px;background:#20221a;
+}
+#build-editor .gun-icon { width:48px;height:auto; }
+#build-editor .build-stats { font-size:14px;color:#d4d8c5;line-height:1.5; }
+#build-editor .build-stats summary { font-size:14px;min-height:38px;padding:8px 0;color:#c7df93; }
+#build-editor small { color:#d4d8c5;font-size:14px;line-height:1.35; }
+#build-editor button { padding:7px 10px;min-height:44px;font-size:15px;flex:1 1 auto; }
+#build-editor [data-build="delete"],#build-editor [data-build="remove"] { color:#ffb398;border-color:#865f47;background:#382b24; }
+#build-message { color:var(--amber);font-size:15px;overflow-wrap:anywhere; }
+#build-message:empty { display:none; }

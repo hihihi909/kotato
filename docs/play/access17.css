@@ -1,0 +1,14 @@
+.vision-key {display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 12px;border-radius:8px;background:#0b0e0a;border:1px solid #575f4c;text-align:left}
+.vision-key span {font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.vision-key b {font-size:21px;line-height:1;width:22px;text-align:center;color:var(--vision-xp)}
+.vision-key span:nth-child(2) b {color:var(--vision-hp)}
+.vision-key span:nth-child(3) b {color:var(--vision-shot)}
+.vision-key span:nth-child(4) b {color:var(--vision-spawn);font-size:25px}
+html[data-vision]:not([data-vision="classic"]) :is(.meter,.meter.partner) i {background:var(--vision-hp)}
+html[data-vision]:not([data-vision="classic"]) .meter.xp i {background:repeating-linear-gradient(120deg,transparent 0 6px,#0006 6px 8px),var(--vision-xp)}
+html[data-vision]:not([data-vision="classic"]) :is(#xp-count,.goods-info b,.gain,.combo-bonus,.setup-card .pros) {color:var(--vision-xp)}
+html[data-vision]:not([data-vision="classic"]) :is(.goods-info b.penalty,.short,.setup-card .cons) {color:var(--vision-hp)}
+html[data-vision="contrast"] .meter {outline:1px solid #fff9;background:#000}
+html[data-vision="contrast"] .panel {border-color:#eee;background:#10130f}
+html[data-vision="contrast"] .panel button:not(.primary) {border-color:#eee}
+@media(max-width:360px){.vision-key {padding:8px;gap:5px}.vision-key span {font-size:12px;gap:3px}}

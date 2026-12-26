@@ -347,6 +347,12 @@ const kotatoAccount = (() => {
     const result = {};
     const movies=after.movies?.filter(movie=>!before.movies?.some(previous=>previous.id===movie.id));
     if(movies?.length)result.movies=movies;
+    // Send only edited slots. A null slot explicitly deletes a previous build.
+    const practice={};
+    for(const [slot,entry] of Object.entries(after.practice??{})){
+      if(JSON.stringify(entry)!==JSON.stringify(before.practice?.[slot]))practice[slot]=entry;
+    }
+    if(Object.keys(practice).length)result.practice=practice;
     for (const field of grouped) {
       const changes = {};
       for (const [key,value] of Object.entries(after[field] ?? {})) {
@@ -531,6 +537,7 @@ const kotatoAccount = (() => {
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
     authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover,
+    weekly:(op,body={}) => op==='board'&&!active ? request('weekly',{...body,op}) : accountAction('weekly',{...body,op}),
     social:(action,body={}) => accountAction('social',{...body,action}),
     backups:(op,id) => accountAction('backups',{op,id}),
     get checkpointOwner() { return active ? active.id+'-'+(active.registration?.draft.salt || active.auth?.salt) : 'guest'; },

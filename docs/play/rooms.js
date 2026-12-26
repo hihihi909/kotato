@@ -4,6 +4,7 @@ const quarryRooms = (() => {
   const shareURL = 'https://hihihi909.github.io/kotato/play/';
   const server = location.origin === new URL(shareURL).origin ? 'https://kotato-online.smilingether32.chatgpt.site' : '';
   async function request(action, body, key, keepalive = false) {
+    if (globalThis.kotatoPrivate && ['create','join','host','peer'].includes(action)) body={...body,ruleSupport:true};
     if (location.protocol === 'file:') throw new Error('Open the hosted Kotato Online page to create or join a room.');
     const headers = { 'Content-Type': 'application/json' };
     if (key) headers['X-Kotato-Key'] = key;

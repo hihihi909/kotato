@@ -24,7 +24,7 @@ globalThis.kotatoWorld = (() => {
       <label>Practice weapon<select data-training-seat="${seat}" ${editable?'':'disabled'}>
       ${picks.map(({w,id})=>`<option value="${id}" ${selected===id?'selected':''}>${w.name}</option>`).join('')}</select></label>
       <button id="equip-training" data-market="train-weapon" data-slot="${selected}" ${editable?'':'disabled'}>${p.kit.length>=kitLimit?'Replace last':'Equip free'}</button>
-      </div>`;
+      </div>${globalThis.kotatoPractice?.markup(p,editable)??''}`;
   }
   function selectTraining(field) {
     const id=Number(field.value);

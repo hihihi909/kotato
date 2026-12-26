@@ -49,6 +49,7 @@ globalThis.kotatoOnline = (() => {
     void roomTick(online);
   }
   function bind(){
+    globalThis.kotatoPrivate?.bind();
     field.insertAdjacentHTML?.('afterend',`<div id="party-calls" hidden>
       <button type="button" id="call-toggle" aria-controls="call-wheel" aria-expanded="false" title="Ping wheel · P, then 1–4">Ping</button>
       <div id="call-wheel" hidden role="group" aria-label="Communication wheel">
@@ -115,7 +116,7 @@ globalThis.kotatoOnline = (() => {
     });
   }
   function peerData(room){
-    return {match:room.match,latency:room.latency,nickname:username(),signal:canPing()?selected():null,
+    return {match:room.match,ruleRevision:room.ruleRevision,latency:room.latency,nickname:username(),signal:canPing()?selected():null,
       again:room.again===true,gear:mode==='lobby'?room.gear:undefined};
   }
   function lobby(room){
@@ -146,6 +147,7 @@ globalThis.kotatoOnline = (() => {
     }
   }
   function syncMatch(room,out) {
+    globalThis.kotatoPrivate?.sync(room,out);
     const next=out.match??room.code;
     const previous=room.match??room.code;
     room.match=next;
@@ -199,6 +201,7 @@ globalThis.kotatoOnline = (() => {
   function screen(next){
     if(next!=='play'){call=null;toggle(false);}
     if(next==='lobby'&&online){
+      globalThis.kotatoPrivate?.mount(online);
       $('room-status')?.insertAdjacentHTML?.('beforebegin',`<div id="party-list"></div>
         ${guest(online)?'<button class="party-change" data-command="party-change">Change loadout</button>':''}
         <p class="party-tip">One life per run. When you’re out, follow a teammate until the next game.</p>`);
@@ -216,6 +219,7 @@ globalThis.kotatoOnline = (() => {
   }
   function handle(button) {
     const command=button.dataset.command;
+    if(command==='private-reset'){globalThis.kotatoPrivate?.reset();return true;}
     if(command==='friend-board'){show('friend-board');return true;}
     if(command==='lobby'&&online&&mode==='friend-board'){show('lobby');return true;}
     if(command==='party-again'&&result()&&online){

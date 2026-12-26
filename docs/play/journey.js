@@ -35,6 +35,7 @@ globalThis.kotatoJourney = (() => {
   }
 
   function trackDaily(ending=false) {
+    if(globalThis.isUnrankedRoom?.())return false;
     const task = daily();
     if (task.done || !isSurvival() || !run.team.length) return false;
     const p = online?.role==='guest' ? run.team.find(player=>player.peer===online.id) : run.team[0];
@@ -183,7 +184,7 @@ globalThis.kotatoJourney = (() => {
     if(!snap){show('title');return;}
     run=snap.run;
     run.config=normalizeConfig(run.config);
-    Object.assign(options,run.config);
+    if(!run.weekly)Object.assign(options,run.config);
     playerCount=run.team.length;setupPlayer=0;onlineIntent='';joining='';
     shopSeat=snap.shopSeat||0;upgradeSeat=snap.upgradeSeat||0;inspectedSlot=snap.inspectedSlot||0;tradeDraft={};
     loadouts=run.team.map((p,i)=>{
@@ -200,7 +201,7 @@ globalThis.kotatoJourney = (() => {
     const snapshot=readCheckpoint();
     if(!snapshot)return '';
     const state=snapshot.run;
-    return `<button data-command="continue-run" class="continue-card"><b>Continue run</b><small>${state.team.length>1?'Local co-op':state.team[0].profile.name} · Wave ${state.wave+1}</small></button>`;
+    return `<button data-command="continue-run" class="continue-card"><b>Continue run</b><small>${state.weekly?'Weekly Cup':state.team.length>1?'Local co-op':state.team[0].profile.name} · Wave ${state.wave+1}</small></button>`;
   }
 
   function chooseRun(count) {
@@ -225,7 +226,7 @@ globalThis.kotatoJourney = (() => {
       if(op!=='list')await kotatoAccount.backups(op,id);
       const data=await kotatoAccount.backups('list');
       if(page!==backupPage || mode!=='backups')return;
-      region.innerHTML=`<p>${op==='recover'?'Recovered your settings and kept your highest records. ':op==='create'?'Backup saved. ':''}Keep three manual saves and five automatic snapshots. Backups include profile progress and settings. An active run stays on this device.</p>
+      region.innerHTML=`<p>${op==='recover'?'Recovered your settings and kept your highest records. ':op==='create'?'Backup saved. ':''}Keep three manual saves and five automatic snapshots. Backups include profile progress, Practice builds and settings. An active run stays on this device.</p>
         <button class="primary" data-backup-create>Back up now</button>
         ${data.backups.map(b=>`<button class="save-slot" data-backup-id="${b.id}"><b>${b.manual?'Manual':'Auto'} · ${new Date(b.created).toLocaleString()}</b>
           <small>Wave ${b.wave} · Level ${b.level} · ${b.totalKills} kills</small></button>`).join('')||'<p>No backups yet.</p>'}`;
@@ -251,7 +252,7 @@ globalThis.kotatoJourney = (() => {
     if(data.backupCreate!==undefined && mode==='backups'){void backups('create');return true;}
     if(data.backupId && mode==='backups'){
       selectedBackup=data.backupId;
-      $('saved-versions').innerHTML=`<p>Restore this backup’s settings and equipped cosmetics? Newer kills, mastery, unlocks and best results will be kept. A copy of the current profile will take one manual slot.</p>
+      $('saved-versions').innerHTML=`<p>Restore this backup’s settings, Practice builds and equipped cosmetics? Newer kills, mastery, unlocks and best results will be kept. A copy of the current profile will take one manual slot.</p>
         <div class="journey-actions"><button class="primary" data-recover>Restore backup</button><button data-command="backups">Cancel</button></div>`;
       return true;
     }

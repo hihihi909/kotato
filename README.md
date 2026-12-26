@@ -1,14 +1,25 @@
 # Kotato
 
-**[Play Kotato v16](https://hihihi909.github.io/kotato/play/index.html?update=16)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v17](https://hihihi909.github.io/kotato/play/index.html?update=17)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
+
+## v17 · Weekly Cup
+
+- **Weekly Cup** — Start on Hard with the same potato, weapon and arena as everyone else. Your best result counts. Waves cleared come first, then eliminations. A new cup starts every Monday at 00:00 UTC.
+- **Your room, your rules** — Set monster speed, monster health, starting health and bonus scrap. Invite up to three friends. Custom runs are unranked, and everyone gets one life.
+- **Five Practice builds** — Open Movie on the home screen and save a favorite build. Load it in Practice for another try, solo or with friends. Each player chooses their own gear.
+- **Weather and victory poses** — Weather moves across all seven arenas. See your surviving squad celebrate in their actual gear. Under Display & power, switch weather off or choose a colorblind palette with outlined items and striped poison.
+
+Sign in and connect to enter ranked. The standings show an assigned weekly nickname. If your connection drops during a ranked run, reopen Kotato online with the same account before the cup closes to send your result. Guests and offline players can play unranked.
+
+To load a saved build, select **Practice** as the mode. Old Movies use tier I for body upgrades because earlier versions only saved their totals.
 
 ## v16 · Mutation
 
 ![Five new weapons and six monsters](docs/graphics/weapons-v16.png)
 
-- **One life per run.** Stay in the room and spectate if you die. Use the ping wheel, compare scores with friends and return to the lobby for a rematch. Update everyone to v16 before starting a new party.
+- **One life per run.** Stay in the room and spectate if you die. Use the ping wheel, compare scores with friends and return to the lobby for a rematch. Update everyone to the latest version before starting a new party.
 - **Four arenas** add lava, laboratory spills, ice and poisonous plants. Try Practice, Hardcore and Infinite Boss Rush. Practice lets you test unlocked equipment on discovered waves without changing your records or replacing a saved battle.
 - **Eight potatoes** join the roster. Choose Vampire, Tank, Assassin, Engineer, Merchant, Berserker, Gambler or Ghost as you unlock them. Brain, Bones and Lungs expand the level-up pool.
 - **Combat** adds the Minigun, Flamethrower, Plasma Cannon, Chainsaw and Thunder Hammer. Ignite poison, chain blasts, break armor and check each weapon’s damage. Monsters spawn on X marks. There are no attack warnings.
@@ -20,7 +31,7 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=16), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=17), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -32,7 +43,7 @@ Sign in once while connected to bring an existing cloud profile onto the device.
 
 ## Desktop downloads
 
-The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v16 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=16).
+The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v17 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=17).
 
 | System | Download |
 | --- | --- |
@@ -42,4 +53,4 @@ The installers below follow the [latest desktop release](https://github.com/hihi
 
 ## Ideas for the next release
 
-Colorblind-friendly palettes, a weekly survival course and saved practice loadouts.
+Team relay challenges, replay clips of your last wave and weapon accuracy charts.

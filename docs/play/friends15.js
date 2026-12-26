@@ -34,7 +34,7 @@ globalThis.kotatoFriends = (() => {
         const btn=event.currentTarget, view=mode, ticket=state?.recover;
         btn.disabled=true;
         try {
-          const saved=await kotatoAccount.social('recover',{room:ticket});
+          const saved=await kotatoAccount.social('recover',{room:ticket,ruleSupport:!!globalThis.kotatoPrivate});
           if (!online && mode===view && ticket===state?.recover) await resumeSession({...saved,owner:kotatoAccount.owner});
         } catch (error) {
           btn.textContent=error.message;
