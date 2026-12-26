@@ -1,0 +1,20 @@
+Kotato for iPhone and iPad
+---------------------------
+
+This folder is for the developer's Mac. Players install the iPhone app from Apple after you distribute a build.
+
+1. Open Kotato.xcodeproj in Xcode 26 or later. In Xcode Settings, use Apple Accounts to sign in to your enrolled team.
+2. Select the Kotato project, then the Kotato app under Targets. Under Signing & Capabilities choose All, your Team and an available bundle ID. Keep automatic signing on. The proposed identifier is com.hihihi909.kotato.
+3. Select Any iOS Device and choose Product > Archive. The game is already bundled. No Node.js setup is required. You can also use the included Archive Kotato.command on your Mac to create and verify a local archive. If macOS declines to launch the optional helper, use Product > Archive in Xcode.
+4. In https://appstoreconnect.apple.com/ use Apps to create or find the Kotato record with the same bundle ID. Before uploading, confirm the version and build number are available.
+5. In Xcode Organizer select the archive, validate it and choose Distribute App > App Store Connect. Use the standard App Store Connect distribution, which supports both external testing and App Review. Wait for processing in App Store Connect.
+6. Open TestFlight, create the internal group, then create an external testing group and add this build. Supply the requested test information and private review credentials. Submit the first external build for Apple's review. When approved, create a public invitation link for the group. Give friends the Apple invitation link.
+7. For a full App Store release, complete the listing and submit separately. Check the draft in Store. Confirm rights, a monitored support contact, privacy information and age rating. Test accounts and cloud saves on real devices before submission, including devices that previously received a Cloudflare access denial.
+
+Do not put any passwords, private keys, profiles or review credentials on GitHub.
+
+Apple's TestFlight instructions
+https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/
+
+App Store submission
+https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app

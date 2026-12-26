@@ -1,0 +1,38 @@
+name: Prepare Kotato for Apple distribution
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/apple/**'
+      - '.github/workflows/apple-archive.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Package the Xcode project without external build dependencies
+        run: |
+          node scripts/apple/prepare-kit.mjs "$RUNNER_TEMP/Kotato"
+          ditto -c -k --keepParent "$RUNNER_TEMP/Kotato" "$RUNNER_TEMP/Kotato-Apple-Setup.zip"
+          ditto -x -k "$RUNNER_TEMP/Kotato-Apple-Setup.zip" "$RUNNER_TEMP/extracted"
+      - name: Verify an unsigned iOS device archive from the downloaded project
+        run: |
+          export DEVELOPER_DIR="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          cd "$RUNNER_TEMP/extracted/Kotato"
+          test -x 'Archive Kotato.command'
+          bash 'Archive Kotato.command' --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Kotato-Apple-Setup
+          path: ${{ runner.temp }}/Kotato-Apple-Setup.zip
+          if-no-files-found: error
+          retention-days: 14
