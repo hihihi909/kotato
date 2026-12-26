@@ -54,7 +54,7 @@ app="$archive/Products/Applications/Kotato.app"
 cmp -s Kotato/Game.html "$app/Game.html" || stop "The archive is missing the offline game."
 platform=$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$app/Info.plist")
 [[ "$platform" == iphoneos ]] || stop "A real-device build is required."
-lipo -verify_arch arm64 "$app/Kotato"
+lipo "$app/Kotato" -verify_arch arm64
 if [[ "${1:-}" == --check ]]; then
   echo "Verified an unsigned arm64 iOS device archive containing the offline game. No upload."
   exit 0
