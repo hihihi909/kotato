@@ -4,6 +4,19 @@
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
+## Download Kotato v19
+
+| Device | Get the app | Choose the right file |
+| --- | --- | --- |
+| Windows | [64-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-Windows-x64.exe) · [32-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-Windows-ia32.exe) | Check **System type** under **Settings → System → About** for 64-bit (x64) or 32-bit (x86). |
+| Mac | [Apple silicon DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-macOS-arm64.dmg) · [Intel DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-macOS-x64.dmg) | Check **About This Mac**. Choose Apple silicon for M‑series chips or Intel for Intel processors. |
+| Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
+| iPhone and iPad | [Install the web app](https://hihihi909.github.io/kotato/#install) | Native downloads need Apple’s approval. You can play offline with the Safari web app now. |
+
+[Desktop release v1.0.19 and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.19) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
+
+The desktop apps include all the game files for offline solo and local co-op. **Keep your old app and browser data.** Local progress doesn’t move automatically. Wait for **Cloud saved** on the original device and sign in to the new app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+
 ## v19 · Sign-in and cloud saves
 
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
@@ -50,7 +63,9 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Until it is available, use the web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
+For the developer, download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v19-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. Players will need a TestFlight invitation or an App Store link when the signed build is available.
+
+The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
 ## Offline play on iPhone and iPad
 
@@ -63,16 +78,6 @@ Open Kotato online and wait for **Offline ready** on the welcome screen. If you 
 Sign in once while connected to bring an existing cloud profile onto the device. You can also create a new profile offline. Solo and local co-op work offline. To play with friends on other devices, you need a connection to the room server.
 
 **Sync pending** means your progress is on this device. The signed-in game retries automatically when the account server is reachable. Wait for **Cloud saved** before switching devices. Guest progress stays local.
-
-## Desktop downloads
-
-The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v19 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=19).
-
-| System | Download |
-| --- | --- |
-| Windows | [64-bit (x64)](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-x64.exe) · [32-bit (x86)](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Windows-ia32.exe) |
-| macOS | [Apple Silicon](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-arm64.dmg) · [Intel](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-macOS-x64.dmg) |
-| Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Linux-x64.AppImage) |
 
 ## Ideas for the next release
 
