@@ -5,6 +5,7 @@ const kotatoNative=(()=>{
     if(!host)return false;
     host.postMessage({action,value});return true;
   };
+  globalThis.kotatoFileSave=text=>send('copy',text);
   let haptics=true, busy=false;
   try{haptics=localStorage.getItem('kotato-haptics')!=='off'}catch{}
   const pulse=()=>{if(haptics)send('pulse')};
@@ -88,7 +89,9 @@ const kotatoNative=(()=>{
   document.addEventListener('DOMContentLoaded',async()=>{
     try{
       await crypto.subtle.digest('SHA-256',new Uint8Array(1));
-      if(location.origin==='https://kotato-online.smilingether32.chatgpt.site')send('ready');
+      if(location.origin==='https://kotato-online.smilingether32.chatgpt.site'){
+        requestAnimationFrame(()=>requestAnimationFrame(()=>send('ready')));
+      }
     }catch{}
   });
   function background(){if(mode==='play'&&!online)show('pause')}

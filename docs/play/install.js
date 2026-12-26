@@ -6,7 +6,7 @@
   let retry = false;
   let ready = false;
   let timer;
-  const version = 18;
+  const version = 19;
   let available = version, dismissed = version;
   const notice = document.getElementById('game-update');
   function refreshUpdateNotice() {

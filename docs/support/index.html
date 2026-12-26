@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#121613">
-  <meta name="description" content="Keep your progress when you switch devices, join a friend’s room or find a missing replay.">
+  <meta name="description" content="Troubleshoot sign-in, move your progress to a new device, join a friend’s room or find a missing replay.">
   <title>Player support · Kotato</title>
   <link rel="icon" href="../play/icons/icon-192.png">
   <style>
@@ -71,16 +71,31 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v19 · iPhone &amp; iPad</span>
         <h1>Player support</h1>
-        <p>Keep your progress when you switch devices, join a friend’s room or find a missing replay.</p>
+        <p>Troubleshoot sign-in, move your progress to a new device, join a friend’s room or find a missing replay.</p>
       </div>
       <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 51v-7a36 36 0 0 1 72 0v7M84 57v7q0 19-22 19H49"/><rect x="7" y="40" width="19" height="29" rx="7" fill="#1e2619"/><rect x="70" y="40" width="19" height="29" rx="7" fill="#1e2619"/><path d="M49 83h-8" stroke="#b1da85" stroke-width="9"/></svg>
     </div>
     <nav class="jump" aria-label="Support topics">
-      <a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
+      <a href="#connection">Connection</a><a href="#copy">Offline copy</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
       <a href="#movie">Replays</a><a href="#contact">Report a bug</a>
     </nav>
+    <section id="connection">
+      <h2>Can’t reach accounts or cloud saves?</h2>
+      <p><strong>Keep the app and its data.</strong> Reopen the same Home Screen app or browser where you played. Deleting the app or clearing site data can erase progress that hasn’t synced.</p>
+      <p>Try the <a href="../play/check.html">connection check</a>. It runs without your email or password. If the game connects but cloud saves don’t, follow the message in the check. On a managed network, ask the administrator whether Kotato accounts are allowed. Kotato retries interrupted sign-ins. If you already have a saved profile on this device, you can keep playing offline.</p>
+      <p><strong>If a block page names chatgpt.site</strong>, the game can open while cloud saves remain blocked. Open the chat bubble at <a href="https://help.openai.com/">OpenAI Help</a> and report the block privately. Include the Ray ID if the block page shows one. Leave out personal details, passwords, recovery codes and save files.</p>
+      <p>When the service is reachable again, open your profile on the original device and wait for <strong>Cloud saved</strong>. If you need to move to another device before then, use a <a href="#copy">previously saved offline copy</a>.</p>
+      <a class="button" href="../play/index.html?update=19">Open Kotato v19</a>
+    </section>
+    <section id="copy">
+      <h2>Move progress with an offline copy</h2>
+      <p><strong>On your original device</strong>, sign in to Kotato v19. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
+      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v19 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
+      <p>Levels, stats, unlocks, styles and basic settings transfer. Videos, run history, Practice slots, active runs and friends are excluded. Cloud sync still requires a connection and a successful sign-in to the account server.</p>
+      <p>The file contains no password or access token. Kotato keeps it on your device unless you share it. Keep it private and <a href="../privacy/#copy">delete spare copies</a> when you’re done.</p>
+    </section>
     <section id="saves">
       <h2>Keep your progress</h2>
       <p><strong>Before you change devices</strong>, open Kotato online on the original device. Wait for <strong>Cloud saved</strong>, then sign in on the new device with the same Kotato account.</p>
@@ -109,7 +124,7 @@
     <section id="contact">
       <h2>Report a bug</h2>
       <p>Open a public GitHub issue with your device model, operating system, Kotato version and the steps that led to the problem. Find the game version in <strong>Settings</strong> under <strong>Update history</strong>.</p>
-      <p><strong>Keep private details out of public reports.</strong> Never include your email, password, recovery code, friend code or invite link. Crop identifying details out of screenshots. Use the in-game recovery and deletion controls for account changes.</p>
+      <p><strong>Keep private details out of public reports.</strong> Never include your email, password, recovery code, friend code, invite link, Ray ID or offline copy. Crop identifying details out of screenshots. Use the in-game recovery and deletion controls for account changes.</p>
       <a class="button" href="https://github.com/hihihi909/kotato/issues">Kotato issue tracker</a>
     </section>
   </main>

@@ -47,8 +47,18 @@ globalThis.kotatoDevice = (() => {
   async function load() {
     const id=current();
     if(!id)return null;
+    // A busy database on launch does not invalidate the saved session.
+    // Retry once, then leave the marker intact for a later launch.
+    const read=()=>useStore('readonly',s=>s.get(id));
+    let record;
+    try { record=await read(); }
+    catch {
+      await new Promise(resolve=>setTimeout(resolve,150));
+      if(id!==current())return null;
+      try { record=await read(); }
+      catch { return null; }
+    }
     try {
-      const record=await useStore('readonly',s=>s.get(id));
       if(!record)throw new Error('Missing session');
       const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv},record.key,record.bytes);
       const data=JSON.parse(new TextDecoder().decode(plain));

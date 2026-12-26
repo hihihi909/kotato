@@ -70,6 +70,9 @@ xcodebuild "${project[@]}" -configuration Debug -destination "platform=iOS Simul
 
 # Export screenshots even on a test assertion failure to help diagnose layout issues.
 if [[ -d "$results" ]]; then
+  if [[ "$status" != 0 ]]; then
+    xcrun xcresulttool get test-results summary --path "$results" || true
+  fi
   xcrun xcresulttool export attachments --path "$results" --output-path "$scratch/Attachments"
   node ios/ci/screenshots.mjs "$scratch/Attachments" "$scratch/KotatoScreens" "$device"
 fi

@@ -133,6 +133,30 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
             share.popoverPresentationController?.sourceView = view
             share.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
             present(share, animated: true)
+        case "copy":
+            guard presentedViewController == nil, let text = message["value"],
+                  text.utf8.count < 40000, let data = text.data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: String],
+                  object["format"] == "kotato-1", Set(object.keys) == ["format","iv","salt","data"],
+                  object["data"]?.range(of: "^[a-f0-9]+$", options: .regularExpression) != nil else { return }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let file = folder.appendingPathComponent("Kotato-offline.json")
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                try data.write(to: file, options: [.atomic, .completeFileProtection])
+                let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+                sheet.popoverPresentationController?.sourceView = view
+                sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+                sheet.completionWithItemsHandler = { _, _, _, _ in
+                    try? FileManager.default.removeItem(at: folder)
+                }
+                present(sheet, animated: true)
+            } catch {
+                try? FileManager.default.removeItem(at: folder)
+                let notice = UIAlertController(title: "Unable to save file", message: "Check your device storage and try again.", preferredStyle: .alert)
+                notice.addAction(UIAlertAction(title: "OK", style: .default))
+                present(notice, animated: true)
+            }
         case "page":
             guard presentedViewController == nil, let path = message["value"],
                   ["support/","privacy/","play/check.html"].contains(path),

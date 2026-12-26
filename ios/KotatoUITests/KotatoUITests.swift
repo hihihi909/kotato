@@ -13,13 +13,14 @@ final class KotatoUITests: XCTestCase {
         XCTAssertTrue(game.waitForExistence(timeout: 20), "Missing game view")
         let guest = button("Play as guest", in: game)
         XCTAssertTrue(guest.waitForExistence(timeout: 20), "Bundled game did not launch")
-        capture("01-welcome")
-        XCTAssertTrue(app.staticTexts["Kotato crypto ready"].waitForExistence(timeout: 8),
+        XCTAssertTrue(app.staticTexts["Kotato crypto ready"].waitForExistence(timeout: 20),
                       "The packaged game has no Web Crypto support")
-
+        // The accessibility tree may arrive before WebKit paints the first frame.
+        XCTAssertTrue(guest.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        capture("01-welcome")
         guest.tap()
         let cup = button("Weekly Cup", in: game)
-        XCTAssertTrue(cup.waitForExistence(timeout: 10), "No guest home menu")
+        XCTAssertTrue(cup.waitForExistence(timeout: 25), "No guest home menu")
         capture("02-home")
 
         // Capture the roster in addition to the gameplay screens.

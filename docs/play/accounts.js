@@ -39,6 +39,105 @@ const kotatoAccount = (() => {
       salt:encoder.encode(`kotato-save-v1:${id}:${salt}`)
     },material,256));
   }
+  // A travel copy moves a small offline snapshot between the player's devices.
+  // It carries no bearer token, password, password verifier or pending writes.
+  function portableStats(source) {
+    const next = {level:1,sound:true,effects:true,wide:true};
+    for (const field of [...records,...totals,'avatar','badge','rewardMask','dailyDay','dailyScore']) {
+      const n=source[field];
+      if (Number.isSafeInteger(n) && n>=0 && n<=1e12) next[field]=n;
+    }
+    if(typeof source.username==='string'&&/^[A-Za-z0-9 _-]{0,14}$/.test(source.username))next.username=source.username;
+    if(typeof source.boardId==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(source.boardId))next.boardId=source.boardId;
+    next.level=Math.max(1,next.level);
+    next.wave=Math.min(20,next.wave||0);
+    next.discoveredWave=Math.min(20,next.discoveredWave??next.wave);
+    next.highestDifficulty=Math.min(4,next.highestDifficulty||0);
+    next.rewardMask=(next.rewardMask||0)&112;
+    if (next.avatar>37) delete next.avatar;
+    if (next.badge>10) delete next.badge;
+    for (const key of ['sound','wide','effects']) if(typeof source[key]==='boolean')next[key]=source[key];
+    for (const key of grouped) {
+      const values={};
+      for(const [k,v] of Object.entries(source[key]||{})){
+        if(key==='monsterKills' ? (!/^[a-z][a-zA-Z0-9_-]{0,23}$/.test(k) || k in Object.prototype) : !/^(?:[0-9]|[12][0-9]|3[0-7])$/.test(k)) continue;
+        if(Number.isSafeInteger(v) && v>=0 && v<=(key==='cosmetics'?6:1e10)) values[k]=v;
+        if(Object.keys(values).length>=64)break;
+      }
+      next[key]=values;
+    }
+    return next;
+  }
+
+  async function fileKey(password,id,salt,iv) {
+    const enc = new TextEncoder();
+    const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({
+      name:'PBKDF2',hash:'SHA-256',iterations:600000,
+      salt:enc.encode('kotato-file-v1:'+id+':'+salt+':'+hex(iv))
+    },key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+
+  async function exportCopy(password) {
+    const session=active;
+    if(!session?.auth || session.registration || session.expired || session.outbox.length)
+      throw new Error('Finish syncing your profile before saving an offline copy.');
+    const {id,auth:{salt,check}}=session;
+    const proof=await (await passwordKey(password,id))(salt);
+    if(!password || await digest('kotato-device-v1:'+proof)!==check)throw new Error('Check your Kotato password.');
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await fileKey(password,id,salt,iv);
+    const plain=new TextEncoder().encode(JSON.stringify(portableStats(session.base)));
+    const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
+    if(active!==session || session.expired || session.outbox.length)throw new Error('Your profile changed. Please try again.');
+    return JSON.stringify({format:'kotato-1',salt,iv:hex(iv),data:hex(bytes)});
+  }
+
+  async function importCopy(text,address,password,keep=false) {
+    if(active || connecting) throw new Error('A sign-in is already active.');
+    const email=address.trim().toLowerCase();
+    if(!validEmail(email)||!password||password.length>256)throw new Error('Enter your email and Kotato password.');
+    if(typeof text!=='string'||text.length>40000)throw new Error('Choose your Kotato offline file.');
+    connecting=true;
+    try {
+      const id=await digest('kotato-email-v1:'+email);
+      const key='kotato-profile-v1-'+id;
+      const hasProfile=()=>localStorage.getItem(key)!==null || localStorage.getItem('kotato-registration-v1-'+id)!==null;
+      if(hasProfile())throw new Error('This profile is already saved here. Use Sign in to keep the current save.');
+      let salt,stats;
+      try {
+        const file=JSON.parse(text);
+        if(file.format!=='kotato-1' || typeof file.salt!=='string' ||
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(file.salt) ||
+          typeof file.iv!=='string' || !/^[a-f0-9]{24}$/.test(file.iv) ||
+          typeof file.data!=='string'||!/^[a-f0-9]+$/.test(file.data)||file.data.length%2)throw new Error();
+        salt=file.salt;
+        const bytes=value=>Uint8Array.from(value.match(/../g),v=>parseInt(v,16));
+        const iv=bytes(file.iv);
+        const fileSecret=await fileKey(password,id,salt,iv);
+        const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},fileSecret,bytes(file.data));
+        stats=portableStats(JSON.parse(new TextDecoder().decode(plain)));
+      } catch { throw new Error('Couldn’t open this copy. Check the file, email and Kotato password.'); }
+      const proof=await (await passwordKey(password,id))(salt);
+      const check=await digest('kotato-device-v1:'+proof);
+      const session=openSession(id,stats,null);
+      session.auth={salt,proof,check};
+      session.local=snapshot(stats);
+      loadOutbox(session);
+      if(hasProfile()||session.outbox.length||active)throw new Error('This device has saved progress. Use Sign in instead.');
+      try { localStorage.setItem(key,JSON.stringify({salt,check,current:stats})); }
+      catch { throw new Error('Couldn’t save on this device. Check available storage and try again.'); }
+      active=session;
+      report(session,offlineLabel);
+      if(keep)await keepSession(session,true);
+      else globalThis.kotatoDevice?.forget();
+      // The imported totals are a baseline. Only new changes enter the queue.
+      // Cloud access still requires successful authentication on the server.
+      if(!offline())void flush();
+      return session.local;
+    } finally { connecting=false; }
+  }
+
   async function createRecovery(password) {
     const session=active;
     if(!session || session.registration || !await flush() || !session.token)throw new Error('Connect and finish syncing before creating a code.');
@@ -76,38 +175,55 @@ const kotatoAccount = (() => {
     return Boolean(session && !session.conflict && (!session.token || session.validate || session.outbox.length || session.registration));
   }
 
-  function unavailable() {
-    return Object.assign(new Error('Cloud saves are offline.'),{unavailable:true});
+  function unavailable(reason='network') {
+    return Object.assign(new Error('Cloud saves are offline.'),{unavailable:true,reason});
   }
 
   async function request(action, body, token, retry = !token) {
-    if (offline()) throw unavailable();
-    // Pages uses a simple CORS POST. Keep secrets in the HTTPS body and
-    // avoid depending on a separate OPTIONS request on mobile networks.
+    if (offline()) throw unavailable('offline');
+    const login = ['salt','signin','signup'].includes(action);
+    // Only replay a login once, with the identical salt and proof. Never replay
+    // a password reset, account deletion, or other authenticated write here.
+    const attempts = retry && login ? 2 : 1;
     const remote = quarryRooms.server;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), action==='resume' ? 3500 : token ? 10000 : 6000);
-    try {
-      const response = await fetch(`${remote}/api/account/${action}`, {
-        method:'POST', headers:{'Content-Type':remote ? 'text/plain;charset=UTF-8' : 'application/json'},
-        body:JSON.stringify(token ? {...body,token} : body), credentials:remote ? 'omit' : 'same-origin',
-        redirect:'error', cache:'no-store', keepalive:Boolean(token), signal:controller.signal
-      });
-      const data = await response.json();
-      if (!response.ok && data?.error) {
-        const error = new Error(data.error);
-        error.status = response.status;
-        if (response.status >= 500) error.unavailable = true;
-        throw error;
+    const encoded = JSON.stringify(token ? {...body,token} : body);
+    for (let i=0; i<attempts; i++) {
+      if (i) {
+        await new Promise(resolve=>setTimeout(resolve,500));
+        if (offline()) throw unavailable('offline');
       }
-      if (!response.ok || !data) throw new Error();
-      return data;
-    } catch (error) {
-      if (error.status) throw error;
-      if (retry && !controller.signal.aborted && globalThis.navigator?.onLine !== false) return request(action,body,token,false);
-      throw unavailable();
-    } finally {
-      clearTimeout(timeout);
+      const controller = new AbortController();
+      const ms = action==='resume' ? 4000 : login ? (i ? 11000 : 7000) : 10000;
+      const timeout = setTimeout(() => controller.abort(),ms);
+      try {
+        const response = await fetch(remote+'/api/account/'+action, {
+          method:'POST', headers:{'Content-Type':remote ? 'text/plain;charset=UTF-8' : 'application/json'},
+          body:encoded, credentials:remote ? 'omit' : 'same-origin',
+          redirect:'error', cache:'no-store', keepalive:Boolean(token) && ['save','signout'].includes(action), signal:controller.signal
+        });
+        // A host's access-denied page is HTML, not a rejected Kotato password.
+        if ([403,451].includes(response.status)) throw unavailable('blocked');
+        if (response.status===429) throw Object.assign(new Error('Too many attempts. Try again in 10 minutes.'),{status:429});
+        if (response.status>=500) throw unavailable('server');
+        let data;
+        try { data=await response.json(); }
+        catch(error) {
+          if (controller.signal.aborted || error?.name!=='SyntaxError') throw error;
+          throw unavailable('invalid');
+        }
+        if (!response.ok) {
+          const message=typeof data?.error==='string' ? data.error : 'Kotato could not complete this request.';
+          throw Object.assign(new Error(message),{status:response.status});
+        }
+        if (!data || (action==='salt' && (typeof data.salt!=='string'||data.salt.length!==36))) throw unavailable('invalid');
+        return data;
+      } catch (error) {
+        if (error.status) throw error;
+        const problem=error.unavailable ? error : unavailable(offline()?'offline':controller.signal.aborted?'timeout':'network');
+        if (i+1===attempts || !['network','timeout','server'].includes(problem.reason)) throw problem;
+      } finally {
+        clearTimeout(timeout);
+      }
     }
   }
 
@@ -152,6 +268,7 @@ const kotatoAccount = (() => {
         session.local = snapshot(draft.current);
         active = session;
         if (keep) await keepSession(session,true);
+        else globalThis.kotatoDevice?.forget();
         if (!offline()) {
           if (action === 'signin') void flush();
           else session.retry = setTimeout(flush,15000);
@@ -239,6 +356,7 @@ const kotatoAccount = (() => {
       }
       remember(session);
       if (keep) await keepSession(session,true);
+      else globalThis.kotatoDevice?.forget();
       return session.local;
     } finally {
       connecting = false;
@@ -536,7 +654,7 @@ const kotatoAccount = (() => {
   addEventListener('focus',flush);
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
-    authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover,
+    authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover, exportCopy, importCopy,
     weekly:(op,body={}) => op==='board'&&!active ? request('weekly',{...body,op}) : accountAction('weekly',{...body,op}),
     social:(action,body={}) => accountAction('social',{...body,action}),
     backups:(op,id) => accountAction('backups',{op,id}),

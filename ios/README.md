@@ -1,6 +1,6 @@
 # Kotato for iPhone and iPad
 
-This folder builds the iOS edition of Kotato from the same game as [Kotato on the web](https://hihihi909.github.io/kotato/play/index.html?update=18). It targets iOS and iPadOS 16 or later. A simulator build only runs on a Mac with Xcode. Installing a signed build on a real device requires Apple provisioning.
+This folder builds the iOS edition of Kotato from the same game as [Kotato on the web](https://hihihi909.github.io/kotato/play/index.html?update=19). It targets iOS and iPadOS 16 or later. A simulator build only runs on a Mac with Xcode. Installing a signed build on a real device requires Apple provisioning.
 
 ## Play on a Mac simulator
 
@@ -18,7 +18,7 @@ Native controls include sharing a room, optional haptic feedback, and automatic 
 
 ## Prepare a signed release
 
-- Choose the enrolled Apple developer team in **Signing & Capabilities**. The proposed bundle ID is `com.hihihi909.kotato`. Register an available ID with the team and use the same ID for the app record. The initial App Store version is 1.0.0, build 18. Increment build numbers after uploading.
+- Choose the enrolled Apple developer team in **Signing & Capabilities**. The proposed bundle ID is `com.hihihi909.kotato`. Register an available ID with the team and use the same ID for the app record. The initial App Store version is 1.0.0, build 19. Increment build numbers after uploading.
 - Create a Kotato app record in [App Store Connect](https://appstoreconnect.apple.com/). Confirm naming, rights to every game asset and the seller details. Review the [listing draft](Store/Listing.md) and [privacy worksheet](Store/Privacy.md). Add a monitored contact to the support page before submitting.
 - In Xcode choose **Any iOS Device**, then **Product > Archive**. In Organizer, validate the archive and distribute through App Store Connect. Test the signed build through TestFlight, including online play, account recovery, deletion using a disposable account and offline reopening.
 - Supply actual screenshots, rating answers, privacy and export information and private reviewer access in App Store Connect. Set availability and release timing, then [submit the chosen build to Apple](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app).

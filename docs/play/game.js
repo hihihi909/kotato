@@ -368,6 +368,68 @@ function offlineStatus() {
     <button type="button" id="offline-retry" data-command="offline-retry" hidden>Retry download</button></div>`;
 }
 
+function renderOfflineCopy(loading) {
+  const title=loading?'Open offline copy':'Save offline copy';
+  panel.innerHTML=`<div class="account-hero"><canvas data-portrait="0" width="188" height="152" aria-hidden="true"></canvas><h1>KOTATO</h1></div>
+    <h2>${title}</h2>
+    <form class="account-form" id="offline-copy-form">
+      <small>${loading?'On the device where you last played, open Profile and choose Save offline copy. Use that file here with the same Kotato email and password.':'Take your levels, unlocks and stats to a new device. Finish syncing first. Runs, videos, history and Practice slots stay here.'}</small>
+      ${loading?`<label>Offline copy<input type="file" name="copyFile" accept=".json,application/json" required></label>
+      <label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>`:''}
+      <label>Kotato password<input type="password" name="password" maxlength="256" autocomplete="current-password" required></label>
+      ${loading?`<label class="import-progress keep-login"><input type="checkbox" name="keepSignedIn" checked>Keep me signed in on this device</label>
+        <small>Use a personal device. The copy stays here. New progress syncs after Kotato verifies your account online.</small>`:'<small>Keep this encrypted file private. Anyone with the file and your original login details can open the copy, even after a password change.</small>'}
+      <p id="copy-status" class="account-status" role="status"></p>
+      <button type="submit" class="primary">${loading?'Open on this device':'Prepare file'}</button>
+      <button type="button" id="save-profile-file" class="primary" hidden>Save to Files</button>
+      <button type="button" data-command="${loading?'signin':'profile'}">Back</button>
+    </form>`;
+  drawPortraits();
+}
+
+async function submitOfflineCopy(form) {
+  const fields=form.elements,loading=mode==='load-copy',status=$('copy-status');
+  if(form.dataset.busy || !['save-copy','load-copy'].includes(mode))return;
+  const password=fields.password.value;
+  fields.password.value='';
+  const file=fields.copyFile?.files?.[0];
+  if(loading && (!file||file.size>40000)){status.textContent='Choose your Kotato offline file.';return;}
+  form.dataset.busy='1';
+  status.textContent=loading?'Opening your copy…':'Protecting your progress…';
+  for(const control of fields)control.disabled=true;
+  try{
+    if(loading){
+      const profile=await kotatoAccount.importCopy(await file.text(),fields.email.value,password,fields.keepSignedIn.checked);
+      startProfile(profile);
+      return;
+    }
+    const text=await kotatoAccount.exportCopy(password);
+    const copy=new File([text],'Kotato-offline.json',{type:'application/json'});
+    const button=$('save-profile-file');
+    const nativeSave=globalThis.kotatoFileSave;
+    const share=nativeSave || (typeof navigator.share==='function' && navigator.canShare?.({files:[copy]}));
+    button.hidden=false;
+    button.textContent=share?'Save to Files':'Download offline copy';
+    status.textContent=share?'Your file is ready. Choose Save to Files and keep it private.':'Your encrypted file is ready.';
+    form.querySelector('[type=submit]').hidden=true;
+    fields.password.closest('label').hidden=true;
+    button.onclick=async()=>{
+      try{
+        if(nativeSave)nativeSave(text);
+        else if(share)await navigator.share({files:[copy]});
+        else {
+          const link=document.createElement('a');
+          const url=URL.createObjectURL(copy);
+          link.href=url;link.download=copy.name;
+          document.body.appendChild(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),60000);
+        }
+      }catch(error){if(error.name!=='AbortError')status.textContent='Unable to save this file. Try again on your personal device.';}
+    };
+  }catch(error){status.textContent=error.message || 'Unable to open this offline copy.';}
+  finally{for(const control of fields)control.disabled=false;delete form.dataset.busy;}
+}
+
 function renderAccount() {
   const hero = `<div class="account-hero"><canvas data-portrait="0" width="188" height="152" aria-hidden="true"></canvas><h1>KOTATO</h1></div>`;
   if (mode === 'welcome') {
@@ -378,7 +440,7 @@ function renderAccount() {
         <button data-command="signup">Sign up</button>
         <button class="guest-play" data-command="guest">Play as guest</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v18 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v19 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -399,7 +461,7 @@ function renderAccount() {
         <button type="submit" class="primary">${title}</button>
         <button type="button" id="account-offline" data-command="${signup?'save-device':'guest'}" hidden>${signup?'Save on this device':'Play as guest'}</button>
         <a class="connection-check" href="./check.html" id="check-accounts" hidden>Check connection without signing in</a>
-        ${!signup?'<button type="button" data-command="recover">Forgot password?</button>':''}
+        ${!signup?'<button type="button" data-command="load-copy">Open offline copy</button><button type="button" data-command="recover">Forgot password?</button>':''}
         <button type="button" data-command="welcome">Back</button>
       </form>`;
   }
@@ -421,6 +483,18 @@ function checkEmail(field) {
   return valid;
 }
 
+function accountConnectionMessage(error) {
+  const detail = {
+    offline:'This device is offline.',
+    timeout:'The account server took too long to answer.',
+    server:'The account server is temporarily unavailable.',
+    blocked:'Access to the account server was denied.',
+    invalid:'The account server did not return a valid reply.',
+    network:'The game opened, but this browser can’t reach the account server.'
+  }[error.reason] || 'Cloud saves are unavailable.';
+  return detail+' Your password couldn’t be checked. If you played from a Home Screen icon, open it there. Safari can have a separate save. You can also open an offline copy.';
+}
+
 async function submitAccount(form,device = false) {
   if (form.dataset.busy) return;
   const status = $('account-status');
@@ -438,6 +512,7 @@ async function submitAccount(form,device = false) {
     return;
   }
   form.dataset.busy = 'true';
+  delete form.dataset.reconnect;
   status.textContent = action === 'signin' ? 'Loading your progress…' : 'Creating your save…';
   const initial = fields.importSave?.checked ? save : progress(false);
   for (const field of fields) field.disabled = true;
@@ -456,7 +531,11 @@ async function submitAccount(form,device = false) {
       form.querySelector('[type=submit]').textContent = 'Try again';
       status.textContent = error.retrySalt
         ? 'Cloud unavailable. Save here to start playing. Kotato will retry sign-up when you reconnect.'
-        : 'This profile needs a connection for its first sign-in on this device. You can still play as a guest.';
+        : accountConnectionMessage(error);
+      if (action==='signin' && error.reason==='offline' && navigator.onLine===false) {
+        form.dataset.reconnect='once';
+        status.textContent += ' Leave this form open to retry when you reconnect.';
+      }
     } else status.textContent = error.message;
   }
 }
@@ -488,10 +567,12 @@ function show(next) {
   panel.classList.toggle('wide', ['class', 'weapon', 'market', 'upgrade', 'achievements','leaderboard','bestiary','mastery','profile','movie','controls','weekly'].includes(mode));
   panel.classList.toggle('between', mode === 'market' || mode === 'upgrade');
   const accountScreen = ['welcome','signin','signup'].includes(mode);
-  panel.classList.toggle('account', accountScreen);
+  const copying = mode==='save-copy'||mode==='load-copy';
+  panel.classList.toggle('account', accountScreen||copying);
+  if(copying)renderOfflineCopy(mode==='load-copy');
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v18</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v19</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -512,7 +593,7 @@ function show(next) {
     const profile = loadouts[setupPlayer].profile;
     panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${starterWeaponIds.map(i=>{const item=weapons[i];return setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)}).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud backups</button><button data-command="versions">Update history <b>v18</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud backups</button><button data-command="versions">Update history <b>v19</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
@@ -4126,7 +4207,14 @@ async function resumeSession(ticket){
   return true;
 }
 
-addEventListener('online',()=>{if(online)void roomTick(online);});
+addEventListener('online',()=>{
+  if(online)void roomTick(online);
+  const form=$('kotato-login');
+  if(mode==='signin' && !document.hidden && form?.dataset?.reconnect==='once' && !form.dataset.busy) {
+    delete form.dataset.reconnect;
+    void submitAccount(form);
+  }
+});
 addEventListener('pageshow',()=>{if(online)void roomTick(online);});
 
 function safe(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -4182,6 +4270,7 @@ panel.addEventListener('input', event => {
   const field = event.target;
   const form = field.form;
   if (form?.id !== 'kotato-login' || form.dataset.busy) return;
+  delete form.dataset.reconnect;
   $('account-status').textContent = '';
   $('account-offline').hidden = true;
   $('check-accounts').hidden = true;
@@ -4196,6 +4285,7 @@ panel.addEventListener('focusout', event => {
   if (field.form?.id === 'kotato-login' && field.name === 'email' && field.value) checkEmail(field);
 });
 panel.addEventListener('submit', event => {
+  if(event.target.id==='offline-copy-form'){event.preventDefault();void submitOfflineCopy(event.target);return;}
   if(event.target.id==='recover-form'){event.preventDefault();void globalThis.kotatoPrefs?.submitRecovery(event.target);return;}
   if (event.target.id === 'kotato-login') {
     event.preventDefault();
@@ -4213,7 +4303,7 @@ panel.addEventListener('click', event => {
   const control = event.target.closest('button');
   if (!control) return;
   if (control.type === 'submit' && control.closest('form')) return;
-  if (['signin','signup','welcome'].includes(control.dataset.command)) {
+  if (['signin','signup','welcome','load-copy','save-copy'].includes(control.dataset.command)) {
     show(control.dataset.command);
     return;
   }

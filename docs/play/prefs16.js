@@ -202,7 +202,7 @@ globalThis.kotatoPrefs = (() => {
       <label>Achievement badge<select data-pref="badge"><option value="0">No badge</option>${achievements.map(([name,desc,done],i)=>`<option value="${i+1}" ${chosen(i+1,badge)} ${done(save)?'':'disabled'}>${name}${done(save)?'':' · Locked'}</option>`).join('')}</select></label>
       <button class="primary" data-pref="save-profile">Save profile</button>
       <button data-command="achievements">Achievements</button>
-      ${kotatoAccount.signedIn?'<button data-command="recovery-code">Account recovery</button>':'<p>Guest profile · Saved on this device</p>'}
+      ${kotatoAccount.signedIn?'<button data-command="save-copy">Save offline copy</button><button data-command="recovery-code">Account recovery</button>':'<p>Guest profile · Saved on this device</p>'}
       ${foot}</section></div>`;
     drawPortraits();
   }
@@ -261,6 +261,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [19,'Sign-in and cloud saves','Kotato retries interrupted sign-ins. If your device takes a moment to load a remembered login, Kotato tries again and keeps the session for your next visit.'],
       [18,'Replays & weapon stats','Open Movie to replay the final wave of a new run. Pause, scrub or change speed. Compare weapon accuracy and damage in Stats, results and Movie. Clips stay on the device where you played.'],
       [17,'Weekly Cup','Compete on Hard with a shared starter kit. Change private room rules, save five Practice builds, choose colorblind palettes and see arena weather and victory poses.'],
       [16,'Mutation','Explore four new arenas and eight new potatoes. Fight with five new weapons, try Practice, Hardcore or Infinite Boss Rush, and review your builds in Movie. Death lasts for the rest of a run. You can spectate surviving players.'],
@@ -269,7 +270,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Web game · v18')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Web game · v19')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

@@ -1,8 +1,19 @@
 # Kotato
 
-**[Play Kotato v18](https://hihihi909.github.io/kotato/play/index.html?update=18)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v19](https://hihihi909.github.io/kotato/play/index.html?update=19)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
+
+## v19 · Sign-in and cloud saves
+
+Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
+
+1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
+2. Transfer the file privately to your new device. Open [Kotato v19](https://hihihi909.github.io/kotato/play/index.html?update=19), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+
+The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
+
+**Can’t reach accounts?** Keep the app installed and keep its data. Run the [connection check](https://hihihi909.github.io/kotato/play/check.html). If `chatgpt.site` is blocked, cloud saves can still be unavailable even when the game opens. [Contact OpenAI Support](https://help.openai.com/) privately through the chat bubble and include the block page’s Ray ID if shown. Leave out personal details and save files. [More sign-in help](https://hihihi909.github.io/kotato/support/#connection)
 
 ## v18 · Replays and weapon charts
 
@@ -43,7 +54,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=18), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=19), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -55,7 +66,7 @@ Sign in once while connected to bring an existing cloud profile onto the device.
 
 ## Desktop downloads
 
-The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v18 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=18).
+The installers below follow the [latest desktop release](https://github.com/hihihi909/kotato/releases/latest). For the v19 features above, [play in your browser](https://hihihi909.github.io/kotato/play/index.html?update=19).
 
 | System | Download |
 | --- | --- |
@@ -65,4 +76,4 @@ The installers below follow the [latest desktop release](https://github.com/hihi
 
 ## Ideas for the next release
 
-Share a challenge seed with friends, practice against a specific boss or try an aim training course.
+Show the time of the last cloud save, preview a profile’s level before importing it, or let friends vote on the next arena between runs.
