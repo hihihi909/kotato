@@ -1,28 +1,36 @@
 # Kotato
 
-**[Play Kotato v19](https://hihihi909.github.io/kotato/play/index.html?update=19)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v20](https://hihihi909.github.io/kotato/play/index.html?update=20)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
-## Download Kotato v19
+## Download Kotato v20
 
 | Device | Get the app | Choose the right file |
 | --- | --- | --- |
-| Windows | [64-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-Windows-x64.exe) · [32-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-Windows-ia32.exe) | Check **System type** under **Settings → System → About** for 64-bit (x64) or 32-bit (x86). |
-| Mac | [Apple silicon DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-macOS-arm64.dmg) · [Intel DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-macOS-x64.dmg) | Check **About This Mac**. Choose Apple silicon for M‑series chips or Intel for Intel processors. |
-| Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/download/v1.0.19/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
+| Windows | [64-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-Windows-x64.exe) · [32-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-Windows-ia32.exe) | Check **System type** under **Settings → System → About** for 64-bit (x64) or 32-bit (x86). |
+| Mac | [Apple silicon DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-macOS-arm64.dmg) · [Intel DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-macOS-x64.dmg) | Check **About This Mac**. Choose Apple silicon for M‑series chips or Intel for Intel processors. |
+| Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
 | iPhone and iPad | [Install the web app](https://hihihi909.github.io/kotato/#install) | Native downloads need Apple’s approval. You can play offline with the Safari web app now. |
 
-[Desktop release v1.0.19 and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.19) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
+[Desktop release v1.0.20 and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.20) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
 
 The desktop apps include all the game files for offline solo and local co-op. **Keep your old app and browser data.** Local progress doesn’t move automatically. Wait for **Cloud saved** on the original device and sign in to the new app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+
+## v20 · Monsters in motion
+
+[Watch the five-second preview](https://hihihi909.github.io/kotato/#new) to see a Crawler scuttle, a Quickfoot bound and a Rock Brute stomp. Wounded monsters limp as they close in and slump to the ground when defeated.
+
+These changes are visual. A limp doesn’t slow an enemy down, and a falling monster stops being a threat as soon as it’s defeated. Hitboxes, attack timing and wave timers stay the same in solo and multiplayer.
+
+Open **Settings → Combat effects** and choose **Full** to see the new animations or **Reduced** for less movement.
 
 ## v19 · Sign-in and cloud saves
 
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v19](https://hihihi909.github.io/kotato/play/index.html?update=19), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v20](https://hihihi909.github.io/kotato/play/index.html?update=20), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -63,13 +71,13 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-For the developer, download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v19-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. Players will need a TestFlight invitation or an App Store link when the signed build is available.
+Developers can download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v20-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. Players will need a TestFlight invitation or an App Store link when the signed build is available.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=19), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=20), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -81,4 +89,4 @@ Sign in once while connected to bring an existing cloud profile onto the device.
 
 ## Ideas for the next release
 
-Show the time of the last cloud save, preview a profile’s level before importing it, or let friends vote on the next arena between runs.
+Add a slow-motion toggle to the Monster Guide, step through replays one frame at a time, or follow fresh tracks across the Frozen Caverns.
