@@ -438,9 +438,8 @@ globalThis.kotatoCombat16=(()=>{
         const rect=canvas.getBoundingClientRect?.();
         if(rect&&(rect.bottom<0||rect.top>globalThis.innerHeight))continue;
       }
-      const seconds=now/1000,angle=seconds*2.3+e.seed;
+      const seconds=now/1000;
       e.livePreview=!still;
-      e.y=canvas.height*.54+(still?0:Math.sin(angle)*4);
       g.clearRect(0,0,canvas.width,canvas.height);
       drawMonster(g,e,seconds);
     }

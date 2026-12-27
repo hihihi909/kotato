@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag
         required: true
-        default: v1.0.19
+        default: v1.0.20
 
 permissions:
   contents: read
@@ -86,5 +86,5 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v19 for desktop ($KOTATO_TAG)" --notes 'Kotato v19 for Windows, Linux, and Mac. Solo play works offline. For a first cloud sign-in and online multiplayer, the Kotato account server must be reachable. Keep your original device save. Windows installers are unsigned. The Mac builds are ad hoc signed and are not notarized by Apple.'
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v20 for desktop ($KOTATO_TAG)" --notes 'Kotato v20 for Windows, Linux, and Mac. Monsters have distinct strides, limp when wounded and slump when defeated. Solo play works offline. For a first cloud sign-in and online multiplayer, the Kotato account server must be reachable. Keep your original device save. Windows installers are unsigned. The Mac builds are ad hoc signed and are not notarized by Apple.'
           fi

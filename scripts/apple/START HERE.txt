@@ -1,6 +1,8 @@
 Kotato for iPhone and iPad
 ---------------------------
 
+This project builds Kotato 1.0.0 (20). Open a solo run to check monster strides, limping and defeat animations before distributing it.
+
 This folder is for the developer's Mac. Players install the iPhone app from Apple after you distribute a build.
 
 1. Open Kotato.xcodeproj in Xcode 26 or later. In Xcode Settings, use Apple Accounts to sign in to your enrolled team.

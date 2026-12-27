@@ -261,6 +261,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [20,'Monster movement','Watch crawlers scuttle, brutes stamp and wisps float. Wounded monsters limp and slump when defeated. The Monster guide shows each unlocked creature in motion.'],
       [19,'Sign-in and cloud saves','Kotato retries interrupted sign-ins. If your device takes a moment to load a remembered login, Kotato tries again and keeps the session for your next visit.'],
       [18,'Replays & weapon stats','Open Movie to replay the final wave of a new run. Pause, scrub or change speed. Compare weapon accuracy and damage in Stats, results and Movie. Clips stay on the device where you played.'],
       [17,'Weekly Cup','Compete on Hard with a shared starter kit. Change private room rules, save five Practice builds, choose colorblind palettes and see arena weather and victory poses.'],
@@ -270,7 +271,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Web game · v19')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Web game · v20')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

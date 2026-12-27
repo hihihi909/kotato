@@ -440,7 +440,7 @@ function renderAccount() {
         <button data-command="signup">Sign up</button>
         <button class="guest-play" data-command="guest">Play as guest</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v19 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v20 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -572,7 +572,7 @@ function show(next) {
   if(copying)renderOfflineCopy(mode==='load-copy');
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v19</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v20</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.needsSync?'':'hidden'}>Sync now</button>${kotatoAccount.signedIn?'<button data-command="signout">Sign out</button>':'<button data-command="welcome">Sign in / Sign up</button>'}</div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -593,7 +593,7 @@ function show(next) {
     const profile = loadouts[setupPlayer].profile;
     panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${starterWeaponIds.map(i=>{const item=weapons[i];return setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)}).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud backups</button><button data-command="versions">Update history <b>v19</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud backups</button><button data-command="versions">Update history <b>v20</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
@@ -1608,7 +1608,9 @@ function damageSlime(enemy, damage, critical = false, owner = null, weaponId) {
   const survival=isSurvival();
   const reward=survival?(enemy.boss?10:enemy.elite?3:enemy.brute?2:1):(enemy.boss?20:enemy.elite?8:enemy.brute?3:1);
   run.drops.push({ x: enemy.x, y: enemy.y, type: 'xp', value: reward+bonus });
-  if(run.effects.length<200)run.effects.push({type:'death',x:enemy.x,y:enemy.y,radius:enemy.r,life:.5,color:enemy.boss?'#8cdb67':enemy.elite?'#c8d86a':'#79bf4e',variant:enemy.eliteType??(enemy.boss?'boss':'slime')});
+  if(run.effects.length<200)run.effects.push({type:'death',x:enemy.x,y:enemy.y,radius:enemy.r,life:.5,
+    species:monsterType(enemy),seed:Math.floor((enemy.seed??0)*2)*.5,dir:Math.cos(enemy.face??0)<0?-1:1,
+    color:enemy.boss?'#8cdb67':enemy.elite?'#c8d86a':'#79bf4e',variant:enemy.eliteType??(enemy.boss?'boss':'slime')});
   if(enemy.splitter&&run.enemies.length<135)for(let i=0;i<2;i++){
     if(queueSlime('runner',{x:enemy.x+(i*2-1)*34,y:enemy.y+16}))run.warnings.at(-1).offspring=true;
   }
@@ -2312,7 +2314,7 @@ function drawProp(prop) {
 }
 
 // Normalized monster art is baked once per species (two variants for common enemies).
-// Combat rendering then uses a single detailed sprite and inexpensive state animation.
+// The torso, grasping arms and planted feet can move independently.
 const monsterSprites = new Map();
 const monsterUnit = 48;
 const monsterCanvasSize = 192;
@@ -2564,10 +2566,6 @@ function waveMonsterMouth(g,art){
 
 function paintWaveMonster(g,art,variant){
   g.save();
-  for(const side of [-1,1]){
-    if(art.limbs==='legs'){waveMonsterLimb(g,side,-.14,.61,art,'legs');waveMonsterLimb(g,side,.40,.52,art,'legs');}
-    else if(art.limbs){waveMonsterLimb(g,side,.29,art.limbs==='heavy'?.75:.65,art,art.limbs);}
-  }
   waveMonsterCrest(g,art);
   monsterSurface(g,art.shape,art.skin,art.rough??.26);
   g.save();monsterContour(g,art.shape,art.rough??.26);g.clip();
@@ -2601,11 +2599,8 @@ function buildMonsterSprite(type,variant){
   const large=['warden','hive','titan','maw'].includes(type);
   const fast=type==='runner'||type==='charger';
 
-  // Back limbs and growths define the silhouette before the main body is painted.
+  // The horns and growths stay attached to the torso.
   for(const side of [-1,1]){
-    if(armored||type==='charger'||type==='maw')monsterClaw(g,side*.94,.32,side,type==='warden'?.82:large?.74:.60,art.skin,true);
-    else if(fast){monsterClaw(g,side*.69,-.30,side,.66,art.skin,true);monsterClaw(g,side*.62,.52,side,.52,art.skin,true);}
-    else monsterClaw(g,side*.84,.48,side,type==='splitter'?.47:.42,art.skin);
     if(type==='charger'||type==='maw')monsterHorn(g,side*.62,-.80,side,large?.66:.61,.51,art.bone);
     else if(type==='warden')monsterHorn(g,side*.94,-.59,side,.84,.57,'#849a65');
     else if(type==='runner')monsterHorn(g,side*.53,-.64,side,.48,.35,'#84995d');
@@ -2770,8 +2765,183 @@ function getMonsterSprite(type,seed){
   const common=['crawler','runner','shooter','splitter','brute'].includes(type);
   const variant=common?Math.abs(Math.floor((seed??0)*2))%2:0;
   const key=type+':'+variant;
-  if(!monsterSprites.has(key))monsterSprites.set(key,buildMonsterSprite(type,variant));
+  if(!monsterSprites.has(key)){
+    const sprite=buildMonsterSprite(type,variant);
+    sprite.parts=buildMonsterLimbs(type);
+    monsterSprites.set(key,sprite);
+  }
   return monsterSprites.get(key);
+}
+
+// Length is one complete left/right stride, measured in body radii.
+const monsterGaits={
+  scuttle:{length:3.55,rate:16,spread:.71,lift:.28,bob:.075,rock:.095,arm:.32},
+  bound:  {length:4.65,rate:19,spread:.51,lift:.46,bob:.20,rock:.115,arm:.52},
+  lumber: {length:3.75,rate:7.5,spread:.61,lift:.35,bob:.145,rock:.16,arm:.37},
+  shuffle:{length:3.95,rate:11,spread:.52,lift:.27,bob:.10,rock:.105,arm:.28},
+  crawl:  {length:4.65,rate:10,spread:.60,lift:0,bob:.05,rock:.14,arm:.47},
+  hover:  {length:6.2,rate:4,spread:0,lift:0,bob:0,rock:.08,arm:0}
+};
+const monsterLocomotion={
+  crawler:'scuttle',splitter:'scuttle',burrower:'scuttle',broodling:'scuttle',queen:'scuttle',hive:'scuttle',
+  runner:'bound',stalker:'bound',
+  brute:'lumber',charger:'lumber',bulwark:'lumber',juggernaut:'lumber',warden:'lumber',titan:'lumber',maw:'lumber',
+  shooter:'shuffle',shaman:'shuffle',spitter:'shuffle',sentinel:'shuffle',detonator:'shuffle',
+  leech:'crawl',devourer:'crawl',wisp:'hover'
+};
+
+function buildMonsterLimbs(type){
+  const art=monsterArt[type],kind=monsterLocomotion[type],gait=monsterGaits[kind]??monsterGaits.shuffle;
+  const heavy=kind==='lumber',scuttles=kind==='scuttle',runner=kind==='bound';
+  const wide=bossTypes.includes(type)||type==='juggernaut'||type==='bulwark';
+  // Bake gradients, joints and claws only once. The left side mirrors the right.
+  function layer(paint){
+    const img=document.createElement('canvas');
+    img.width=img.height=96;
+    const g=img.getContext('2d');
+    g.translate(48,48);g.scale(48,48);paint(g);
+    return img;
+  }
+  const arm=kind==='hover'?null:layer(g=>{
+    if(art.limbs){
+      g.translate(-.75,0);
+      waveMonsterLimb(g,1,0,art.limbs==='tendrils'?.88:heavy?.84:.75,art,art.limbs);
+    }else if(scuttles){
+      g.translate(-.75,0);waveMonsterLimb(g,1,0,.77,art,'legs');
+    }else monsterClaw(g,0,0,1,heavy?.81:runner?.65:.54,art.skin,heavy||runner);
+  });
+  const foot=kind==='hover'||kind==='crawl'?null:layer(g=>{
+    // Ankle, bent hock, knuckle ridge and individual ivory nails.
+    const hide=art.skin;
+    monsterSurface(g,[[-.24,-.74],[.13,-.73],[.27,-.52],[.17,-.17],[.04,-.04],[-.23,-.14],[-.28,-.38]],hide,.24);
+    if(scuttles){
+      monsterSurface(g,[[-.23,-.4],[.14,-.54],[.39,-.42],[.52,-.12],[.37,-.03],[.23,-.25],[-.21,-.17]],hide,.15);
+      monsterPlate(g,[[.31,-.18],[.52,-.26],[.66,.04],[.39,-.01]],[hide[0],art.bone,hide[2]]);
+      return;
+    }
+    monsterSurface(g,[[-.30,-.03],[-.29,-.24],[-.13,-.40],[.12,-.36],[.31,-.27],[.42,-.08],[.27,.025],[-.17,.035]],hide,.21);
+    if(heavy)monsterPlate(g,[[-.29,-.27],[-.16,-.49],[.13,-.5],[.30,-.33],[.17,-.22],[-.11,-.19]],hide);
+    for(let i=0;i<(heavy?3:2);i++){
+      const x=-.16+i*(heavy?.195:.29);
+      monsterSurface(g,[[x,-.14],[x+.13,-.18],[x+.19,.045],[x+.02,.02]],['#fff4c9',art.bone,'#746b48'],.11,'#283222');
+    }
+  });
+  return {gait,kind,arm,foot,shoulder:wide?1.08:runner?.69:heavy?.89:scuttles?.82:.88,
+    footSize:heavy?1.14:runner?.94:1};
+}
+
+// Display-only state. Guests receive replacement enemies on each network update.
+// Preserve their foot contact phase between packets without adding data to saves.
+const monsterSteps=new WeakMap();
+function monsterPose(e,time,r,parts){
+  const seed=e.seed??0,{gait,kind}=parts,preview=e.preview||e.id==null;
+  const animated=save.effects&&!steadyPreviews?.matches&&(!e.preview||e.livePreview);
+  let s=monsterSteps.get(e);
+  if(!s){
+    s={x:e.x,y:e.y,last:time,clock:0,phase:seed,weight:0,dx:0,dy:0,lean:0};
+    monsterSteps.set(e,s);
+  }
+  const face=Math.cos(e.face??0);
+  if(!animated){
+    s.x=e.x;s.y=e.y;s.last=time;s.weight=0;s.dx=s.dy=s.lean=0;
+    s.step=s.swing=s.limp=0;s.lift=-.08;s.roll=0;s.sway=0;
+    return s;
+  }
+  if(preview){
+    s.clock=time;s.phase=time*gait.rate+seed;s.weight=1;s.dx=.55;s.dy=.45;s.lean=.04;
+  }else{
+    const dt=time-s.last,mx=e.x-s.x,my=e.y-s.y;
+    s.x=e.x;s.y=e.y;s.last=time;
+    if(mode==='play'&&dt>0&&dt<.32&&!online?.waiting&&!online?.failures){
+      const dist=Math.hypot(mx,my),speed=dist/dt;
+      const blend=1-Math.exp(-dt*17),moving=dist>.001&&speed<1600;
+      s.weight+=((moving?Math.min(1,speed/Math.max(34,(e.speed??100)*.55)):0)-s.weight)*blend;
+      if(moving){
+        s.dx+=(mx/dist-s.dx)*blend;s.dy+=(my/dist-s.dy)*blend;
+        s.phase+=Math.min(dist*fullCircle/(r*gait.length),dt*(kind==='bound'?26:20));
+      }
+      s.lean+=(face*.065+s.dx*(e.sprint>0?.19:.055)-s.lean)*blend;
+      s.clock+=dt;
+    }
+  }
+  const hurt=e.hp>0&&e.maxHp>0?minmax((.38-e.hp/e.maxHp)/.26,0,1):0;
+  const badSide=Math.sin(seed*5)<0?-1:1;
+  // A sore leg spends less time bearing weight. The shoulder on that side drops.
+  const a=s.phase+.33*hurt*badSide*Math.sin(s.phase);
+  const step=Math.sin(a),swing=Math.cos(a),breath=Math.sin(s.clock*3.25+seed);
+  const limp=hurt*badSide,load=hurt*(.5+.5*badSide*step);
+  s.step=step*s.weight;s.swing=swing*s.weight;s.limp=limp;
+  // Transfer the torso over the weight-bearing leg as the other knee rises.
+  s.sway=s.step*(kind==='crawl'?.18:kind==='lumber'?-.115:-.07)+.065*limp;
+  s.roll=s.lean-gait.rock*s.step+limp*.18-breath*.021;
+  const rebound=kind==='lumber'?Math.sqrt(Math.abs(step)):step*step;
+  s.lift=-.075-gait.bob*rebound*s.weight+.025*breath+.105*load;
+  if(kind==='hover'){
+    s.lift=-.22+.155*Math.sin(s.clock*4.2+seed)+.14*hurt;
+    s.roll+=.09*Math.sin(s.clock*3.3+seed);
+  }
+  if(e.hit>0){
+    const recoil=Math.min(1,e.hit*8);
+    s.lift-=.08*recoil;s.roll-=face*.13*recoil;
+  }
+  return s;
+}
+
+function drawMonsterLimbs(g,r,parts,s,fall=0){
+  if(!parts.arm)return;
+  const {arm,foot,shoulder,footSize,gait,kind}=parts;
+  const crab=kind==='scuttle',heavy=kind==='lumber';
+  g.save();
+  g.scale(r,r);
+  for(let side=-1;side<=1;side+=2){
+    const step=side*s.step,swing=side*s.swing;
+    const sore=Math.max(0,s.limp*side);
+    const lift=Math.max(0,step)*(1-.58*sore);
+    // During contact the paw travels backward relative to the body. On the
+    // return stroke the ankle curls, clears the ground, then plants again.
+    if(foot){
+      const x=side*(gait.spread+lift*.10+.13*fall)-s.dx*swing*.37;
+      const y=1.095-gait.lift*lift-s.dy*swing*.165-.12*fall;
+      if(heavy&&lift<.32&&!fall)ellipse(g,'#11130ec4',x,y-.012,.49,.094);
+      g.save();g.translate(x,y);g.scale(side*footSize,footSize);
+      g.rotate(-lift*.38+fall*.53);
+      g.drawImage(foot,-1,-1,2,2);
+      g.restore();
+    }
+    const reach=crab?.18:heavy?.105:.14;
+    const x=side*(shoulder+.055*step+.14*fall)+s.sway+s.dx*swing*reach;
+    const y=(crab?.34:heavy?.37:.31)+s.lift+side*s.roll*.52+step*reach+.12*fall;
+    g.save();g.translate(x,y);g.scale(side,1);
+    g.rotate((crab?.18:0)+swing*gait.arm+sore*.38+fall*(crab?.24:.64));
+    g.drawImage(arm,-1,-1,2,2);
+    g.restore();
+  }
+  g.restore();
+}
+
+// A defeated enemy has already left the simulation. Let its knees fold and
+// its head tip over on the ground layer, behind loot, characters and bullets.
+function drawMonsterSlump(g,effect,progress){
+  if(!effect.species||!Object.hasOwn(monsterArt,effect.species)||!save.effects||steadyPreviews?.matches||progress>=1)return;
+  const sprite=getMonsterSprite(effect.species,effect.seed),r=effect.radius??16;
+  const dir=effect.dir===-1?-1:1;
+  const t=minmax(progress/.64,0,1),fall=t*t*(3-2*t);
+  const impact=Math.max(0,1-Math.abs(progress-.62)*7);
+  const pose={sway:dir*.14*fall,lift:-.06+.23*fall,roll:0,limp:0,step:0,swing:0,dx:0,dy:0};
+  g.save();
+  g.translate(effect.x,effect.y);
+  g.globalAlpha*=.86*minmax((1-progress)/.55,0,1);
+  ellipse(g,'#16201ca8',0,.78*r,r*(1+.19*impact),r*.39);
+  drawMonsterLimbs(g,r,sprite.parts,pose,fall);
+  g.translate(dir*r*.31*fall,r*(pose.lift+.13*impact-.095*Math.sin(Math.PI*t*2)));
+  g.rotate(dir*(.09+fall*1.02+.055*impact));
+  const d=r*monsterCanvasSize/monsterUnit*(1-.14*fall);
+  g.drawImage(sprite.canvas,-d/2,-d/2,d,d);
+  if(['queen','devourer','juggernaut'].includes(effect.species)){
+    g.scale(1-.14*fall,1-.14*fall);
+    combat16?.monsterDetail(g,{type:effect.species,r},0);
+  }
+  g.restore();
 }
 
 // Accept arbitrary canvas contexts so the field guide can show the exact in-game art.
@@ -2782,8 +2952,9 @@ function drawMonster(g,e,time=0){
   const tone=e.phaseTwo?'#ff7349':e.boss?'#f0ba70':eliteTone??'#d3c181';
   g.save();g.translate(e.x,e.y);
   if(e.underground>0){combat16?.drawTunnel(g,e,time);g.restore();return;}
-  if(type==='wisp')castShadow(g,2,r*.62,r*.81,r*.44,r*.6);
-  else castShadow(g,3,6,r*1.14,r*.76,r*.4);
+  const pose=monsterPose(e,time,r,sprite.parts);
+  if(type==='wisp')castShadow(g,2,r*.69,r*(.79+pose.lift*.28),r*.38,r*.6);
+  else castShadow(g,0,r*.83,r*1.08,r*.43,r*.25);
   // Elite markings stay constant throughout the attack cycle.
   if(!preview&&(e.boss||e.elite)){
     if(e.boss)glow(g,0,0,r*1.95,tone,.23);
@@ -2798,13 +2969,10 @@ function drawMonster(g,e,time=0){
     }
   }
   if(!preview&&e.slowTime>0){g.strokeStyle='#80c3d8b8';g.lineWidth=2;g.beginPath();g.arc(0,r*.12,r*1.12,0,fullCircle);g.stroke();}
+  drawMonsterLimbs(g,r,sprite.parts,pose);
   g.save();
-  if(save.effects&&(!preview||e.livePreview)){
-    const stride=Math.sin(time*(e.runner?12:7)+seed);
-    g.translate(0,type==='wisp'?-r*.17-Math.abs(stride)*2.2:-Math.abs(stride)*(e.runner?2.4:1.3));g.scale(1+stride*.012,1-stride*.010);
-    if(e.hit>0){const squash=Math.min(.07,e.hit*.36);g.scale(1+squash,1-squash*.55);}
-  }
-  g.rotate(preview?(e.livePreview?Math.sin(time*1.65+seed)*.125:-.07):Math.cos(e.face??0)*.19);
+  g.translate(r*pose.sway,r*pose.lift);
+  g.rotate(pose.roll);
   const diameter=r*monsterCanvasSize/monsterUnit;
   g.drawImage(sprite.canvas,-diameter/2,-diameter/2,diameter,diameter);
   if(!preview&&e.hit>0){
@@ -3584,6 +3752,11 @@ function drawBattleEffect(effect,now){
   }else if(type==='death'){
     const progress=effectProgress(effect,now,.5),r=effect.radius??15,color=effect.color??'#8bc653';
     ctx.globalAlpha=(1-progress)*.76;ellipse(ctx,'#263722',x,y+r*.18,r*(1+progress*.48),r*.48);ellipse(ctx,color,x,y+r*.15,r*(.82+progress*.28),r*Math.max(.08,.67*(1-progress)));
+    if(effect.species){
+      ctx.globalAlpha=1;
+      drawMonsterSlump(ctx,effect,progress);
+      ctx.globalAlpha=(1-progress)*.76;
+    }
     if(save.effects){
       const count=effect.variant==='boss'?13:7;
       for(let i=0;i<count;i++){
@@ -3818,6 +3991,7 @@ function draw(now) {
   globalThis.kotatoWorld?.floorLight(now);
   if(mode==='play')globalThis.kotatoVisual?.weather(now);
   drawGroundEffects();
+  for(const effect of run.effects)if(effect.type==='death'&&effect.species)drawBattleEffect(effect,now);
   for(const warning of run.warnings)drawSpawnMark(warning,now);
   for(const enemy of run.enemies)if(enemy.spawnMark>0)drawSpawnMark({x:enemy.spawnX??enemy.x,y:enemy.spawnY??enemy.y,r:enemy.r,time:enemy.spawnMark,bossIndex:enemy.boss?enemy.bossIndex:undefined},now,true);
   for(const prop of run.props??[])if(visibleActor(prop,32))drawProp(prop);
@@ -3858,7 +4032,7 @@ function draw(now) {
   });
   ctx.globalAlpha = 1;
   for (const shot of run.shots) drawShot(shot,now);
-  for (const effect of run.effects) drawBattleEffect(effect,now);
+  for (const effect of run.effects) if(effect.type!=='death'||!effect.species)drawBattleEffect(effect,now);
   for (const q of run.particles) if(visibleActor(q,5))box(ctx,q.color,q.x,q.y,2,2);
   if (mode === 'play') { ctx.setTransform(scale, 0, 0, scale, 0, 0); radar(); globalThis.kotatoReplay?.capture(now); }
   requestAnimationFrame(draw);
@@ -4066,7 +4240,12 @@ function receiveFrame(room, frame) {
       item.y = previous.y;
     };
     next.team.forEach((p, i) => blend(p, previousTeam[i]));
-    next.enemies.forEach(e => blend(e, previousEnemies.get(e.id)));
+    next.enemies.forEach(e => {
+      const previous=previousEnemies.get(e.id);
+      blend(e,previous);
+      const gait=monsterSteps.get(previous);
+      if(gait)monsterSteps.set(e,gait);
+    });
   }
   run = next;
   if(changedMap)paintFloor();

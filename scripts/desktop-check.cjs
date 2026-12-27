@@ -9,13 +9,13 @@ module.exports = async function check(win, game, url) {
   await win.loadURL(url);
   const report = await view.executeJavaScript('('+exercise.toString()+')()');
   assert.equal(report.origin,'kotato://game');
-  assert.equal(report.release,19);
+  assert.equal(report.release,20);
   assert.equal(report.canPlay,true);
   assert.equal(report.media,true);
   assert.equal(report.storage,true);
   assert.equal(report.crypto,true);
   assert.equal(report.host,'https://kotato-online.smilingether32.chatgpt.site');
-  console.log('PASS packaged v19 offline battle, game assets, isolated storage and account origin',report);
+  console.log('PASS packaged v20 offline battle, game assets, isolated storage and account origin',report);
 };
 
 async function exercise(){
@@ -40,7 +40,7 @@ async function exercise(){
   find('[data-command="weekly"]').click();
   await waitFor(()=>find('[data-cup="practice"]'));
   find('[data-cup="practice"]').click();
-  await waitFor(()=>mode==='play');
+  await waitFor(()=>mode==='play' && run.enemies.some(enemy=>enemy.hp>0));
   const start=run.time;
   await waitFor(()=>run.time<start-0.2);
   return {origin:location.origin,release,media,storage,crypto:!!crypto.subtle,host:quarryRooms.server,canPlay:mode==='play'};
