@@ -1,6 +1,6 @@
 # Kotato
 
-**[Play on Firebase](https://kotato-game.web.app/)** · [Download Kotato](https://kotato-game.web.app/download/)
+**[Play Kotato v21 on Firebase](https://kotato-game.web.app/index.html?update=21)** · [Download Kotato](https://kotato-game.web.app/download/)
 
 [Play Kotato v21 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=21) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
@@ -18,16 +18,16 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 
 [See the new tracks](docs/graphics/tracks-v21.png) · [Guest transfer help](https://hihihi909.github.io/kotato/support/#guest)
 
-## Download Kotato v20
+## Download Kotato v21
 
 | Device | Get the app | Choose the right file |
 | --- | --- | --- |
-| Windows | [64-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-Windows-x64.exe) · [32-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-Windows-ia32.exe) | Check **System type** under **Settings → System → About** for 64-bit (x64) or 32-bit (x86). |
-| Mac | [Apple silicon DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-macOS-arm64.dmg) · [Intel DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-macOS-x64.dmg) | Check **About This Mac**. Choose Apple silicon for M‑series chips or Intel for Intel processors. |
-| Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/download/v1.0.20/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
+| Windows | [64-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.21/Kotato-Windows-x64.exe) · [32-bit EXE](https://github.com/hihihi909/kotato/releases/download/v1.0.21/Kotato-Windows-ia32.exe) | Check **System type** under **Settings → System → About** for 64-bit (x64) or 32-bit (x86). |
+| Mac | [Apple silicon DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.21/Kotato-macOS-arm64.dmg) · [Intel DMG](https://github.com/hihihi909/kotato/releases/download/v1.0.21/Kotato-macOS-x64.dmg) | Check **About This Mac**. Choose Apple silicon for M‑series chips or Intel for Intel processors. |
+| Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/download/v1.0.21/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
 | iPhone and iPad | [Install the web app](https://hihihi909.github.io/kotato/#install) | Native downloads need Apple’s approval. You can play offline with the Safari web app now. |
 
-[Desktop release v1.0.20 and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.20) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
+[Desktop release v1.0.21 and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.21) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
 
 The desktop apps include all the game files for offline solo and local co-op.
 
@@ -44,7 +44,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v20](https://hihihi909.github.io/kotato/play/index.html?update=21), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v21](https://hihihi909.github.io/kotato/play/index.html?update=21), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -85,7 +85,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v20-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. Players will need a TestFlight invitation or an App Store link when the signed build is available.
+Developers can download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v21-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. Players will need a TestFlight invitation or an App Store link when the signed build is available.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
@@ -99,7 +99,7 @@ Open Kotato online and wait for **Offline ready** on the welcome screen. If you 
 
 Sign in once while connected to bring an existing cloud profile onto the device. You can also create a new profile offline. Solo and local co-op work offline. To play with friends on other devices, you need a connection to the room server.
 
-**Sync pending** means your progress is on this device. The signed-in game retries automatically when the account server is reachable. Wait for **Cloud saved** before switching devices. Guest progress stays local.
+**Sync pending** means your progress is on this device. The signed-in game retries automatically when the account server is reachable. Wait for **Cloud saved** before switching devices. Guest progress stays local until you choose to transfer it.
 
 ## Ideas for the next release
 
