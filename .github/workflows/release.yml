@@ -8,6 +8,10 @@ on:
         description: Existing release tag on main
         required: true
         default: v1.0.23
+      intel_cross_build:
+        description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,7 +57,7 @@ jobs:
           - { runner: ubuntu-24.04, target: linux, arch: x64, file: Kotato-Linux-x64.AppImage }
           - { runner: macos-15-intel, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
           - { runner: macos-15, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ (inputs.intel_cross_build && matrix.arch == 'arm64') && 'macos-15-intel' || matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -131,7 +135,7 @@ jobs:
           files=(Kotato-Windows-x64.exe Kotato-Windows-ia32.exe Kotato-Linux-x64.AppImage Kotato-macOS-x64.dmg Kotato-macOS-arm64.dmg Kotato-update.json Kotato-game.gz)
           sha256sum "${files[@]}" > SHA256SUMS.txt
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+            echo "Skipping an existing release to preserve its signed update and checksums."
           else
             gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Sign in or sign up to play. You can create a profile offline, bring old progress into it during sign-up and sync when connected. Guest play is retired. On v22, reopen Kotato online to get this game update. Windows, Mac and Linux players on v21 or earlier need to install v23 once. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
 
