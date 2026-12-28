@@ -16,7 +16,7 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 
 **Offline?** You can sign up and save on this device, or sign in to a profile already stored here. Kotato retries pending sign-ups and saves when the account service reconnects. You can still [open an offline copy](https://hihihi909.github.io/kotato/support/#copy) on another device.
 
-## Download Kotato for desktop
+## Download Kotato v23 for desktop
 
 **Already on desktop v22?** Open Kotato online and let it download v23. The update takes effect the next time you open the app. On v21 or earlier, install v23 once on the same computer. Keep your game data. You don’t need to uninstall the old app.
 
@@ -27,7 +27,7 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 | Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
 | iPhone and iPad | [Install the web app](https://hihihi909.github.io/kotato/#install) | Native downloads need Apple’s approval. You can play offline with the Safari web app now. |
 
-[Latest desktop release and checksums](https://github.com/hihihi909/kotato/releases/latest) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
+[v23 release notes and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.23) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
 
 The desktop apps include all the game files for offline solo and local co-op.
 
@@ -104,7 +104,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v21-preview-2/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [iPhone and iPad offline tests](https://github.com/hihihi909/kotato/actions/runs/52203962336) and [unsigned archive check](https://github.com/hihihi909/kotato/actions/runs/52204004808) passed for this kit. Players will need a TestFlight invitation or an App Store link when the signed build is available.
+Developers can download the [v23 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v23-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [iPhone and iPad offline tests](https://github.com/hihihi909/kotato/actions/runs/52231599221) and [unsigned archive check](https://github.com/hihihi909/kotato/actions/runs/52233140587) passed for this kit. Players will need a TestFlight invitation or an App Store link when the signed build is available.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
