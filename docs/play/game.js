@@ -466,7 +466,7 @@ function renderAccount() {
         <button class="primary" data-command="signin">Sign in</button>
         <button data-command="signup">Sign up</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v24 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v25 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -602,7 +602,7 @@ function show(next) {
   if(copying)renderOfflineCopy(mode==='load-copy');
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v24</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.canRetry?'':'hidden'}>Sync now</button><button data-command="signout">Sign out</button></div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v25</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.canRetry?'':'hidden'}>Sync now</button><button data-command="signout">Sign out</button></div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -624,7 +624,7 @@ function show(next) {
     const profile = loadouts[setupPlayer].profile;
     panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${starterWeaponIds.map(i=>{const item=weapons[i];return setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)}).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud save history</button><button data-command="versions">Update history <b>v24</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud save history</button><button data-command="versions">Update history <b>v25</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
@@ -731,6 +731,7 @@ function recordRunResult(won,seat=0){
     return;
   }
   const mine=run.team[seat];
+  const finishSkins=globalThis.kotatoForge?.trackSkins(seat);
   const kills=isCompetitive()?(mine?.kills??0):run.kills;
   save.best=Math.max(save.best,kills);
   // The same profile owns both local players. Online profiles only receive
@@ -757,6 +758,7 @@ function recordRunResult(won,seat=0){
     if(online)save.onlineWins++;
   }
   if(online)save.lastRoomResult=online.match??online.code;
+  finishSkins?.();
   persist();
 }
 
@@ -1081,7 +1083,7 @@ function weaponRack(player, editable) {
       ${weaponDemo(slot)}
       <div><strong>${weapon.name} ${roman(slot.rank)}</strong><small>${weaponDamage(weapon,slot.rank,player)} damage · ${weaponCooldown(weapon,slot.rank,player).toFixed(2)}s · ${Math.round(weapon.range*player.range)} range</small>
         <small>${weapon.description}</small>
-        ${slot.rank===4 ? `<small>Evolution requires three weapons of this type and ${evolutionPrice} scrap.</small>` : ''}
+        ${globalThis.kotatoForge?.inspect(player,slot)??(slot.rank===4 ? `<small>Evolution requires three weapons of this type and ${evolutionPrice} scrap.</small>` : '')}
       </div>
       <div class="rack-actions">${actions}</div>
     </div>
@@ -1203,6 +1205,7 @@ function trade(seat, op, i) {
     p.kit.splice(j, 1);
   } else if(op==='evolve'&&canEvolve(p,i)){
     p.scrap-=evolutionPrice;slot.rank=5;
+    globalThis.kotatoForge?.evolve(p,seat,i);
   } else if(op==='lock'&&run.market[seat][i]!=null) {
     p.locks[i]=!p.locks[i];
   } else if (op === 'reroll' && p.scrap >= rerollPrice(p) && run.market[seat].some((_,i)=>!p.locks[i])) {
@@ -3109,10 +3112,10 @@ function avatarCrack(g,points,material){
   avatarLine(g,points.map(([x,y])=>[x-.48,y-.45]),hot?(material==='ember'?'#ffad64':'#c39bea'):'#e7c99a88',.75);
 }
 
-function drawAvatarSkin(g,profile,outfit){
-  const [light,shadow,deep]=avatarMaterials[outfit.material];
+function drawAvatarSkin(g,profile,outfit,cosmetic){
+  const [light,shadow,deep,tint=profile.tint]=globalThis.kotatoForge?.palette(cosmetic)??avatarMaterials[outfit.material];
   const skin=g.createRadialGradient(-12,-18,1,0,0,38);
-  skin.addColorStop(0,light);skin.addColorStop(.40,profile.tint);skin.addColorStop(.82,shadow);skin.addColorStop(1,deep);
+  skin.addColorStop(0,light);skin.addColorStop(.40,tint);skin.addColorStop(.82,shadow);skin.addColorStop(1,deep);
   avatarOutline(g,outfit);g.fillStyle=skin;g.fill();g.save();g.clip();
   // Soft irregular shading makes the surface feel like a weathered tuber.
   ellipse(g,'#f7dfac20',-11,-14,13,9);
@@ -3321,12 +3324,12 @@ function drawGearLayers(g,{helmet,armor,charm,lens,belt}){
   }
 }
 
-function drawBody(g,profile,stride=0,actor=null,now=0,worn=visibleGear(actor)){
+function drawBody(g,profile,stride=0,actor=null,now=0,worn=visibleGear(actor),cosmetic=actor?.cosmetic){
   const outfit=avatarOutfits[profile.name]??avatarOutfits.Quarryhand;
   const [,width,height,accent]=characterLooks[outfit.seed]??characterLooks[0];
   const hurt=Boolean(actor&&actor.inv>.45),sway=actor&&save.effects?Math.sin(stride)*.045:0;
   g.save();g.rotate(.09+sway-(hurt?.06:0));g.scale(width,height);
-  drawAvatarSkin(g,profile,outfit);
+  drawAvatarSkin(g,profile,outfit,cosmetic);
   g.save();g.scale(.95,.95);avatarAdornment(g,profile,outfit,accent);g.restore();
   g.save();g.translate(0,1);g.scale(.92,.92);drawAvatarFace(g,profile,outfit,actor,now,accent);g.restore();
   globalThis.kotatoWorld?.face(g,outfit.gear,actor,now);
@@ -3423,8 +3426,9 @@ function drawPortraits(){
     const scale=Math.min(canvas.width/72,canvas.height/73);
     g.clearRect(0,0,canvas.width,canvas.height);g.save();g.translate(canvas.width/2,canvas.height*.49);g.scale(scale,scale);
     const actor=run?.team?.[Number(canvas.dataset.avatarSeat)],worn=visibleGear(actor);
-    ellipse(g,'#13110d88',2,25,28,7);drawAvatarLimbs(g,profile,0,worn.boots);drawBody(g,profile,0,actor,0,worn);
-    globalThis.kotatoJourney?.drawStyle(g,Number(canvas.dataset.stylePreview ?? actor?.cosmetic ?? globalThis.kotatoJourney?.chosen(Number(canvas.dataset.portrait)) ?? 0));
+    const cosmetic=Number(canvas.dataset.stylePreview ?? actor?.cosmetic ?? globalThis.kotatoJourney?.chosen(Number(canvas.dataset.portrait)) ?? 0);
+    ellipse(g,'#13110d88',2,25,28,7);drawAvatarLimbs(g,profile,0,worn.boots);drawBody(g,profile,0,actor,0,worn,cosmetic);
+    globalThis.kotatoJourney?.drawStyle(g,cosmetic);
     g.restore();
   }
   if(mode==='weapon')return;
@@ -3679,7 +3683,8 @@ function drawWeaponGraphic(g,w,slot){
   const {sprite,muzzle}=weaponArt(w.name);g.drawImage(sprite,-19,-19,58,38);
   combat16?.reload(g,w,slot,muzzle);
   if(slot.evolved||slot.rank>4){
-    ellipse(g,'#382847',-7,-4.5,3,3);ellipse(g,'#e3baf2',-7,-4.5,1.7,1.7);glow(g,-7,-4.5,11,'#d5b5f5',.26);
+    if(globalThis.kotatoForge)globalThis.kotatoForge.power(g,w,slot,muzzle);
+    else {ellipse(g,'#382847',-7,-4.5,3,3);ellipse(g,'#e3baf2',-7,-4.5,1.7,1.7);}
   }
   if(slot.flash>.04){
     const flare=minmax(slot.flash/.12,0,1),flashColor=w.pattern==='laser'?'#90ebf5':w.pattern==='flame'?'#f2a456':'#ffad6b';
@@ -3997,6 +4002,7 @@ function drawGroundEffects(){
 
 function draw(now) {
   if(globalThis.kotatoPrefs?.drawFrame(now)===false){requestAnimationFrame(draw);return;}
+  globalThis.kotatoForge?.tick(now);
   if(mode==='play')combat16?.listen();
   if(mode==='won')globalThis.kotatoVisual?.celebrate(now);
   if(mode==='bestiary')combat16?.animateGuide(now);
@@ -4191,6 +4197,7 @@ function connection(text) {
 function leaveRoom(send = true) {
   const room = online;
   online = null;
+  globalThis.kotatoChat?.reset();
   onlineIntent = '';
   joining = '';
   try{sessionStorage.removeItem('kotato-room');}catch{}
@@ -4286,6 +4293,8 @@ function receiveFrame(room, frame) {
       if(gait)monsterSteps.set(e,gait);
     });
   }
+  if(room.role==='guest'&&mode==='market'&&frame.mode==='market'&&next.wave===run.wave)
+    globalThis.kotatoForge?.syncEvolutions(previousTeam,next.team);
   run = next;
   if(changedMap)paintFloor();
   // A guest or a returning host may first receive the shop or results

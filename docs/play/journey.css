@@ -100,3 +100,14 @@
   .panel:has(.home-menu) h1 { margin:5px 0 14px; font-size:42px; }
   .panel:has(.home-menu) .menu-record { display:none; }
 }
+
+.backup-list .favorites-head {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 0 2px; color:var(--amber); font-size:16px;
+}
+.favorites-head b { background:#181f14; padding:3px 10px; border-radius:20px; font-variant-numeric:tabular-nums; }
+.backup-list .save-slot[data-star="true"] { background:linear-gradient(115deg,#4e4326,#303423); border-color:#caa86d; }
+.backup-list .save-star,.backup-list .save-protect { color:var(--amber); }
+.backup-list .save-protect[aria-pressed="true"] { border-color:var(--amber); background:#4e4326; }
+.backup-list .save-slot { flex-wrap:wrap; }
+.backup-list button:disabled { cursor:default; opacity:.65; }

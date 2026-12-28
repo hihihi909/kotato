@@ -49,6 +49,7 @@ globalThis.kotatoOnline = (() => {
     void roomTick(online);
   }
   function bind(){
+    globalThis.kotatoChat?.bind();
     globalThis.kotatoPrivate?.bind();
     field.insertAdjacentHTML?.('afterend',`<div id="party-calls" hidden>
       <button type="button" id="call-toggle" aria-controls="call-wheel" aria-expanded="false" title="Ping wheel · P, then 1–4">Ping</button>
@@ -77,7 +78,7 @@ globalThis.kotatoOnline = (() => {
     if(box.hidden&&open)toggle(false);
     const calls=playing&&online ? run.team.flatMap((p,i)=>{
       const kind=p.signal?.kind;
-      if(p.hp<=0||!validCall(kind))return [];
+      if(p.hp<=0||!validCall(kind)||globalThis.kotatoChat?.muted(p))return [];
       return ['P'+(i+1)+' · '+label(p)+' — '+labels[kind]];
     }):[];
     signal.hidden=!calls.length;
@@ -86,7 +87,7 @@ globalThis.kotatoOnline = (() => {
   }
   function drawLabel(g,p,i) {
     const kind=p.signal?.kind;
-    const callout=validCall(kind)?labels[kind]:'';
+    const callout=validCall(kind)&&!globalThis.kotatoChat?.muted(p)?labels[kind]:'';
     const color=callout?ink[kind]:['#ffe5a6','#b5ef9d','#94e2ff','#dcb1ff'][i];
     const name=run.team.length>1?'P'+(i+1)+' · '+label(p):label(p);
     const s=Math.max(.64,view.scale);
@@ -128,6 +129,7 @@ globalThis.kotatoOnline = (() => {
     box.innerHTML=mine+others;
   }
   function sample(room,elapsed){
+    globalThis.kotatoChat?.sample(room);
     room.latency=Math.min(9999,Math.max(1,Math.round(room.latency?room.latency*.72+elapsed*.28:elapsed)));
     if(mode==='lobby')lobby(room);
     else if(result())partyStatus(room);
@@ -216,6 +218,7 @@ globalThis.kotatoOnline = (() => {
         <div class="actions"><button data-command="friends">Friends</button><button data-command="${online?'lobby':'leaderboard'}">${online?'Back to lobby':'World rankings'}</button></div>`;
       void ranking();
     }
+    globalThis.kotatoChat?.screen();
   }
   function handle(button) {
     const command=button.dataset.command;

@@ -1,12 +1,20 @@
 # Kotato
 
-**[Play Kotato v24 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=24)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v25 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=25)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 [Firebase web game](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
 **Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+
+## v25 · Boss battles, skins and private chat
+
+- **Protect a save.** Open **Settings → Cloud save history**, choose a copy and select **Star and protect**. Up to five favorites stay in their slots when other saves rotate.
+- **Chat in a private room.** Talk to the players who joined the invite and mute individual players’ messages and pings for that room. The battle continues while chat is open. Avoid sharing personal details. [Chat and reporting](https://hihihi909.github.io/kotato/support/#chat)
+- **Watch your weapons evolve.** See the upgrade on your potato when you evolve a weapon in the shop. Reduced effects keep the upgraded look.
+- **Replay a boss fight.** In **Movie**, choose a recorded run and jump to a boss encounter or its second phase on the device where you played.
+- **Earn four skins.** Get Deep Diver at 75 total kills, Riftborn at 150 kills in one run, Icebound at 300 mastery XP on a potato and Eclipse at one campaign win. Equip your unlocks in **Mastery**. Your earlier progress counts.
 
 ## v24 · Google sign-in, save history and player reports
 
@@ -22,7 +30,7 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 
 **Offline?** You can sign up and save on this device, or sign in to a profile already stored here. Kotato retries pending sign-ups and saves when the account service reconnects. You can still [open an offline copy](https://hihihi909.github.io/kotato/support/#copy) on another device.
 
-## Download Kotato v24 for desktop
+## Download Kotato v25 for desktop
 
 **Already on desktop v22 or newer?** Open Kotato online to download available game updates. Each update takes effect the next time you open the app. On v21 or earlier, install the latest desktop version once on the same computer. Keep your game data. You don’t need to uninstall the old app.
 
@@ -69,7 +77,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v24](https://hihihi909.github.io/kotato/play/index.html?update=24), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v25](https://hihihi909.github.io/kotato/play/index.html?update=25), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -118,7 +126,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=24), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=25), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -136,4 +144,4 @@ The desktop launcher checks the signature using `desktop-update.pub`. Keep the m
 
 ## Ideas for the next release
 
-Let players star a favorite save, mute room pings and tag a replay for practice.
+Try a boss practice arena for discovered enemies, custom names for favorite saves and a quick chat wheel for controllers.

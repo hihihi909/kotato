@@ -61,7 +61,7 @@ const kotatoAccount = (() => {
       const values={};
       for(const [k,v] of Object.entries(source[key]||{})){
         if(key==='monsterKills' ? (!/^[a-z][a-zA-Z0-9_-]{0,23}$/.test(k) || k in Object.prototype) : !/^(?:[0-9]|[12][0-9]|3[0-7])$/.test(k)) continue;
-        if(Number.isSafeInteger(v) && v>=0 && v<=(key==='cosmetics'?6:1e10)) values[k]=v;
+        if(Number.isSafeInteger(v) && v>=0 && v<=(key==='cosmetics'?10:1e10)) values[k]=v;
         if(Object.keys(values).length>=64)break;
       }
       next[key]=values;

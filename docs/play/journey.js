@@ -20,7 +20,8 @@ globalThis.kotatoJourney = (() => {
   const xp = i => number(save.mastery?.[i]);
   const level = i => thresholds.filter(n=>n<=xp(i)).length;
   const open = i => !!classes[i] && (!classes[i].opens || classes[i].opens(save));
-  const unlocked = (i,id) => finishes[id] && (id<4 ? level(i)>=finishes[id][2] : !!(save.rewardMask & (1<<id)));
+  const unlocked = (i,id) => id>=7 ? globalThis.kotatoForge?.unlocked(i,id) :
+    finishes[id] && (id<4 ? level(i)>=finishes[id][2] : !!(save.rewardMask & (1<<id)));
   const chosen = i => unlocked(i,save.cosmetics?.[i]) ? save.cosmetics[i] : 0;
   const dayId = () => Math.floor(Date.now()/86400000);
   let selected=0, selectedBackup=null, history=null, backupPage=0, lastResult='', checkpointWarning='';
@@ -77,6 +78,7 @@ globalThis.kotatoJourney = (() => {
   }
 
   function drawStyle(g,id,now=0) {
+    if(id>=7)return globalThis.kotatoForge?.ornament(g,id,now);
     if (!id || !finishes[id]) return;
     const tone=finishes[id][1];
     g.save();
@@ -133,7 +135,9 @@ globalThis.kotatoJourney = (() => {
       ${meter(next?xp(i)-thresholds[rank-1]:1,next?next-thresholds[rank-1]:1)}
       <p>Finish a run to earn 1 XP per kill and 10 per wave survived with this potato.</p>
       <label>Character<select data-mastery-select>${classes.map((item,k)=>`<option value="${k}" ${k===i?'selected':''} ${open(k)?'':'disabled'}>${item.name} · ${open(k)?'Rank '+level(k):'Locked'}</option>`).join('')}</select></label>
-      </section><section class="style-list"><h3>Cosmetics</h3>
+      </section>
+      ${globalThis.kotatoForge?.collection(i,chosen(i))??''}
+      <section class="style-list"><h3>Cosmetics</h3>
         ${finishes.map(([name,tint,required],id)=>`<button data-style="${id}" aria-pressed="${chosen(i)===id}" ${unlocked(i,id)?'':'disabled'}>
           <i style="--stone:${tint}"></i><b>${name}</b><small>${chosen(i)===id?'Equipped':unlocked(i,id)?'Equip':required?'Rank '+required:'Daily challenge'}</small></button>`).join('')}
         <button data-command="daily">Today’s challenge</button>
@@ -231,26 +235,33 @@ globalThis.kotatoJourney = (() => {
       <button data-command="settings">Back</button></div><div class="backup-list" id="saved-versions"></div>`;
     const region=$('saved-versions');
     if (!kotatoAccount.signedIn) { region.textContent='Sign in to see your cloud saves.';return; }
-    region.innerHTML=`<p role="status">${op==='recover'?'Restoring your save…':op==='create'?'Saving a copy…':'Syncing saves…'}</p>`;
+    region.innerHTML=`<p role="status">${op==='recover'?'Restoring your save…':op==='create'?'Saving a copy…':op==='favorite'?'Protecting your save…':op==='unfavorite'?'Removing protection…':'Syncing saves…'}</p>`;
     let notice='';
     try {
       if(op!=='list'){
         await kotatoAccount.backups(op,id,revision);
         if(page!==backupPage || mode!=='backups')return;
-        notice=op==='recover'?'Restored your settings and kept your highest records.':'Manual save created.';
+        notice=op==='recover'?'Restored your settings and kept your highest records.':op==='favorite'?'Favorite protected from replacement.':op==='unfavorite'?'Protection removed. This save can rotate out.':'Manual save created.';
       }
       const data=await kotatoAccount.backups('list');
       if(page!==backupPage || mode!=='backups')return;
       history=data;
       const manual=data.backups.filter(b=>b.manual&&!b.beforeRestore);
+      const starred=data.backups.filter(b=>b.favorite);
+      const remaining=data.backups.filter(b=>!b.favorite);
+      const allManual=manual.length>=3&&manual.every(b=>b.favorite);
+      const rows=items=>items.map(b=>`<button class="save-slot" data-backup-id="${safe(b.id)}" data-kind="${b.beforeRestore?'safety':b.manual?'manual':'auto'}" data-star="${!!b.favorite}">
+        <b>${b.favorite?'<span class="save-star" aria-label="Protected favorite">★</span> ':''}${saveKind(b)}</b><time>${saveTime(b)}</time><small>${saveStats(b)}</small></button>`).join('');
       const limits=data.current?'12 automatic saves, 3 manual saves and 3 copies from before restores':'5 automatic and 3 manual saves';
       region.innerHTML=`${notice?`<strong class="save-notice" role="status">${notice}</strong>`:''}
         ${data.current?saveDetails('Current cloud save',data.current):''}
-        <button class="primary" data-backup-create>Back up now · ${manual.length}/3 manual</button>
+        <button class="primary" data-backup-create ${allManual?'disabled':''}>Back up now · ${manual.length}/3 manual</button>
+        ${allManual?'<strong class="save-notice">Unstar a manual save to free a replacement slot.</strong>':''}
         <p>Kotato keeps up to ${limits}. Active runs stay on this device.</p>
         ${data.backups.length?'<span class="eyebrow">Select a save to preview · Local time</span>':'<p>Your first cloud update will appear here.</p>'}
-        ${data.backups.map(b=>`<button class="save-slot" data-backup-id="${safe(b.id)}" data-kind="${b.beforeRestore?'safety':b.manual?'manual':'auto'}">
-          <b>${saveKind(b)}</b><time>${saveTime(b)}</time><small>${saveStats(b)}</small></button>`).join('')}`;
+        ${data.favoriteLimit?`<div class="favorites-head"><strong>★ Protected favorites</strong><b>${starred.length} / ${number(data.favoriteLimit)}</b></div>
+          ${starred.length?rows(starred):'<p>Open a save and star it to keep it from being replaced.</p>'}`:''}
+        ${starred.length&&remaining.length?'<span class="eyebrow">Recent saves</span>':''}${rows(remaining)}`;
     } catch(error) {
       if(page!==backupPage || mode!=='backups')return;
       region.innerHTML=`<p role="alert">${notice} ${safe(error.message)}</p><button data-command="backups">Refresh history</button>`;
@@ -274,10 +285,12 @@ globalThis.kotatoJourney = (() => {
       const region=$('saved-versions');
       if(data.backupCreate!==undefined){
         const manual=history.backups.filter(b=>b.manual&&!b.beforeRestore);
+        const oldest=manual.filter(b=>!b.favorite).at(-1);
         if(manual.length<3)void backups('create',null);
-        else if(data.backupCreate==='replace')void backups('create',manual.at(-1).id);
+        else if(!oldest)return true;
+        else if(data.backupCreate==='replace')void backups('create',oldest.id);
         else{
-          region.innerHTML=`<p>Replace your oldest manual save from ${saveTime(manual.at(-1))}?</p>
+          region.innerHTML=`<p>Replace your oldest unprotected manual save from ${saveTime(oldest)}?</p>
             <div class="journey-actions"><button class="primary" data-backup-create="replace">Replace oldest</button><button data-command="backups">Cancel</button></div>`;
           region.scrollTop=0;
         }
@@ -286,13 +299,24 @@ globalThis.kotatoJourney = (() => {
       if(data.backupId){
         selectedBackup=history.backups.find(b=>b.id===data.backupId);
         if(!selectedBackup)return true;
+        const stars=history.backups.filter(b=>b.favorite);
+        const atLimit=stars.length>=history.favoriteLimit;
+        const safetyLimit=selectedBackup.beforeRestore && stars.filter(b=>b.beforeRestore).length>=2;
+        const blocked=!selectedBackup.favorite&&(atLimit||safetyLimit);
         region.innerHTML=`<span class="eyebrow">Review restore</span>
           ${history.current?saveDetails('Current cloud save',history.current):''}
           ${saveDetails(saveKind(selectedBackup)+' · '+saveTime(selectedBackup),selectedBackup)}
+          ${history.favoriteLimit?`<button class="save-protect" data-protect aria-pressed="${!!selectedBackup.favorite}" ${blocked?'disabled':''}>
+            ${selectedBackup.favorite?'★ Unstar this save':'☆ Star and protect'}</button>
+            <p>${selectedBackup.favorite?'Protected. Unstarring lets newer saves replace this copy.':blocked?(safetyLimit?'Two copies from before restores are already protected. Leave one slot for the next restore.':'Unstar a favorite to protect another save.'):'A starred copy stays in its slot until you unstar it.'}</p>`:''}
           <p>Restore this profile’s settings, appearance and saved Practice builds? You keep newer kills, mastery, unlocks and best results.</p>
           <p>${history.current?'Kotato keeps a copy of your current save under “Before restore”. Your manual slots stay intact.':'A copy of the current profile will take one manual slot.'}</p>
           <div class="journey-actions"><button class="primary" data-recover>Restore save</button><button data-command="backups">Cancel</button></div>`;
         region.scrollTop=0;
+        return true;
+      }
+      if(data.protect!==undefined && selectedBackup && history.favoriteLimit){
+        void backups(selectedBackup.favorite?'unfavorite':'favorite',selectedBackup.id);
         return true;
       }
       if(data.recover!==undefined && selectedBackup){void backups('recover',selectedBackup.id,history.revision);return true;}
@@ -324,5 +348,5 @@ globalThis.kotatoJourney = (() => {
     setInterval(()=>{if(mode==='play')checkpoint();},4000);
   }
   return {screen,handle,bind,drawStyle,chosen,level,finish,daily,resumeCard,chooseRun,
-    summary:()=>lastResult, select:i=>{selected=i;}};
+    summary:()=>[lastResult,globalThis.kotatoForge?.summary()].filter(Boolean).join(' · '), select:i=>{selected=i;}};
 })();

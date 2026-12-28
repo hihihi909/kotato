@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag on main
         required: true
-        default: v1.0.24
+        default: v1.0.25
       intel_cross_build:
         description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
         type: boolean
@@ -137,7 +137,7 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Skipping an existing release to preserve its signed update and checksums."
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Google sign-in, reporting, online moderation and cloud save history are available in v24. Reopen v22 or v23 online to get the game update. Install v24 for the new button that opens Google in your default browser. Update everyone before playing in a room. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Star a cloud save to protect it. Chat and mute in private rooms, watch boss battles in Movie, unlock four skins in Mastery and see your weapons evolve. Open v22 or newer online, then restart Kotato after the update downloads. Update everyone before playing in a room. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
 
           Choose the EXE, DMG or AppImage for your computer. Kotato-game.gz and Kotato-update.json are for the app to use automatically. Launcher and runtime upgrades require a new desktop download. Windows installers are unsigned. Mac apps use ad hoc signatures and have not been notarized by Apple.'
           fi

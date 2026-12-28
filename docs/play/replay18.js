@@ -4,16 +4,16 @@
 // account data, network packets, music or video bytes go into a cloud save.
 globalThis.kotatoReplay=(()=>{
   const pref='kotato-record-v18', MB=1024*1024;
-  const pending=new Map(), volatile=new Map();
+  const pending=new Map(), volatile=new Map(), staged=[];
   let enabled=true, live=null, dismiss=null, generation=0;
   try{enabled=localStorage.getItem(pref)!=='off'}catch{}
   function toggle(){
     enabled=!enabled;
     try{localStorage.setItem(pref,enabled?'on':'off')}catch{}
-    if(!enabled)discard();
+    if(!enabled)abandon();
   }
-  const setting=()=>`<button data-pref="record" aria-pressed="${enabled}">Final-wave replays <b>${enabled?'On':'Off'}</b></button>
-    <p>Watch your last wave in Movie. Silent clips use storage on this device. Turning recording off keeps existing clips.</p>`;
+  const setting=()=>`<button data-pref="record" aria-pressed="${enabled}">Boss & final-wave replays <b>${enabled?'On':'Off'}</b></button>
+    <p>Movie keeps the last wave and up to four boss fights per finished run. Silent clips share 128 MB on this device. Turning recording off keeps saved clips.</p>`;
 
   // Keep clips out of the small profile and service worker cache. The randomly
   // assigned Movie ID survives sign-in, sync, offline registration and restores.
@@ -37,18 +37,19 @@ globalThis.kotatoReplay=(()=>{
       });
     }finally{db.close()}
   }
-  async function store(id,clip,oldIds){
+  async function store(id,clip,movie){
     try{
       await transaction('readwrite',(clips,index)=>{
-        const meta={id,at:Date.now(),size:clip.data.size};
+        const meta={id,movie,at:Date.now(),size:clip.data.size,boss:clip.boss};
         // The index is tiny. Never read every video into memory to evict one.
         const list=index.getAll();
         list.onsuccess=()=>{
-          const old=new Set(oldIds);
           let bytes=meta.size;
           for(const row of list.result.sort((a,b)=>b.at-a.at)){
             if(row.id===id)continue;
-            if(old.has(row.id)||bytes+row.size>128*MB){
+            // Orphaned, unlinked footage can survive an interrupted run.
+            // A pre-v25 final wave has no movie field, distinct from null.
+            if((row.movie===null&&meta.at-row.at>86400000)||bytes+row.size>128*MB){
               clips.delete(row.id);index.delete(row.id);
             }else bytes+=row.size;
           }
@@ -56,7 +57,7 @@ globalThis.kotatoReplay=(()=>{
         clips.put(clip,id);index.put(meta,id);
       });
     }catch{
-      volatile.set(id,{...clip,temporary:true});
+      volatile.set(id,{...clip,movie,temporary:true});
       while(volatile.size>3)volatile.delete(volatile.keys().next().value);
     }
   }
@@ -64,6 +65,35 @@ globalThis.kotatoReplay=(()=>{
     await pending.get(id);
     if(volatile.has(id))return volatile.get(id);
     try{return await transaction('readonly',clips=>clips.get(id))}catch{return null}
+  }
+
+  // A boss wave is encoded once, as soon as the next wave starts. Its
+  // private storage key is associated with the Movie only when a run ends.
+  // Reassigning the tiny index entries avoids copying any video bytes.
+  async function associate(keys,movie,expired=[]){
+    if(!keys.length&&!expired.length)return;
+    const drop=row=>expired.includes(row.movie??row.id)||(!movie&&keys.includes(row.id));
+    for(const [id,row] of volatile){
+      if(drop({id,movie:row.movie}))volatile.delete(id);
+      else if(keys.includes(id))row.movie=movie;
+    }
+    try{
+      await transaction('readwrite',(clips,index)=>{
+        const entries=index.getAll();
+        entries.onsuccess=()=>{
+          for(const row of entries.result){
+            if(drop(row)){clips.delete(row.id);index.delete(row.id);}
+            else if(keys.includes(row.id))index.put({...row,movie},row.id);
+          }
+        };
+      });
+    }catch{ /* The device may only have temporary storage. */ }
+  }
+  async function chapters(){
+    let rows=[];
+    try{rows=await transaction('readonly',(_,index)=>index.getAll?.())??[];}catch{}
+    for(const [id,clip] of volatile)rows.push({id,movie:clip.movie,boss:clip.boss,temporary:true});
+    return rows.filter(row=>row.movie&&row.boss).sort((a,b)=>a.boss.wave-b.boss.wave);
   }
 
   function release(s){
@@ -79,6 +109,13 @@ globalThis.kotatoReplay=(()=>{
     live.cancelled=true;
     stop(live);
     live=null;
+  }
+  function forget(entries){
+    if(entries.length)void Promise.all(entries.map(e=>e.done)).then(()=>associate(entries.map(e=>e.id),null));
+  }
+  function abandon(){
+    discard();
+    forget(staged.splice(0));
   }
   function recorder(s){
     if(!s.canvas.captureStream||!globalThis.MediaRecorder)return;
@@ -145,11 +182,56 @@ globalThis.kotatoReplay=(()=>{
     live.last=null;
     try{if(live.recorder?.state==='recording')live.recorder.pause()}catch{}
   }
+  // Use the actual enemies in each rendered frame, including host snapshots
+  // on a guest device. A scheduled spawn or a warning isn't a boss fight.
+  function markBoss(s){
+    if(!Number.isSafeInteger(s.wave)||s.wave<0)return;
+    for(const enemy of run.enemies){
+      if(!enemy.boss||!(enemy.hp>0))continue;
+      const type=bossTypes[enemy.bossIndex]??enemy.type;
+      if(!bossTypes.includes(type))continue;
+      const b=s.boss??={wave:s.wave+1,start:s.ms,types:[]};
+      if(!b.types.includes(type))b.types.push(type);
+      b.end=s.ms;
+      if(enemy.phaseTwo)b.phase??=s.ms;
+    }
+  }
+  function interval(s,clip){
+    const b=s.boss;
+    if(!b)return;
+    // The JPEG fallback can shed its oldest frames to stay within budget.
+    // Align both endpoints with retained frames and keep a brief lead-in.
+    const frames=clip.times??clip.frames.map(row=>row[0]);
+    const shift=clip.frames?s.frames[0].at:0;
+    if(!frames.length||b.end<shift||b.start>shift+clip.ms)return;
+    const start=frames.findIndex(at=>at>=b.start-shift-1200);
+    let end=frames.length-1;
+    while(end>=0&&frames[end]>b.end-shift+900)end--;
+    if(start<0||end<start)return;
+    const from=frames[start],to=frames[end],phase=b.phase-shift;
+    return {wave:b.wave,types:b.types,start,end,from,to,
+      phase:phase>from&&phase<to?phase-from:null};
+  }
+  function saveClip(s,id,movie){
+    return encode(s).then(clip=>{
+      if(!clip?.data?.size)return;
+      clip.boss=interval(s,clip);
+      if(movie||clip.boss)return store(id,clip,movie);
+    }).catch(()=>{});
+  }
+  function advanceWave(wave){
+    if(!live)return;
+    if(!live.boss||wave<=live.wave){discard();return;}
+    const id=kotatoAccount.uuid();
+    staged.push({id,done:saveClip(live,id,null)});
+    live=null;
+    if(staged.length>4)forget(staged.splice(0,staged.length-4));
+  }
   function capture(now){
     if(!enabled||isPractice()||!field.width||!field.height)return;
     if(document.hidden||online?.waiting||online?.failures){pause();return;}
     try{
-      if(live?.wave!==run.wave){discard();live=begin(run.wave);}
+      if(live?.wave!==run.wave){advanceWave(run.wave);live=begin(run.wave);}
       const s=live;
       if(s.recorder?.state==='inactive')return;
       if(s.recorder?.state==='paused')s.recorder.resume();
@@ -164,6 +246,7 @@ globalThis.kotatoReplay=(()=>{
       s.ctx.drawImage(field,(w-x)/2,(h-y)/2,x,y);
       // Keep the capture timeline with the local recording. A busy battlefield
       // can skip draws, and battery saver uses a different recording rate.
+      if(s.recorder||!s.busy)markBoss(s);
       if(s.recorder)s.frames.push(s.ms);
       else snapshot(s);
     }catch{discard()}
@@ -185,12 +268,14 @@ globalThis.kotatoReplay=(()=>{
     return {data:new Blob(s.frames.map(frame=>frame.blob),{type:'image/jpeg'}),frames,ms:s.ms-start};
   }
   function finish(movie,oldIds=[]){
-    if(!live||movie.wave!==live.wave+1){discard();return;}
-    const s=live;
+    if(live&&movie.wave!==live.wave+1)advanceWave(movie.wave-1);
+    const s=live,id=movie.id;
     live=null;
-    const id=movie.id;
-    pending.set(id,encode(s).then(clip=>clip?.data?.size?store(id,clip,oldIds):null)
-      .catch(()=>{}).finally(()=>pending.delete(id)));
+    if(s?.boss&&staged.length===4)forget(staged.splice(0,1));
+    const saved=staged.splice(0);
+    const final=s?saveClip(s,id,id):null;
+    pending.set(id,Promise.all([final,...saved.map(e=>e.done)])
+      .then(()=>associate(saved.map(e=>e.id),id,oldIds)).catch(()=>{}).finally(()=>pending.delete(id)));
   }
 
   // Replay has its own clock and media. No simulation or save is restored.
@@ -204,17 +289,23 @@ globalThis.kotatoReplay=(()=>{
     if(next!=='movie')close();
     if(next==='play')return;
     if(['market','pause','upgrade'].includes(next))pause();
-    else discard();
+    else abandon();
   }
-  function player(box,clip){
-    const strip=!!clip.frames, duration=Math.max(100,clip.ms);
-    const times=strip?clip.frames.map(f=>f[0]):clip.times;
+  const bossName=b=>b.types.map(type=>waveIntroductions.find(e=>e.type===type)?.name??'Boss').join(' + ');
+  function player(box,clip,boss,back){
+    const strip=!!clip.frames, offset=boss?.from??0, first=boss?.start??0;
+    const duration=Math.max(100,boss?boss.to-offset:clip.ms);
+    const recorded=strip?clip.frames.map(f=>f[0]):clip.times;
+    const times=boss?recorded.slice(first,boss.end+1).map(ms=>ms-offset):recorded;
     // Older native clips have no capture timeline. Use the original target
     // rate and label the estimates rather than inventing exact frame numbers.
     const count=times?.length||Math.ceil(duration*24/1000);
     const at=i=>times?.[i]??i*1000/24;
     const stepIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4v16l12-8zM17 4h3v16h-3z"/></svg>';
-    box.innerHTML=`<div class="clip-stage">${strip?'<img alt="Final wave replay">':'<video muted playsinline preload="metadata" aria-label="Final wave replay"></video>'}</div>
+    const title=boss?`${bossName(boss)} · Wave ${boss.wave}`:'Final wave';
+    box.innerHTML=`${boss?`<div class="boss-clip-head"><b>${title}</b>
+      ${boss.phase!==null?`<button data-phase>Jump to phase 2</button>`:''}</div>`:''}
+      <div class="clip-stage">${strip?`<img alt="${title} replay">`:`<video muted playsinline preload="metadata" aria-label="${title} replay"></video>`}</div>
       <div class="clip-controls" role="group" aria-label="Replay controls">
         <div class="clip-timeline">
           <output aria-live="off">0:00.00</output>
@@ -229,7 +320,7 @@ globalThis.kotatoReplay=(()=>{
           <button data-hide aria-label="Close replay" title="Close replay"><span>Close</span><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><path d="M3 3l14 14M3 17L17 3" stroke="currentColor" stroke-width="3"/></svg></button>
         </div>
       </div>
-      <small role="status">${clip.temporary?'Temporary clip · Device storage unavailable':'Final wave · Saved on this device'}</small>`;
+      <small role="status">${clip.temporary?'Temporary clip · Device storage unavailable':(boss?'Boss fight':'Final wave')+' · Saved on this device'}</small>`;
     const media=box.querySelector(strip?'img':'video'),button=box.querySelector('[data-play]');
     const rate=box.querySelector('[data-rate]'),seek=box.querySelector('input'),clock=box.querySelector('output');
     const prev=box.querySelector('[data-prev]'),next=box.querySelector('[data-next]'),counter=box.querySelector('[data-frame]');
@@ -248,14 +339,14 @@ globalThis.kotatoReplay=(()=>{
       seek.setAttribute?.('aria-valuetext',counter.textContent);
       prev.disabled=i===0;next.disabled=i===count-1;
       if(!strip)return;
-      const [,a,b]=clip.frames[i];releaseUrl();
+      const [,a,b]=clip.frames[first+i];releaseUrl();
       url=URL.createObjectURL(clip.data.slice(a,b,'image/jpeg'));
       media.src=url;
     }
     function jump(ms){
-      pos=Math.min(duration,ms);last=performance.now();
+      pos=Math.max(0,Math.min(duration,ms));last=performance.now();
       if(!strip){
-        const target=pos/1000;
+        const target=(offset+pos)/1000;
         if(media.readyState){media.onloadedmetadata=null;media.currentTime=target;}
         else media.onloadedmetadata=()=>{media.onloadedmetadata=null;media.currentTime=target;};
       }
@@ -280,9 +371,9 @@ globalThis.kotatoReplay=(()=>{
     function step(now){
       if(!playing||closed)return;
       if(strip)pos+=(now-last)*speed;
-      else pos=Math.min(duration,media.currentTime*1000);
+      else pos=Math.max(0,media.currentTime*1000-offset);
       last=now;
-      if(strip&&pos>=duration)return pausePlayback(true);
+      if((strip||boss)&&pos>=duration)return pausePlayback(true);
       paint();raf=requestAnimationFrame(step);
     }
     function start(){
@@ -321,23 +412,54 @@ globalThis.kotatoReplay=(()=>{
       if(!strip)media.playbackRate=speed;
     };
     seek.oninput=()=>jump(Number(seek.value));
-    box.querySelector('[data-hide]').onclick=()=>{close();offer(box,clip)};
+    if(boss?.phase!=null)box.querySelector('[data-phase]').onclick=()=>jump(boss.phase);
+    box.querySelector('[data-hide]').onclick=()=>{close();back()};
     button.focus?.({preventScroll:true});
+    if(offset)jump(0);
     start();
   }
-  function offer(box,clip){
-    box.innerHTML=`<div class="clip-banner"><div><small>Final wave · ${time(clip.ms)}</small>
-      <b>${clip.temporary?'Saved for this visit':'On this device'}</b></div><button class="primary" data-watch>Watch replay</button></div>`;
-    box.querySelector('[data-watch]').onclick=()=>player(box,clip);
+  function offer(box,clip,chapters){
+    const glyph='<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M2 5 11 9 16 3 21 9 30 5 26 20 21 27H11L6 20Z" fill="#251d1a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path fill="currentColor" d="m9 13 6 3-1 3-4-1zm14 0-6 3 1 3 4-1zM13 22h6v3h-6z"/></svg>';
+    const rows=chapters.map(({boss:b},i)=>`<button data-boss-clip="${i}" aria-label="Play ${bossName(b)} on wave ${b.wave}">
+      ${glyph}<span><strong>${bossName(b)}</strong><small>Wave ${b.wave} · ${time(Math.max(1000,b.to-b.from))}${b.phase!==null?' · 2 phases':''}</small></span>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2v16l13-8z"/></svg></button>`).join('');
+    box.innerHTML=(clip?`<div class="clip-banner"><div><small>Final wave · ${time(clip.ms)}</small>
+      <b>${clip.temporary?'Saved for this visit':'On this device'}</b></div><button class="primary" data-watch>Watch replay</button></div>`:'')+
+      (rows?`<div class="boss-clips"><h4>Boss battles</h4>${rows}</div>`:'');
+    const back=()=>offer(box,clip,chapters);
+    if(clip)box.querySelector('[data-watch]').onclick=()=>{close();player(box,clip,null,back)};
+    chapters.forEach((row,i)=>{
+      const control=box.querySelector(`[data-boss-clip="${i}"]`);
+      control.onclick=async()=>{
+        close();
+        const n=generation;
+        const data=await read(row.id);
+        if(n!==generation||mode!=='movie')return;
+        if(!data?.boss){control.disabled=true;control.textContent='Clip no longer on this device';return;}
+        player(box,data,data.boss,back);
+        box.scrollIntoView?.({block:'nearest'});
+      };
+    });
   }
   async function mount(movie){
     close();
     const n=generation,box=panel.querySelector?.('.movie-clip');
     if(!box?.querySelector)return;
     box.textContent=pending.has(movie.id)?'Finishing replay…':'Checking for a replay…';
-    const clip=await read(movie.id);
+    await pending.get(movie.id);
+    const [clip,all]=await Promise.all([read(movie.id),chapters()]);
     if(n!==generation||mode!=='movie')return;
-    if(clip)offer(box,clip);
+    const battles=all.filter(row=>row.movie===movie.id);
+    for(const button of panel.querySelectorAll?.('[data-reel]')??[]){
+      const id=save.movies?.[Number(button.dataset.reel)]?.id;
+      const n=all.filter(row=>row.movie===id).length;
+      if(!n||button.querySelector('.boss-clip-count'))continue;
+      const badge=document.createElement('span');
+      badge.className='boss-clip-count';
+      badge.textContent=n+(n===1?' boss fight':' boss fights');
+      button.append(badge);
+    }
+    if(clip||battles.length)offer(box,clip,battles);
     else box.textContent='No clip on this device. Replays stay in the app or browser where you played.';
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

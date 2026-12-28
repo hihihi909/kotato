@@ -71,7 +71,7 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · Web v24 · Desktop · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v25 · Desktop · iPhone &amp; iPad</span>
         <h1>Player support</h1>
         <p>Sign in, set up a profile offline, keep previous records and update your desktop app.</p>
       </div>
@@ -79,7 +79,7 @@
     </div>
     <nav class="jump" aria-label="Support topics">
       <a href="#google">Google sign-in</a><a href="#connection">Connection</a><a href="#updates">Desktop updates</a><a href="#copy">Offline copy</a><a href="#guest">Previous records</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
-      <a href="#history">Save history</a><a href="#reports">Report a player</a><a href="#movie">Replays</a><a href="#contact">Report a bug</a>
+      <a href="#history">Save history</a><a href="#chat">Room chat</a><a href="#reports">Report a player</a><a href="#movie">Replays</a><a href="#contact">Report a bug</a>
     </nav>
     <section id="google">
       <h2>Sign in with Google</h2>
@@ -95,12 +95,12 @@
       <p>Try the <a href="../play/check.html">connection check</a>. It runs without your email or password. If the game connects but cloud saves don’t, follow the message in the check. On a managed network, ask the administrator whether Kotato accounts are allowed. Kotato retries interrupted sign-ins. If you already have a saved profile on this device, you can keep playing offline.</p>
       <p><strong>If a block page names chatgpt.site</strong>, the game can open while cloud saves remain blocked. Open the chat bubble at <a href="https://help.openai.com/">OpenAI Help</a> and report the block privately. Include the Ray ID if the block page shows one. Leave out personal details, passwords, recovery codes and save files.</p>
       <p>When the service is reachable again, open your profile on the original device and wait for <strong>Cloud saved</strong>. If you need to move to another device before then, use a <a href="#copy">previously saved offline copy</a>.</p>
-      <a class="button" href="../play/index.html?update=24">Open Kotato v24</a>
+      <a class="button" href="../play/index.html?update=25">Open Kotato v25</a>
     </section>
     <section id="updates">
       <h2>Update Kotato on your computer</h2>
       <p><strong>Already on v22 or newer?</strong> Open the desktop app while online. Kotato downloads available game updates automatically and starts them on your next launch. Keep your game installed.</p>
-      <p><strong>Using v21 or earlier?</strong> Close Kotato and <a href="https://hihihi909.github.io/kotato/#desktop">download the desktop app</a> marked v24 or later. Install it once on the same computer. Keep your game data. You don’t need to uninstall the old version.</p>
+      <p><strong>Using v21 or earlier?</strong> Close Kotato and <a href="https://hihihi909.github.io/kotato/#desktop">download the desktop app</a> marked v25 or later. Install it once on the same computer. Keep your game data. You don’t need to uninstall the old version.</p>
       <p>On Windows, run the x86 or x64 installer. On Mac, open the DMG for Apple silicon or Intel and replace Kotato in Applications. On Linux, make the new x64 AppImage executable and open it instead of the old file.</p>
       <p><strong>After setup</strong>, Kotato checks online and downloads signed game updates in the background. It verifies the update and starts it the next time you open the app. Your match can finish uninterrupted. To switch sooner, choose <strong>Update now</strong> from the menu between runs.</p>
       <p><strong>To check manually</strong>, open <strong>Settings → Desktop updates → Check for updates</strong>. If you’re offline, keep playing solo or local co-op and check again when you reconnect. If you don’t see Desktop updates, check that you opened the new desktop app.</p>
@@ -108,8 +108,8 @@
     </section>
     <section id="copy">
       <h2>Move progress with an offline copy</h2>
-      <p><strong>On your original device</strong>, sign in to Kotato v24. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
-      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v24 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
+      <p><strong>On your original device</strong>, sign in to Kotato v25. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
+      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v25 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
       <p>Levels, stats, unlocks, styles and basic settings transfer. Videos, run history, Practice slots, active runs and friends are excluded. Cloud sync still requires a connection and a successful sign-in to the account server.</p>
       <p>The file contains no password or access token. Kotato keeps it on your device unless you share it. Keep it private and <a href="../privacy/#copy">delete spare copies</a> when you’re done.</p>
     </section>
@@ -129,10 +129,11 @@
     </section>
     <section id="history">
       <h2>Preview and restore a cloud save</h2>
-      <p>Connect to the internet, wait for your changes to sync and open <strong>Settings → Cloud save history</strong>. Kotato keeps your last 12 changed cloud saves, 3 manual saves and 3 copies made before restores. Times appear in your device’s local time.</p>
+      <p>Connect to the internet, wait for your changes to sync and open <strong>Settings → Cloud save history</strong>. Kotato keeps up to 12 automatic cloud saves, 3 manual saves and 3 copies made before restores. Times appear in your device’s local time.</p>
+      <p>Select a save, then choose <strong>Star and protect</strong> to keep it from rotating out. You can protect five copies across all lists, including two from before restores. Unstar a copy to allow future replacement. With all three manual saves starred, unstar one before creating another.</p>
       <p>Choose a timestamp to compare it with your current cloud save. Select <strong>Restore save</strong> to apply the older settings, appearance and Practice builds, or choose <strong>Cancel</strong> to leave your profile unchanged. If another device changes the save, refresh the history and review it again.</p>
       <p>You keep newer kills, mastery, unlocks and best results. To undo a restore, choose the matching <strong>Before restore</strong> copy. Copies made before restores use their own slots. They won’t replace your manual saves.</p>
-      <p>Use <strong>Back up now</strong> for a manual copy. When all three slots are full, Kotato asks before replacing the oldest. Videos and live battles stay on the original device.</p>
+      <p>Use <strong>Back up now</strong> for a manual copy. When all three slots are full, Kotato asks before replacing the oldest unprotected copy. Videos and live battles stay on the original device.</p>
     </section>
     <section id="account">
       <h2>Sign in, sign up or recover your account</h2>
@@ -149,6 +150,11 @@
       <p>If a link opens in a browser, copy it into the game instead. Make sure the host is still in the lobby and everyone has an up-to-date game. A room holds four players. Players joining the room choose their gear and tap <strong>Ready up</strong> before the host starts.</p>
       <p>Online rooms and ranked Weekly Cup entries require a connection. For offline play choose <strong>Play single player</strong> or <strong>Local co-op</strong> on the same device.</p>
     </section>
+    <section id="chat">
+      <h2>Chat with your party</h2>
+      <p>Join a private invite room while signed in online. Open <strong>Chat</strong> to send short messages to your party. Open <strong>Players · Mute or report</strong> and choose <strong>Mute</strong> to hide that player’s messages and pings for the room. Battles continue while chat is open. Unmute to see them again.</p>
+      <p>Anyone who joins can read new messages. Keep personal details private. Chat shows up to 40 messages from the last ten minutes. <a href="#reports">Report a player</a> if needed.</p>
+    </section>
     <section id="reports">
       <h2>Report a player privately</h2>
       <p>While online, choose <strong>Report a player</strong> in the lobby and select the player. You can also choose <strong>Report</strong> beside a friend or open <strong>Profile → Report a player</strong> and enter their 16-character friend code. Choose a reason and select <strong>Send report</strong>.</p>
@@ -158,6 +164,7 @@
     </section>
     <section id="movie">
       <h2>Find a replay or adjust performance</h2>
+      <p>Each recorded run keeps its final wave and up to four boss fights, subject to available storage. For v25 recordings, open a run in <strong>Movie</strong> and choose a clip under <strong>Boss battles</strong>. Some bosses have a second phase you can jump to. Video stays on the device that recorded it. Your older final-wave clips still work.</p>
       <p>Open <strong>Movie</strong> on the home screen, select a finished run and tap <strong>Watch replay</strong>. Tap the frame buttons to pause and step in either direction. On a keyboard, use the left and right arrows while the player has focus. Older videos estimate the frame position. Practice runs don’t count. A run can have weapon stats without a clip if you played on another device, recording was off or storage ran out.</p>
       <p>In <strong>Settings</strong>, tap <strong>Haptics</strong> to change vibration feedback. Open <strong>Display &amp; power</strong> to change recording, graphics quality, colorblind mode or battery saver. Turning off recording keeps clips you already have.</p>
     </section>

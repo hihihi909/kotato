@@ -32,10 +32,9 @@ function adapt(name,source){
   if(name==='replay18.js'){
     swap('return {capture,finish,screen,mount,setting,toggle};',`async function eraseClips(ids){
       await Promise.allSettled(ids.map(id=>pending.get(id)));
-      for(const id of ids)volatile.delete(id);
-      if(ids.length)await transaction('readwrite',(clips,index)=>{
-        for(const id of ids){clips.delete(id);index.delete(id)}
-      }).catch(()=>{});
+      // Apply the same expiry path as Movie rotation, including separately
+      // keyed boss highlights, temporary clips and pre-v25 final waves.
+      await associate([],null,ids);
     }
     return {capture,finish,screen,mount,setting,toggle,eraseClips};`);
   }

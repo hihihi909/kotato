@@ -4,6 +4,17 @@
 .clip-banner small,.movie-clip>small {color:#e4ceaa;font-size:14px}
 .clip-banner b {font-size:16px;color:#fff4d5}
 .movie-clip button {font-size:15px;padding:9px 13px}
+.movie-grid .boss-clip-count {font-size:12px;line-height:1.25;font-weight:800;color:#ffc593}
+.boss-clips {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;margin-top:15px}
+.boss-clips h4 {grid-column:1/-1}
+.boss-clips [data-boss-clip] {display:flex;align-items:center;text-align:left;gap:10px;padding:11px 12px;color:#ffbc84;background:linear-gradient(120deg,#482f23,#29211a);border:1px solid #9d6745;box-shadow:inset 3px 0 #e88754;border-radius:8px;min-height:62px}
+.boss-clips [data-boss-clip]:is(:hover,:focus-visible) {border-color:#ffc082;background:#59341f}
+.boss-clips [data-boss-clip] span {display:grid;gap:4px;flex:1;min-width:0}
+.boss-clips [data-boss-clip] strong {font-size:16px;line-height:1.15;color:#fff3dd}
+.boss-clips [data-boss-clip] small {font-size:13px;line-height:1.3;color:#ebcfb4}
+.boss-clips [data-boss-clip] svg {flex:none}
+.boss-clip-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:9px;color:#ffcf9e;font-size:17px}
+.boss-clip-head [data-phase] {background:#472e21;border-color:#a26741;color:#ffddae;font-size:14px}
 .clip-stage {border:1px solid #686346;border-radius:10px;overflow:hidden;background:#0a0c08;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
 .clip-stage :is(video,img) {display:block;width:100%;max-height:55dvh;object-fit:contain}
 .clip-controls {container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:6px 0 12px}
