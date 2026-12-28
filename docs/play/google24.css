@@ -1,0 +1,7 @@
+.account-actions .google-choice,.google-login .google-choice{background:#f5f5ef;color:#202321;font-weight:700;border:2px solid #fff;box-shadow:0 4px 0 #9da196;min-height:48px}
+.account-actions .google-choice:hover,.google-login .google-choice:hover{background:#fff;color:#101810;outline:2px solid var(--amber)}
+.google-login p{font-size:16px;line-height:1.45;text-align:left;margin:0}
+.google-login #google-step{display:grid;gap:14px}
+.google-login #google-address[hidden],.google-login #google-message:empty{display:none}
+.google-login #google-address input{user-select:all}
+.google-login #google-message{color:var(--amber)}

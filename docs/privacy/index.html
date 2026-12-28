@@ -71,36 +71,42 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · Web v23 · Desktop · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v24 · Desktop · iPhone &amp; iPad</span>
         <h1>Privacy policy</h1>
         <p>Learn what Kotato keeps on your device, what syncs to your account and what other players can see.</p>
       </div>
       <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M48 7 80 20v24q0 30-32 45Q16 74 16 44V20Z" fill="#1e2619"/><path d="m31 47 12 12 22-23" stroke="#b1da85"/></svg>
     </div>
     <nav class="jump" aria-label="Privacy topics">
-      <a href="#device">On this device</a><a href="#copy">Offline copy</a><a href="#cloud">Account</a><a href="#players">Online play</a>
+      <a href="#device">On this device</a><a href="#copy">Offline copy</a><a href="#cloud">Account</a><a href="#google">Google sign-in</a><a href="#players">Online play</a><a href="#reports">Player reports</a>
       <a href="#updates">Desktop updates</a><a href="#services">Services</a><a href="#delete">Delete data</a>
     </nav>
     <section id="device">
       <h2>What stays on this device</h2>
-      <p>Starting with v23, choose <strong>Sign in</strong> or <strong>Sign up</strong> to play. Kotato saves settings, unlocks, builds and checkpoints in app storage. You can play offline with a profile saved on this device.</p>
+      <p>Kotato requires a profile to play. You can use email and a Kotato password or choose Google where available. Kotato saves settings, unlocks, builds and checkpoints in app storage. You can play offline with a profile saved on this device.</p>
       <p>If you sign up offline, Kotato stores the pending registration and your progress locally. It retries when the account service is reachable. If this device has records from earlier guest play, you can choose to <a href="../support/#guest">include those records and settings</a> when you sign up.</p>
       <p>Kotato can read transfer codes created in older versions locally. These unencrypted codes contain game records, mastery and monster discoveries. They exclude login details, player names and videos. Keep your code private and clear any spare copies from your clipboard or messages.</p>
       <p><strong>Final-wave replays</strong> capture the game arena, including any other players visible there. They are silent. Kotato doesn’t record your microphone or the rest of your screen. It keeps recent clips on your device, subject to available space, and replaces older clips as you finish runs. Turn recording off in <strong>Settings</strong> under <strong>Display &amp; power</strong>.</p>
     </section>
     <section id="copy">
       <h2>Optional offline copies</h2>
-      <p>In <a href="../play/index.html?update=23">Kotato v23</a>, a signed-in player with no pending changes can choose <strong>Profile → Save offline copy</strong>. The password-protected file includes levels, stats, unlocks, styles and basic settings. It excludes videos, run history, Practice slots, active runs and friends. It contains no password or access token.</p>
+      <p>In <a href="../play/index.html?update=24">Kotato v24</a>, a signed-in player with no pending changes can choose <strong>Profile → Save offline copy</strong>. The password-protected file includes levels, stats, unlocks, styles and basic settings. It excludes videos, run history, Practice slots, active runs and friends. It contains no password or access token.</p>
       <p>Kotato saves this file locally. If you choose to share it, the transfer service you use handles it under its own privacy policy. Keep it private. Delete extra copies from your devices and any storage service you used once you’ve finished transferring progress.</p>
       <p>On a new device, choose <strong>Sign in → Open offline copy</strong> and use the same Kotato email and password. Opening a copy won’t replace an existing profile. Kotato can sync new progress once the account server verifies your sign-in. See <a href="../support/#copy">transfer instructions</a>.</p>
     </section>
     <section id="cloud">
       <h2>When you create an account</h2>
       <p>When a cloud save is confirmed, Kotato stores the time with your profile on this device.</p>
-      <p>Kotato converts your email into a consistent account identifier called a hash. It sends that identifier and a proof derived from your password to the account server. Your typed email and password stay out of the sign-in request. Use a unique Kotato password.</p>
+      <p>For email and password sign-in, Kotato converts your email into a consistent account identifier called a hash. It sends that identifier and a proof derived from your password to the account server. Your typed email and password stay out of the sign-in request. Use a unique Kotato password.</p>
       <p>The server stores the identifier, account creation time, sign-in verification data and session records. It also stores a verifier if you create a recovery code. The app can keep local sign-in information so you can play offline. If you opt to stay signed in, it saves a credential for future launches. You can sign out from the home screen.</p>
       <p>To restore progress on your other devices, Kotato syncs your profile, preferences, saved builds, unlocks, scores and recent run summaries, including weapon stats. This includes earlier guest records you chose to keep at sign-up. Video clips and live solo checkpoints stay local.</p>
-      <p>Cloud profiles persist until deleted. Movie lists up to 12 recent finished runs outside Practice. The account service keeps up to five automatic and three manual backup snapshots. Newer snapshots replace older ones.</p>
+      <p>Cloud profiles persist until deleted. Movie lists up to 12 recent finished runs outside Practice. The account service keeps up to <a href="../support/#history">12 automatic saves, 3 manual saves and 3 copies made before restores</a>. Each list rotates independently. The history records the time, type and saved game data for each copy.</p>
+    </section>
+    <section id="google">
+      <h2>Optional Google sign-in</h2>
+      <p>If you choose Google, Google and Firebase handle the identity check. Kotato’s account service uses the verified email and sign-in identifier to find or create your Kotato profile. It stores the link between your Kotato account and the sign-in identifier. Kotato doesn’t receive your Google password.</p>
+      <p>On desktop, a one-time code connects your sign-in in the browser to the game. The service keeps a temporary record that includes a hash of the code and an expiry time. Keep the code private. The designated administrator’s verified session can open the private moderation dashboard.</p>
+      <p>Signing out of Kotato leaves your Google account in place. See <a href="https://policies.google.com/privacy">Google’s privacy policy</a> and <a href="../support/#google">Google sign-in help</a>.</p>
     </section>
     <section id="players">
       <h2>What other players can see</h2>
@@ -111,6 +117,12 @@
       </ul>
       <p>Room invites expire after five minutes. Rooms time out after 30 minutes of inactivity. The server removes expired rooms when new ones are created. It clears older Cup attempts and scores as new entries arrive, keeping standings for the current and previous week.</p>
       <p>The iOS app doesn’t automatically post ordinary runs to the public leaderboard. The separate web game can send scores under a character label with a short identifier.</p>
+    </section>
+    <section id="reports">
+      <h2>Player reports and online bans</h2>
+      <p>When you <a href="../support/#reports">report a player</a>, the server uses the friend code or current room seats to identify the account. A report stores the reporting and reported account IDs, the selected reason and the time. The private moderation dashboard shows the reported player’s label, a short reference, the reason and the date. Players cannot browse reports.</p>
+      <p>Resolving a report removes it. Banning a player closes open reports about that player. The server also removes linked reports when either account is deleted.</p>
+      <p>A ban record contains the account ID, reason, creation time and any expiry time. For a ban by email, the administrator’s device converts the address to an account ID before sending the request. Bans are separate from cloud saves and survive account deletion. Temporary bans stop applying at expiry. Permanent bans remain until the administrator lifts them.</p>
     </section>
     <section id="updates">
       <h2>Desktop game updates</h2>
@@ -125,9 +137,9 @@
     </section>
     <section id="delete">
       <h2>Delete your account or local data</h2>
-      <p><strong>Cloud account.</strong> In the iOS app, connect to the internet, sign in and open <strong>Settings</strong>. Select <strong>Delete account</strong>, enter your Kotato password and confirm. This permanently removes your account, sessions, recovery details, cloud saves, backups, friends, invites and account-linked scores. Signing out alone keeps your account.</p>
+      <p><strong>Cloud account.</strong> In the iOS app, connect to the internet, sign in and open <strong>Settings</strong>. Select <strong>Delete account</strong>, enter your Kotato password and confirm. This permanently removes your account, sessions, recovery details, the Kotato link to Google, cloud saves, backups, friends, invites and account-linked scores. Signing out alone keeps your account.</p>
       <p><strong>Earlier iOS preview.</strong> Older builds with a guest save may offer <strong>Settings → Erase guest data</strong>. This removes that local save. Keep any progress you want before confirming.</p>
-      <p>Deletion cannot remove exported files, independent copies on other devices, other players’ recordings or earlier guest scores posted separately from the web game. Shared match data may remain until the room expires and is cleared. Public posts on GitHub are managed separately through GitHub.</p>
+      <p>Deletion leaves <a href="#reports">separate ban records</a> in place. It cannot remove exported files, independent copies on other devices, other players’ recordings or earlier guest scores posted separately from the web game. Shared match data may remain until the room expires and is cleared. Public posts on GitHub are managed separately through GitHub.</p>
       <p>For general privacy questions, see <a href="../support/#contact">Kotato support</a>. Never post your account details in a public issue.</p>
     </section>
   </main>

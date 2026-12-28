@@ -1,21 +1,22 @@
 'use strict';
 
-const version = 23;
+const version = 24;
 const cacheName = 'kotato-quarry-app-v' + version;
 const scope = new URL('./', self.location.href);
 const absolute = path => new URL(path, scope).href;
 const core = [
-  './', 'style.css?v=23', 'rooms.js?v=23', 'accounts.js?v=23', 'content.js?v=23',
-  'gear-art.js?v=23', 'game.js?v=23', 'install.js?v=23', 'check.html', 'check.js?v=23',
-  'journey.css?v=23','shop15.css?v=23','friends15.css?v=23','journey.js?v=23','friends15.js?v=23','device.js?v=23',
-  'world16.js?v=23','world16.css?v=23','combat16.js?v=23','combat16.css?v=23','online16.js?v=23','online16.css?v=23','prefs16.js?v=23','prefs16.css?v=23',
-  'private17.js?v=23','private17.css?v=23',
-  'practice17.js?v=23','practice17.css?v=23',
-  'visual17.js?v=23','visual17.css?v=23',
-  'weekly17.js?v=23','weekly17.css?v=23',
-  'access17.js?v=23','access17.css?v=23',
-  'charts18.js?v=23','charts18.css?v=23',
-  'replay18.js?v=23','replay18.css?v=23','transfer21.js?v=23',
+  './', 'style.css?v=24', 'rooms.js?v=24', 'accounts.js?v=24', 'content.js?v=24',
+  'gear-art.js?v=24', 'game.js?v=24', 'install.js?v=24', 'check.html', 'check.js?v=24',
+  'journey.css?v=24','shop15.css?v=24','friends15.css?v=24','journey.js?v=24','friends15.js?v=24','device.js?v=24',
+  'world16.js?v=24','world16.css?v=24','combat16.js?v=24','combat16.css?v=24','online16.js?v=24','online16.css?v=24','prefs16.js?v=24','prefs16.css?v=24',
+  'private17.js?v=24','private17.css?v=24',
+  'practice17.js?v=24','practice17.css?v=24',
+  'visual17.js?v=24','visual17.css?v=24',
+  'weekly17.js?v=24','weekly17.css?v=24',
+  'access17.js?v=24','access17.css?v=24',
+  'charts18.js?v=24','charts18.css?v=24',
+  'replay18.js?v=24','replay18.css?v=24','transfer21.js?v=24',
+  'google24.css?v=24','google24.js?v=24','moderation24.css?v=24','moderation24.js?v=24',
   'manifest.webmanifest', 'quarry-floor.jpg', 'icons/icon-180.png',
   'icons/icon-192.png', 'icons/icon-512.png'
 ].map(absolute);

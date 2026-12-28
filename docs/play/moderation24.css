@@ -1,0 +1,72 @@
+.mod24-actions { display:grid; gap:10px; }
+.mod24-actions button,.mod24-lobby { width:100%; }
+.mod24-flag { display:inline-flex; gap:7px; align-items:center; justify-content:center; color:#edceb7; }
+.mod24-lobby { margin:5px 0 10px; }
+.mod24-manage { color:#fbd78b; border-color:#a88c56; background:linear-gradient(140deg,#423929,#32291d); }
+.mod24 {
+  color:var(--sand); background:linear-gradient(150deg,#32382b,#191e15);
+  box-sizing:border-box; padding:0; margin:auto; overflow:hidden;
+  width:min(540px,calc(100vw - 26px)); max-width:100%;
+  max-height:calc(100vh - 30px);
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border:2px solid #838269; border-radius:14px;
+  box-shadow:0 8px 0 #10140dc9,0 21px 64px #090c07cc;
+}
+.mod24[open] { display:flex; flex-direction:column; }
+.mod24::backdrop { background:#080b07cc; }
+.mod24-header {
+  padding:18px 20px 17px; border-bottom:1px solid #777358;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:radial-gradient(ellipse at top left,#63563d,#302f20 65%,#292d22);
+}
+.mod24-header small { font:800 12px/1.3 system-ui; letter-spacing:.1em; color:#f7cd89; text-transform:uppercase; }
+.mod24 h2 { margin:4px 0 0; font-size:clamp(21px,5.3vw,29px); line-height:1.12; }
+.mod24 h3 { margin:0; font-size:20px; line-height:1.22; }
+.mod24 .mod24-header button { font-size:14px; background:#1b1f16; border-color:#817e5e; }
+.mod24-body,.mod24-form,.mod24-confirm { display:grid; gap:15px; min-width:0; }
+.mod24-body {
+  grid-template-columns:minmax(0,1fr); padding:20px;
+  overflow:auto; overscroll-behavior:contain; outline:none;
+  -webkit-overflow-scrolling:touch;
+}
+.mod24 p { margin:0; font-size:15px; color:#d1d6c3; line-height:1.42; }
+.mod24 .mod24-message {
+  color:#cef3a6; font-size:14px; background:#151a10; padding:12px 20px;
+  border-top:1px solid #4e553c; max-height:25dvh; overflow:auto;
+}
+.mod24 .mod24-error { color:#ffbfa7; }
+.mod24-message:empty { display:none; }
+.mod24 label { display:grid; gap:7px; color:#e2ddc3; font-weight:700; font-size:14px; }
+.mod24 input,.mod24 select {
+  display:block; width:100%; min-width:0; min-height:48px;
+  border:1px solid #7f8c6e; background:#11170e; color:var(--sand);
+  font:600 16px/1.35 system-ui; padding:10px; border-radius:7px;
+}
+.mod24 input { user-select:text; -webkit-user-select:text; }
+.mod24 input[name=code] { font-family:Consolas,monospace; letter-spacing:.035em; text-transform:uppercase; }
+.mod24 button { min-height:44px; padding:10px 13px; font-size:15px; line-height:1.18; }
+.mod24 button:focus-visible,.mod24 input:focus-visible,.mod24 select:focus-visible { outline:3px solid #f5d892; }
+.mod24 .mod24-caution { background:#392c21; border-color:#ab7758; color:#ffc5a0; }
+.mod24 .mod24-danger { background:linear-gradient(160deg,#bc5444,#8c3328); border-color:#ea9c7a; color:white; }
+.mod24-tabs,.mod24-tools { display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; }
+.mod24-tools button,.mod24-tabs button { flex:1 1 auto; }
+.mod24-tabs { background:#161b14; border:1px solid #4f553f; border-radius:8px; padding:4px; gap:3px; }
+.mod24-tabs button { padding:8px; color:#d7dabf; border-color:transparent; background:transparent; box-shadow:none; }
+.mod24-tabs button[aria-pressed=true] { background:#4d4731; border-color:#c4a564; color:#ffe0a3; }
+.mod24-tabs b { display:inline-block; padding:2px 6px; border-radius:5px; font:800 14px/1.2 Consolas,monospace; background:#1b1a12aa; }
+.mod24-row,.mod24-confirm,.mod24-empty {
+  background:#191f16; padding:14px; border:1px solid #555e47; border-radius:8px; overflow-wrap:anywhere;
+}
+.mod24-row { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; }
+.mod24-row>div:first-child { display:grid; gap:4px; min-width:0; }
+.mod24-row strong,.mod24-confirm strong { color:#ffdda0; }
+.mod24-row span,.mod24-confirm span { color:#e0dcc5; font-weight:650; font-size:14px; }
+.mod24-row small { color:#b3bfac; font-size:13px; }
+.mod24-empty { padding:28px 14px; text-align:center; color:var(--green); display:grid; justify-items:center; gap:10px; }
+.mod24-empty svg { width:23px; height:24px; }
+@media (max-width:480px),(max-height:470px) {
+  .mod24-header { padding:11px 13px; }
+  .mod24-body { padding:14px; gap:12px; }
+  .mod24-tabs button { font-size:14px; padding:7px 4px; }
+  .mod24-tools { width:100%; }
+}

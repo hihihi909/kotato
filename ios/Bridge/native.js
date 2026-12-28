@@ -5,6 +5,7 @@ const kotatoNative=(()=>{
     if(!host)return false;
     host.postMessage({action,value});return true;
   };
+  globalThis.kotatoOpenGoogle=()=>send('google');
   globalThis.kotatoFileSave=text=>send('copy',text);
   let haptics=true, busy=false;
   try{haptics=localStorage.getItem('kotato-haptics')!=='off'}catch{}

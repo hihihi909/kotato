@@ -209,9 +209,11 @@ globalThis.kotatoPrefs = (() => {
       <button data-command="achievements">Achievements</button>
       <button id="profile-copy" data-command="save-copy">Save offline copy</button>
       <button data-command="recovery-code">Account recovery</button>
+      ${globalThis.kotatoModeration?.buttons()??''}
       ${foot}</section></div>`;
     drawPortraits();
     kotatoAccount.refreshProfile();
+    globalThis.kotatoModeration?.checkRole();
   }
   function homeCard(){
     const pic=accessible(classes[save.avatar])?save.avatar:0;
@@ -268,6 +270,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [24,'Accounts and safety','Continue with Google, report players from your lobby or Friends, and browse Cloud save history in Settings. A safety copy protects your progress before a restore.'],
       [23,'Kotato accounts','Sign in or sign up to play. You can sign up offline or sign in with an account saved on this device. Bring older guest records with you at sign-up.'],
       [22,'Desktop updates','On Windows, Mac and Linux, install v22 once if you’re using v21 or earlier. Kotato then downloads signed game updates in the background. They apply on your next launch, or you can choose Update now outside a run. Check progress under Settings → Desktop updates.'],
       [21,'Tracks in the ice','Follow footprints on Frozen Caverns ice, slow down the Monster guide or step through a Movie. Profile shows your last cloud sync.'],
@@ -281,7 +284,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v23')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v24')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+
@@ -319,6 +322,7 @@ globalThis.kotatoPrefs = (() => {
     }finally{back.disabled=false;}
   }
   function handle(el) {
+    if (globalThis.kotatoModeration?.handle(el)) return true;
     const {command,pref,bind,reel}=el.dataset;
     if(pages.includes(command)){show(command);return true;}
     if(bind!==undefined && mode==='controls'){capture=Number(bind);controls();return true;}
@@ -367,6 +371,7 @@ globalThis.kotatoPrefs = (() => {
     }
   }
   function screen(next){
+    globalThis.kotatoModeration?.screen(next);
     capture=-1;
     if(next==='play')sticksCss();
     keyboardHelp();

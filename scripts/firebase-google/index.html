@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Sign in with Google · Kotato</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<main>
+<header><img src="/icons/icon-192.png" alt="" width="54" height="54"> KOTATO</header>
+<h1 id="title">Sign in with Google</h1>
+<p id="intro">Choose the Google account you want to use with Kotato. Only enter your Google password on Google’s own page.</p>
+<button id="login" disabled>Continue with Google</button>
+<section hidden id="transfer">
+<label for="ticket">One-time sign-in code</label>
+<input id="ticket" readonly autocomplete="off" spellcheck="false">
+<button id="copy">Copy sign-in code</button>
+<p>Paste it into your game within three minutes. Never send this code to anyone, including support.</p>
+</section>
+<p id="status" role="status" aria-live="polite">Connecting to Google…</p>
+<footer><a href="/privacy/">Privacy</a><a href="/support/">Support</a></footer>
+</main>
+<script type="module" src="portal.js"></script>
+</body>
+</html>

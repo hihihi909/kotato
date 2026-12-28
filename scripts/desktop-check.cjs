@@ -28,6 +28,10 @@ async function exercise(testUpdate){
   };
   const find=s=>document.querySelector(s);
   await waitFor(()=>find('[data-command="signup"]') && find('[data-command="signin"]'));
+  if(!find('[data-command="google"]'))throw Error('Missing Google sign-in');
+  find('[data-command="google"]').click();
+  await waitFor(()=>find('#google-login'));
+  find('[data-command="welcome"]').click();
   if(find('[data-command="guest"]')) throw Error('Unauthenticated play is still available');
   const release=Number(find('.connection-check').textContent.match(/v(\d+)/)[1]);
   if(find('#offline-ready').textContent!=='Offline ready')throw Error('Missing offline label');

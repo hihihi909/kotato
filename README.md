@@ -1,12 +1,18 @@
 # Kotato
 
-**[Play Kotato v23 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=23)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v24 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=24)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
-[Firebase web game · v22](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
+[Firebase web game](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
 **Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+
+## v24 · Google sign-in, save history and player reports
+
+- **Google sign-in is optional.** Where enabled, choose Google while online. On desktop, finish in your browser and bring the one-time code back to Kotato. To link an existing profile, use its Kotato password the first time. New players set a separate Kotato password for offline access. [Sign-in help](https://hihihi909.github.io/kotato/support/#google)
+- **Review a save before restoring it.** Open **Settings → Cloud save history** and choose a timestamp. Compare the two versions, then restore or cancel. Kotato keeps higher records, creates a copy before restoring and leaves your three manual slots intact. [How save history works](https://hihihi909.github.io/kotato/support/#history)
+- **Report a player privately.** Select a player in the lobby or use a friend code from **Profile → Report a player**. The verified administrator can review reports, apply temporary or permanent online bans and lift them. Reports never trigger an automatic ban. [Reporting guide](https://hihihi909.github.io/kotato/support/#reports)
 
 ## v23 · Sign in or sign up
 
@@ -16,9 +22,9 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 
 **Offline?** You can sign up and save on this device, or sign in to a profile already stored here. Kotato retries pending sign-ups and saves when the account service reconnects. You can still [open an offline copy](https://hihihi909.github.io/kotato/support/#copy) on another device.
 
-## Download Kotato v23 for desktop
+## Download Kotato v24 for desktop
 
-**Already on desktop v22?** Open Kotato online and let it download v23. The update takes effect the next time you open the app. On v21 or earlier, install v23 once on the same computer. Keep your game data. You don’t need to uninstall the old app.
+**Already on desktop v22 or newer?** Open Kotato online to download available game updates. Each update takes effect the next time you open the app. On v21 or earlier, install the latest desktop version once on the same computer. Keep your game data. You don’t need to uninstall the old app.
 
 | Device | Get the app | Choose the right file |
 | --- | --- | --- |
@@ -27,7 +33,7 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 | Linux | [64-bit AppImage](https://github.com/hihihi909/kotato/releases/latest/download/Kotato-Linux-x64.AppImage) | For x64 Intel and AMD computers. Make the AppImage executable, then open it. |
 | iPhone and iPad | [Install the web app](https://hihihi909.github.io/kotato/#install) | Native downloads need Apple’s approval. You can play offline with the Safari web app now. |
 
-[v23 release notes and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.23) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
+[Latest release notes and checksums](https://github.com/hihihi909/kotato/releases/latest) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
 
 The desktop apps include all the game files for offline solo and local co-op.
 
@@ -63,7 +69,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v23](https://hihihi909.github.io/kotato/play/index.html?update=23), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v24](https://hihihi909.github.io/kotato/play/index.html?update=24), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -110,7 +116,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=23), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=24), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -128,4 +134,4 @@ The desktop launcher checks the signature using `desktop-update.pub`. Keep the m
 
 ## Ideas for the next release
 
-Add a sync history, let players name their offline copies, and highlight new discoveries in the Monster guide.
+Let players star a favorite save, mute room pings and tag a replay for practice.

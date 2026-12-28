@@ -30,6 +30,8 @@ for (const url of inventory) {
   add(name,readFileSync(join(docs,'play',name)));
 }
 add('sw.js',sw);
+for(const file of ['index.html','portal.css','portal.js'])add('google/'+file,
+  readFileSync(new URL('./firebase-google/'+file,import.meta.url)));
 
 // Always share the Firebase origin the player opened. The existing D1 worker
 // remains authoritative for rooms and accounts on the allowed production hosts.
@@ -85,6 +87,7 @@ const hosting = {
       {key:'Referrer-Policy',value:'no-referrer'},
       {key:'X-Content-Type-Options',value:'nosniff'}
     ]},
+    {source:'/google/**',headers:[{key:'X-Frame-Options',value:'DENY'},{key:'Content-Security-Policy',value:"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com https://accounts.google.com"}]},
     {source:'/manifest.webmanifest',headers:[{key:'Content-Type',value:'application/manifest+json'}]}
   ]
 };

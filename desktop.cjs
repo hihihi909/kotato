@@ -98,6 +98,9 @@ function updateBridge(){
   }
   handle('status',()=>updater.status);
   handle('check',()=>checking ? updater.status : updater.check());
+  handle('google',()=>{
+    if(!checking)return shell.openExternal('https://kotato-game.web.app/google/');
+  });
   handle('downloads',()=>{
     if(!checking && updater.status.state==='manual')return shell.openExternal('https://github.com/hihihi909/kotato/releases/latest');
   });

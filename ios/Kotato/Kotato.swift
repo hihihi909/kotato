@@ -168,6 +168,9 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
                 notice.addAction(UIAlertAction(title: "OK", style: .default))
                 present(notice, animated: true)
             }
+        case "google":
+            guard let url = URL(string: "https://kotato-game.web.app/google/") else { return }
+            UIApplication.shared.open(url)
         case "page":
             guard presentedViewController == nil, let path = message["value"],
                   ["support/","privacy/","play/check.html"].contains(path),

@@ -23,7 +23,7 @@ globalThis.kotatoJourney = (() => {
   const unlocked = (i,id) => finishes[id] && (id<4 ? level(i)>=finishes[id][2] : !!(save.rewardMask & (1<<id)));
   const chosen = i => unlocked(i,save.cosmetics?.[i]) ? save.cosmetics[i] : 0;
   const dayId = () => Math.floor(Date.now()/86400000);
-  let selected=0, selectedBackup='', backupPage=0, lastResult='', checkpointWarning='';
+  let selected=0, selectedBackup=null, history=null, backupPage=0, lastResult='', checkpointWarning='';
   const stages = ['play','pause','market','upgrade'];
 
   function daily() {
@@ -215,24 +215,45 @@ globalThis.kotatoJourney = (() => {
     setup(count);
   }
 
-  async function backups(op='list',id) {
+  const saveTime=b=>safe(new Date(b.created).toLocaleString(undefined,{
+    year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'
+  }));
+  const saveKind=b=>b.beforeRestore?'Before restore':b.manual?'Manual':'Automatic';
+  const saveStats=b=>`Wave ${number(b.wave)} · Level ${number(b.level)} · ${number(b.totalKills).toLocaleString()} kills`;
+  function saveDetails(label,b) {
+    const options=b.builds===undefined?'':`<small>${number(b.builds)} Practice builds · Sound ${b.sound?'on':'off'} · ${b.wide?'Wide':'Close'} camera · ${b.effects?'Full':'Reduced'} effects</small>`;
+    return `<div class="save-preview"><strong>${label}</strong><span>${saveStats(b)}</span>${options}</div>`;
+  }
+  async function backups(op='list',id,revision) {
     const page=++backupPage;
-    panel.innerHTML=`<span class="eyebrow">Account</span><h2>Cloud backups</h2>
-      <div class="backup-list" id="saved-versions" role="status"></div><div class="journey-actions"><button data-command="settings">Back</button></div>`;
+    history=selectedBackup=null;
+    panel.innerHTML=`<div class="journey-head"><div><span class="eyebrow">Account</span><h2>Cloud save history</h2></div>
+      <button data-command="settings">Back</button></div><div class="backup-list" id="saved-versions"></div>`;
     const region=$('saved-versions');
-    if (!kotatoAccount.signedIn) { region.textContent='Sign in or create a Kotato account to save backups. Guest progress stays on this device.';return; }
-    region.textContent='Syncing saves…';
+    if (!kotatoAccount.signedIn) { region.textContent='Sign in to see your cloud saves.';return; }
+    region.innerHTML=`<p role="status">${op==='recover'?'Restoring your save…':op==='create'?'Saving a copy…':'Syncing saves…'}</p>`;
+    let notice='';
     try {
-      if(op!=='list')await kotatoAccount.backups(op,id);
+      if(op!=='list'){
+        await kotatoAccount.backups(op,id,revision);
+        if(page!==backupPage || mode!=='backups')return;
+        notice=op==='recover'?'Restored your settings and kept your highest records.':'Manual save created.';
+      }
       const data=await kotatoAccount.backups('list');
       if(page!==backupPage || mode!=='backups')return;
-      region.innerHTML=`<p>${op==='recover'?'Recovered your settings and kept your highest records. ':op==='create'?'Backup saved. ':''}Keep three manual saves and five automatic snapshots. Backups include profile progress, Practice builds and settings. An active run stays on this device.</p>
-        <button class="primary" data-backup-create>Back up now</button>
-        ${data.backups.map(b=>`<button class="save-slot" data-backup-id="${b.id}"><b>${b.manual?'Manual':'Auto'} · ${new Date(b.created).toLocaleString()}</b>
-          <small>Wave ${b.wave} · Level ${b.level} · ${b.totalKills} kills</small></button>`).join('')||'<p>No backups yet.</p>'}`;
+      history=data;
+      const manual=data.backups.filter(b=>b.manual&&!b.beforeRestore);
+      const limits=data.current?'12 automatic saves, 3 manual saves and 3 copies from before restores':'5 automatic and 3 manual saves';
+      region.innerHTML=`${notice?`<strong class="save-notice" role="status">${notice}</strong>`:''}
+        ${data.current?saveDetails('Current cloud save',data.current):''}
+        <button class="primary" data-backup-create>Back up now · ${manual.length}/3 manual</button>
+        <p>Kotato keeps up to ${limits}. Active runs stay on this device.</p>
+        ${data.backups.length?'<span class="eyebrow">Select a save to preview · Local time</span>':'<p>Your first cloud update will appear here.</p>'}
+        ${data.backups.map(b=>`<button class="save-slot" data-backup-id="${safe(b.id)}" data-kind="${b.beforeRestore?'safety':b.manual?'manual':'auto'}">
+          <b>${saveKind(b)}</b><time>${saveTime(b)}</time><small>${saveStats(b)}</small></button>`).join('')}`;
     } catch(error) {
       if(page!==backupPage || mode!=='backups')return;
-      region.textContent=error.message;
+      region.innerHTML=`<p role="alert">${notice} ${safe(error.message)}</p><button data-command="backups">Refresh history</button>`;
     }
   }
 
@@ -249,14 +270,33 @@ globalThis.kotatoJourney = (() => {
       }
       return true;
     }
-    if(data.backupCreate!==undefined && mode==='backups'){void backups('create');return true;}
-    if(data.backupId && mode==='backups'){
-      selectedBackup=data.backupId;
-      $('saved-versions').innerHTML=`<p>Restore this backup’s settings, Practice builds and equipped cosmetics? Newer kills, mastery, unlocks and best results will be kept. A copy of the current profile will take one manual slot.</p>
-        <div class="journey-actions"><button class="primary" data-recover>Restore backup</button><button data-command="backups">Cancel</button></div>`;
-      return true;
+    if(mode==='backups' && history){
+      const region=$('saved-versions');
+      if(data.backupCreate!==undefined){
+        const manual=history.backups.filter(b=>b.manual&&!b.beforeRestore);
+        if(manual.length<3)void backups('create',null);
+        else if(data.backupCreate==='replace')void backups('create',manual.at(-1).id);
+        else{
+          region.innerHTML=`<p>Replace your oldest manual save from ${saveTime(manual.at(-1))}?</p>
+            <div class="journey-actions"><button class="primary" data-backup-create="replace">Replace oldest</button><button data-command="backups">Cancel</button></div>`;
+          region.scrollTop=0;
+        }
+        return true;
+      }
+      if(data.backupId){
+        selectedBackup=history.backups.find(b=>b.id===data.backupId);
+        if(!selectedBackup)return true;
+        region.innerHTML=`<span class="eyebrow">Review restore</span>
+          ${history.current?saveDetails('Current cloud save',history.current):''}
+          ${saveDetails(saveKind(selectedBackup)+' · '+saveTime(selectedBackup),selectedBackup)}
+          <p>Restore this profile’s settings, appearance and saved Practice builds? You keep newer kills, mastery, unlocks and best results.</p>
+          <p>${history.current?'Kotato keeps a copy of your current save under “Before restore”. Your manual slots stay intact.':'A copy of the current profile will take one manual slot.'}</p>
+          <div class="journey-actions"><button class="primary" data-recover>Restore save</button><button data-command="backups">Cancel</button></div>`;
+        region.scrollTop=0;
+        return true;
+      }
+      if(data.recover!==undefined && selectedBackup){void backups('recover',selectedBackup.id,history.revision);return true;}
     }
-    if(data.recover!==undefined && mode==='backups'){void backups('recover',selectedBackup);return true;}
     return false;
   }
 
@@ -264,7 +304,8 @@ globalThis.kotatoJourney = (() => {
     if(next==='mastery')mastery();
     if(next==='daily')challenge();
     if(next==='backups')void backups();
-    if(next==='welcome'){selected=0;lastResult='';selectedBackup='';}
+    else if(history || selectedBackup){history=selectedBackup=null;}
+    if(next==='welcome'){selected=0;lastResult='';}
     if(next==='market'||next==='upgrade')trackDaily();
     if(stages.includes(next))checkpoint();
     if(next==='pause' && !online && $('checkpoint-status'))$('checkpoint-status').textContent=globalThis.isPractice?.()?'Practice is temporary. Your saved run is unchanged.':checkpointWarning||'Checkpoint saved on this device';

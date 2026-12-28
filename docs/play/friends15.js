@@ -74,7 +74,7 @@ globalThis.kotatoFriends = (() => {
         : button('invite',online?'Invite':'Host & invite',true)+button('remove','Remove');
       const card=globalThis.kotatoOnline?.card(contact,alias(contact.code))??`<strong>${alias(contact.code)}</strong>`;
       return `<article class="friend-row"><div>${card}<small class="${contact.present?'present':''}">${prefix}</small></div>
-        <div class="friend-actions">${controls}</div></article>`;
+        <div class="friend-actions">${controls}${globalThis.kotatoModeration?.friendButton(contact.code)??''}</div></article>`;
     };
     const group=(title,kind,filter)=>{
       const contacts=state.contacts.filter(filter);

@@ -234,7 +234,7 @@ const kotatoAccount = (() => {
           redirect:'error', cache:'no-store', keepalive:Boolean(token) && ['save','signout'].includes(action), signal:controller.signal
         });
         // A host's access-denied page is HTML, not a rejected Kotato password.
-        if ([403,451].includes(response.status)) throw unavailable('blocked');
+        if ([403,451].includes(response.status) && !(action==='moderation' && response.status===403)) throw unavailable('blocked');
         if (response.status===429) throw Object.assign(new Error('Too many attempts. Try again in 10 minutes.'),{status:429});
         if (response.status>=500) throw unavailable('server');
         let data;
@@ -394,6 +394,55 @@ const kotatoAccount = (() => {
     } finally {
       connecting = false;
     }
+  }
+
+  async function prepareGoogle(code){
+    if(active||connecting)throw new Error('A sign-in is already active.');
+    const result=await request('google-prepare',{code},null,false);
+    if(!['setup','link','signin'].includes(result.mode)||!/^[a-f0-9]{64}$/.test(result.id)||!result.salt)
+      throw new Error('Unable to start Google sign-in.');
+    if(localStorage.getItem('kotato-registration-v1-'+result.id))
+      throw new Error('This device has an unfinished sign-up. Sign in with your Kotato password and sync your save first.');
+    return {...result,code};
+  }
+
+  async function googleSignIn({id,mode,salt,code},password,keep,initial) {
+    if(active||connecting)throw new Error('A sign-in is already active.');
+    connecting=true;
+    try{
+      const data={mode,salt,code,keep};
+      let check;
+      if(mode!=='signin'){
+        if(!password || password.length>256 || (mode==='setup'&&Array.from(password).length<15))
+          throw new Error(mode==='setup'?'Choose a Kotato password of at least 15 characters.':'Enter the Kotato password for this save.');
+        data.proof=await (await passwordKey(password,id))(salt);
+        check=await digest('kotato-device-v1:'+data.proof);
+        if(mode==='setup')data.save=changes({},initial);
+      }else{
+        try{
+          const cached=JSON.parse(localStorage.getItem('kotato-profile-v1-'+id));
+          if(cached?.salt===salt)check=cached.check;
+        }catch{}
+      }
+      const result=await request('google-login',data,null,false);
+      if(!result.token||!result.save)throw new Error('Could not open your save.');
+      const session=openSession(id,result.save,result.token);
+      session.auth={salt,check};
+      loadOutbox(session);
+      session.syncedAt=session.outbox.length?0:Date.now();
+      active=session;
+      if(session.outbox.length && !await flush()){
+        clearTimeout(session.retry);
+        active=null;
+        void request('signout',{},session.token).catch(()=>{});
+        throw new Error('Earlier changes are still on this device. Reconnect and sign in again to finish syncing.');
+      }
+      session.local=snapshot(session.base);
+      remember(session);
+      if(keep)await keepSession(session,true);
+      else globalThis.kotatoDevice?.forget();
+      return session.local;
+    }finally{connecting=false;}
   }
 
   function loadOutbox(session) {
@@ -652,6 +701,12 @@ const kotatoAccount = (() => {
     clearTimeout(session.retry);
     session.writing = drain(session).catch(error => {
       if (active !== session) return false;
+      if(error.status===423){
+        session.expired=true;
+        if(session.ticket)globalThis.kotatoDevice?.forget(session.ticket);
+        report(session,error.message);
+        return false;
+      }
       if (session.registration) {
         session.conflict = error.status === 409;
         if (error.status === 401) session.token = null;
@@ -703,13 +758,15 @@ const kotatoAccount = (() => {
   addEventListener('focus',flush);
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
-    authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover, exportCopy, importCopy,
+    prepareGoogle, googleSignIn, authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover, exportCopy, importCopy,
     refreshProfile,
     get syncedAt() { return active?.syncedAt || 0; },
     get pendingCount() { return active?.outbox.length ?? 0; },
     weekly:(op,body={}) => op==='board'&&!active ? request('weekly',{...body,op}) : accountAction('weekly',{...body,op}),
+    get roomToken(){ return active && !active.expired && !active.registration ? active.token || '' : ''; },
+    moderation:body=>accountAction('moderation',body),
     social:(action,body={}) => accountAction('social',{...body,action}),
-    backups:(op,id) => accountAction('backups',{op,id}),
+    backups:(op,id,revision) => accountAction('backups',op==='create'?{op,replaceId:id}:{op,id,revision}),
     get checkpointOwner() { return active ? active.id+'-'+(active.registration?.draft.salt || active.auth?.salt) : 'guest'; },
     get pendingSignup() { return !!active?.registration && !active.conflict; },
     get needsSync() { return needsSync(active); },

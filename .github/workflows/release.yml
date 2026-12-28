@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag on main
         required: true
-        default: v1.0.23
+        default: v1.0.24
       intel_cross_build:
         description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
         type: boolean
@@ -57,7 +57,7 @@ jobs:
           - { runner: ubuntu-24.04, target: linux, arch: x64, file: Kotato-Linux-x64.AppImage }
           - { runner: macos-15-intel, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
           - { runner: macos-15, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
-    runs-on: ${{ (inputs.intel_cross_build && matrix.arch == 'arm64') && 'macos-15-intel' || matrix.runner }}
+    runs-on: ${{ ((github.event_name == 'push' || inputs.intel_cross_build) && matrix.arch == 'arm64') && 'macos-15-intel' || matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -137,7 +137,7 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Skipping an existing release to preserve its signed update and checksums."
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Sign in or sign up to play. You can create a profile offline, bring old progress into it during sign-up and sync when connected. Guest play is retired. On v22, reopen Kotato online to get this game update. Windows, Mac and Linux players on v21 or earlier need to install v23 once. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Google sign-in, reporting, online moderation and cloud save history are available in v24. Reopen v22 or v23 online to get the game update. Install v24 for the new button that opens Google in your default browser. Update everyone before playing in a room. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
 
           Choose the EXE, DMG or AppImage for your computer. Kotato-game.gz and Kotato-update.json are for the app to use automatically. Launcher and runtime upgrades require a new desktop download. Windows installers are unsigned. Mac apps use ad hoc signatures and have not been notarized by Apple.'
           fi

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#121613">
-  <meta name="description" content="Sign in, set up a profile offline, keep previous records and update your desktop app.">
+  <meta name="description" content="Sign in with Google or a Kotato password, restore an earlier save or report a player privately.">
   <title>Player support · Kotato</title>
   <link rel="icon" href="../play/icons/icon-192.png">
   <style>
@@ -71,28 +71,36 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · Web v23 · Desktop · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v24 · Desktop · iPhone &amp; iPad</span>
         <h1>Player support</h1>
         <p>Sign in, set up a profile offline, keep previous records and update your desktop app.</p>
       </div>
       <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 51v-7a36 36 0 0 1 72 0v7M84 57v7q0 19-22 19H49"/><rect x="7" y="40" width="19" height="29" rx="7" fill="#1e2619"/><rect x="70" y="40" width="19" height="29" rx="7" fill="#1e2619"/><path d="M49 83h-8" stroke="#b1da85" stroke-width="9"/></svg>
     </div>
     <nav class="jump" aria-label="Support topics">
-      <a href="#connection">Connection</a><a href="#updates">Desktop updates</a><a href="#copy">Offline copy</a><a href="#guest">Previous records</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
-      <a href="#movie">Replays</a><a href="#contact">Report a bug</a>
+      <a href="#google">Google sign-in</a><a href="#connection">Connection</a><a href="#updates">Desktop updates</a><a href="#copy">Offline copy</a><a href="#guest">Previous records</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
+      <a href="#history">Save history</a><a href="#reports">Report a player</a><a href="#movie">Replays</a><a href="#contact">Report a bug</a>
     </nav>
+    <section id="google">
+      <h2>Sign in with Google</h2>
+      <p>Start in Kotato while online and choose the Google option if it’s available. The Kotato sign-in page is at <strong>kotato-game.web.app/google/</strong>. Choose the Google account you want to use. Only enter your Google password on Google’s own sign-in page.</p>
+      <p><strong>On desktop</strong>, complete Google sign-in in your browser. Bring the one-time code back to the same Kotato app and enter it there. Keep the code private. If it expires, start again from Kotato.</p>
+      <p><strong>Already have a Kotato save?</strong> Choose the same email address and confirm your existing Kotato password the first time you link it. If you can’t remember that password, see <a href="#account">account recovery</a>.</p>
+      <p><strong>New player?</strong> Set a separate Kotato password so you can sign in offline on a device that has your profile. If the Google option is unavailable, you can still use <strong>Sign in</strong> or <strong>Sign up</strong> with email and a Kotato password.</p>
+      <p><a href="../privacy/#google">What Kotato receives from Google</a></p>
+    </section>
     <section id="connection">
       <h2>Can’t reach accounts or cloud saves?</h2>
       <p><strong>Keep the app and its data.</strong> Reopen the same Home Screen app or browser where you played. Deleting the app or clearing site data can erase progress that hasn’t synced.</p>
       <p>Try the <a href="../play/check.html">connection check</a>. It runs without your email or password. If the game connects but cloud saves don’t, follow the message in the check. On a managed network, ask the administrator whether Kotato accounts are allowed. Kotato retries interrupted sign-ins. If you already have a saved profile on this device, you can keep playing offline.</p>
       <p><strong>If a block page names chatgpt.site</strong>, the game can open while cloud saves remain blocked. Open the chat bubble at <a href="https://help.openai.com/">OpenAI Help</a> and report the block privately. Include the Ray ID if the block page shows one. Leave out personal details, passwords, recovery codes and save files.</p>
       <p>When the service is reachable again, open your profile on the original device and wait for <strong>Cloud saved</strong>. If you need to move to another device before then, use a <a href="#copy">previously saved offline copy</a>.</p>
-      <a class="button" href="../play/index.html?update=23">Open Kotato v23</a>
+      <a class="button" href="../play/index.html?update=24">Open Kotato v24</a>
     </section>
     <section id="updates">
       <h2>Update Kotato on your computer</h2>
-      <p><strong>Already on v22?</strong> Open the desktop app while online. Kotato downloads v23 automatically and runs it the next time you open the app. Keep your game installed.</p>
-      <p><strong>Using v21 or earlier?</strong> Close Kotato and <a href="https://hihihi909.github.io/kotato/#desktop">download the desktop app</a> marked v23 or later. Install it once on the same computer. Keep your game data. You don’t need to uninstall the old version.</p>
+      <p><strong>Already on v22 or newer?</strong> Open the desktop app while online. Kotato downloads available game updates automatically and starts them on your next launch. Keep your game installed.</p>
+      <p><strong>Using v21 or earlier?</strong> Close Kotato and <a href="https://hihihi909.github.io/kotato/#desktop">download the desktop app</a> marked v24 or later. Install it once on the same computer. Keep your game data. You don’t need to uninstall the old version.</p>
       <p>On Windows, run the x86 or x64 installer. On Mac, open the DMG for Apple silicon or Intel and replace Kotato in Applications. On Linux, make the new x64 AppImage executable and open it instead of the old file.</p>
       <p><strong>After setup</strong>, Kotato checks online and downloads signed game updates in the background. It verifies the update and starts it the next time you open the app. Your match can finish uninterrupted. To switch sooner, choose <strong>Update now</strong> from the menu between runs.</p>
       <p><strong>To check manually</strong>, open <strong>Settings → Desktop updates → Check for updates</strong>. If you’re offline, keep playing solo or local co-op and check again when you reconnect. If you don’t see Desktop updates, check that you opened the new desktop app.</p>
@@ -100,8 +108,8 @@
     </section>
     <section id="copy">
       <h2>Move progress with an offline copy</h2>
-      <p><strong>On your original device</strong>, sign in to Kotato v23. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
-      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v23 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
+      <p><strong>On your original device</strong>, sign in to Kotato v24. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
+      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v24 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
       <p>Levels, stats, unlocks, styles and basic settings transfer. Videos, run history, Practice slots, active runs and friends are excluded. Cloud sync still requires a connection and a successful sign-in to the account server.</p>
       <p>The file contains no password or access token. Kotato keeps it on your device unless you share it. Keep it private and <a href="../privacy/#copy">delete spare copies</a> when you’re done.</p>
     </section>
@@ -117,7 +125,14 @@
       <p><strong>Before you change devices</strong>, open Kotato online on the original device. Wait for <strong>Cloud saved</strong>, then sign in on the new device with the same Kotato account.</p>
       <p><strong>Profile</strong> shows the last confirmed cloud sync on this device and how many changes are waiting. <strong>Sync pending</strong> means changes are still on this device. Keep the game installed, reconnect and choose <strong>Sync now</strong> if shown. If the account server is unavailable, try again later. Avoid clearing app data while a save is pending.</p>
       <p>Unfinished solo runs and replay videos stay with the app or browser where you played. For progress from an older version, see <a href="#guest">previous guest records</a>.</p>
-      <p>On a signed-in profile, open <strong>Settings</strong> and select <strong>Cloud backups</strong> to view saved versions. Backups contain game progress and settings. They don’t include your videos or a live battle.</p>
+      <p>To review earlier cloud saves, open <a href="#history">Cloud save history</a>.</p>
+    </section>
+    <section id="history">
+      <h2>Preview and restore a cloud save</h2>
+      <p>Connect to the internet, wait for your changes to sync and open <strong>Settings → Cloud save history</strong>. Kotato keeps your last 12 changed cloud saves, 3 manual saves and 3 copies made before restores. Times appear in your device’s local time.</p>
+      <p>Choose a timestamp to compare it with your current cloud save. Select <strong>Restore save</strong> to apply the older settings, appearance and Practice builds, or choose <strong>Cancel</strong> to leave your profile unchanged. If another device changes the save, refresh the history and review it again.</p>
+      <p>You keep newer kills, mastery, unlocks and best results. To undo a restore, choose the matching <strong>Before restore</strong> copy. Copies made before restores use their own slots. They won’t replace your manual saves.</p>
+      <p>Use <strong>Back up now</strong> for a manual copy. When all three slots are full, Kotato asks before replacing the oldest. Videos and live battles stay on the original device.</p>
     </section>
     <section id="account">
       <h2>Sign in, sign up or recover your account</h2>
@@ -133,6 +148,13 @@
       <p>Choose <strong>Multiplayer</strong> and <strong>Create private room</strong>, then share the invite with your friends. To join from the app, paste the invite link or room code into <strong>Multiplayer</strong> and tap <strong>Join online room</strong>.</p>
       <p>If a link opens in a browser, copy it into the game instead. Make sure the host is still in the lobby and everyone has an up-to-date game. A room holds four players. Players joining the room choose their gear and tap <strong>Ready up</strong> before the host starts.</p>
       <p>Online rooms and ranked Weekly Cup entries require a connection. For offline play choose <strong>Play single player</strong> or <strong>Local co-op</strong> on the same device.</p>
+    </section>
+    <section id="reports">
+      <h2>Report a player privately</h2>
+      <p>While online, choose <strong>Report a player</strong> in the lobby and select the player. You can also choose <strong>Report</strong> beside a friend or open <strong>Profile → Report a player</strong> and enter their 16-character friend code. Choose a reason and select <strong>Send report</strong>.</p>
+      <p>The administrator reviews reports privately. A report alone doesn’t ban someone. Keep player details and reports out of public GitHub issues. <a href="../privacy/#reports">What a report contains</a>.</p>
+      <p><strong>Administrator only.</strong> Sign in with the designated Google account, then open <strong>Profile → Moderation</strong>. Review a report and choose <strong>Resolve</strong> to close it or <strong>Ban</strong> to review a suspension. You can also use <strong>Ban by email</strong>. Check the player, reason and duration before confirming.</p>
+      <p>Temporary bans restrict online access for one hour, one day, seven days or 30 days. Permanent bans have no expiry. To lift either kind, open <strong>Active bans</strong>, choose <strong>Unban</strong> and confirm. A ban cannot stop offline play on a disconnected device.</p>
     </section>
     <section id="movie">
       <h2>Find a replay or adjust performance</h2>
