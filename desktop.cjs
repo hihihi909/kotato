@@ -1,11 +1,15 @@
 'use strict';
-const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, session, shell, ipcMain } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, 'docs', 'play');
 const checking = process.argv.includes('--kotato-self-test');
 const host = 'https://kotato-online.smilingether32.chatgpt.site';
 const gameURL = 'kotato://game/';
+const {createUpdater}=require('./desktop-updater.cjs');
+const bundled=Number(require('./package.json').version.split('.')[2]);
+const ui=fs.readFileSync(path.join(__dirname,'desktop-ui.js'));
+let updater, main, watchdog;
 const types = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8', '.webmanifest':'application/manifest+json',
@@ -25,14 +29,15 @@ for (const dir of ['', 'icons', 'music']) {
 function serve(request) {
   const url=new URL(request.url);
   const route=url.pathname==='/'?'/index.html':url.pathname;
-  const mime=files.get(route);
+  const content=updater.assets;
+  const asset=route.slice(1);
+  const mime=content ? content.has(asset) && types[path.extname(asset)] : files.get(route);
   if (url.host!=='game'||!mime) return new Response(null,{status:404});
   if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405});
   const headers={'Content-Type':mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
-  let bytes=fs.readFileSync(path.join(root,route.slice(1)));
+  let bytes=content ? content.get(asset) : fs.readFileSync(path.join(root,asset));
   if (route==='/install.js') {
-    // The installer includes the whole game. No web cache is needed.
-    bytes=Buffer.from("globalThis.refreshOfflineStatus=()=>{const label=document.getElementById('offline-ready');if(label)label.textContent='Offline ready';};refreshOfflineStatus();");
+    bytes=ui; // The update bridge always comes from the installed launcher.
   } else if (route==='/rooms.js') {
     const text=bytes.toString('utf8').replace(/^  const server = .+;$/m,'  const server = '+JSON.stringify(host)+';');
     if (!text.includes('  const server = '+JSON.stringify(host)+';')) throw Error('Missing game server configuration');
@@ -63,7 +68,7 @@ function openGame(game) {
   const win=new BrowserWindow({
     title:'Kotato',width:1160,height:830,minWidth:480,minHeight:560,
     icon:path.join(root,'icons','icon-512.png'),backgroundColor:'#171916',show:false,
-    webPreferences:{session:game,contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false}
+    webPreferences:{preload:path.join(__dirname,'desktop-preload.cjs'),session:game,contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false}
   });
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(event,link)=>{
@@ -75,26 +80,96 @@ function openGame(game) {
     }
   });
   win.webContents.on('will-redirect',event=>event.preventDefault());
+  win.on('closed',()=>{if(main===win){clearTimeout(watchdog);main=null;}});
   if (!checking) win.once('ready-to-show',()=>win.show());
   return win;
 }
 
-app.whenReady().then(async()=>{
+function updateBridge(){
+  function handle(action,work){
+    ipcMain.handle('kotato:'+action,event=>{
+      if(!main || main.isDestroyed() || event.sender!==main.webContents ||
+         !event.senderFrame || event.senderFrame!==main.webContents.mainFrame) throw Error('Unavailable');
+      const url=new URL(event.senderFrame.url);
+      if(url.origin!=='null' && url.origin!=='kotato://game')throw Error('Wrong origin');
+      if(url.protocol!=='kotato:' || url.host!=='game' || !['/','/index.html'].includes(url.pathname))throw Error('Wrong page');
+      return work();
+    });
+  }
+  handle('status',()=>updater.status);
+  handle('check',()=>checking ? updater.status : updater.check());
+  handle('downloads',()=>{
+    if(!checking && updater.status.state==='manual')return shell.openExternal('https://github.com/hihihi909/kotato/releases/latest');
+  });
+  handle('loaded',()=>{
+    clearTimeout(watchdog);
+    if(!updater.confirm()){void loadGame();return;}
+    if(!checking)void updater.check();
+  });
+  handle('apply',()=>{
+    if(!checking && updater.apply())void loadGame();
+    return updater.status;
+  });
+}
+
+async function loadGame(){
+  const win=main;
+  clearTimeout(watchdog);
+  if(updater.trial){
+    watchdog=setTimeout(()=>{
+      if(main===win && updater.rollback())void loadGame();
+    },30000);
+  }
+  try { await win.loadURL(gameURL); }
+  catch(error){
+    if(win!==main || error.code==='ERR_ABORTED')return;
+    if(updater.rollback())return loadGame();
+    console.error('Unable to load Kotato',error.message);
+  }
+}
+
+if(!checking && !app.requestSingleInstanceLock()) app.quit();
+else app.whenReady().then(async()=>{
   if (process.platform!=='darwin') Menu.setApplicationMenu(null);
   const game=session.fromPartition(checking?'kotato-isolated-test':'persist:kotato');
   game.setPermissionRequestHandler((_contents,permission,reply)=>reply(permission==='clipboard-sanitized-write'));
   game.setPermissionCheckHandler((_contents,permission)=>permission==='clipboard-sanitized-write');
   game.protocol.handle('kotato',serve);
-  const main=openGame(game);
+  const key=fs.readFileSync(path.join(__dirname,'desktop-update.pub'));
+  const testUpdate=checking && process.argv.includes('--signed-update');
+  updater=testUpdate ? await require('./scripts/staged-launch.cjs')(bundled,key) : createUpdater({
+    bundled,key,
+    directory:path.join(app.getPath('userData'),'game-updates'),
+    notify:value=>{
+      if(main && !main.isDestroyed())main.webContents.send('kotato:progress',value);
+    }
+  });
+  if(!checking)updater.boot();
+  updateBridge();
+  main=openGame(game);
   if (checking) {
     const timeout=setTimeout(()=>app.exit(2),45000);
-    await require('./scripts/desktop-check.cjs')(main,game,gameURL);
+    await require('./scripts/desktop-check.cjs')(main,game,gameURL,testUpdate);
     clearTimeout(timeout);
     app.exit(0);
     return;
   }
-  await main.loadURL(gameURL);
-  app.on('activate',()=>{ if (!BrowserWindow.getAllWindows().length) void openGame(game).loadURL(gameURL); });
+  function reopen(){
+    if(!main){
+      // macOS keeps the process alive after the last window closes.
+      updater.apply();
+      main=openGame(game);
+      void loadGame();
+      return;
+    }
+    if(main.isMinimized())main.restore();
+    main.show();
+    main.focus();
+  }
+  app.on('second-instance',reopen);
+  app.on('activate',reopen);
+  await loadGame();
+  setInterval(()=>{if(main)void updater.check();},15*60*1000).unref();
 }).catch(error=>{console.error(error.message);app.exit(1)});
 
 app.on('window-all-closed',()=>{ if(process.platform!=='darwin')app.quit(); });

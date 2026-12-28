@@ -1,22 +1,22 @@
 # Kotato
 
-**[Play Kotato v21 on Firebase](https://kotato-game.web.app/index.html?update=21)** · [Download Kotato](https://kotato-game.web.app/download/)
+**[Play Kotato on Firebase](https://kotato-game.web.app/)** · [Download Kotato](https://kotato-game.web.app/download/)
 
-[Play Kotato v21 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=21) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+[Play Kotato v22 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=22) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
 **Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
 
-## v21 · Tracks in the ice
+## v22 · Automatic desktop updates
 
-- **Read the ice.** Five kinds of tracks fade behind monsters in Frozen Caverns. Airborne creatures leave the surface clear. Tracks are cosmetic and stay off with reduced effects or low graphics.
-- **Study a monster.** In Monster guide, filter the species you have discovered, pause their movement or watch at quarter speed.
-- **Review a dodge.** In Movie, open a replay and step forward or back with the frame buttons or arrow keys. Older video clips use estimated steps.
-- **Check your save.** Profile shows the last confirmed cloud sync on this device and the number of pending changes. Kotato now sends progress earned while a sign-in refreshes before reporting success.
-- **Transfer guest progress offline.** On each device open **Play as guest → Profile → Transfer guest progress**. Copy the code privately, paste it on the receiving device, preview the result and choose **Apply progress**. Kotato keeps the higher records and merges unlocks. The code is a snapshot, so it does not keep devices in sync.
+**Install v22 once.** If you have v21 or earlier, close Kotato and install v22 on the same computer. Keep your game data. You don’t need to uninstall the old app. This works on Windows (x86 and x64), Mac (Apple silicon and Intel) and Linux (x64 AppImage).
 
-[See the new tracks](docs/graphics/tracks-v21.png) · [Guest transfer help](https://hihihi909.github.io/kotato/support/#guest)
+While you’re online, Kotato downloads signed game updates in the background and verifies them before use. Finish your match as usual. The update starts the next time you open Kotato. You can also choose **Update now** from the menu between runs.
+
+To check manually, open **Settings → Desktop updates → Check for updates**. You can keep playing offline. Occasional upgrades to the launcher or its Electron runtime still require a new desktop download.
+
+[Desktop update help](https://hihihi909.github.io/kotato/support/#updates) · [What the updater sends to GitHub](https://hihihi909.github.io/kotato/privacy/#updates)
 
 ## Download Kotato v21
 
@@ -31,6 +31,16 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 
 The desktop apps include all the game files for offline solo and local co-op.
 
+## v21 · Tracks in the ice
+
+- **Read the ice.** Five kinds of tracks fade behind monsters in Frozen Caverns. Airborne creatures leave the surface clear. Tracks are cosmetic and stay off with reduced effects or low graphics.
+- **Study a monster.** In Monster guide, filter the species you have discovered, pause their movement or watch at quarter speed.
+- **Review a dodge.** In Movie, open a replay and step forward or back with the frame buttons or arrow keys. Older video clips use estimated steps.
+- **Check your save.** Profile shows the last confirmed cloud sync on this device and the number of pending changes. Kotato now sends progress earned while a sign-in refreshes before reporting success.
+- **Transfer guest progress offline.** On each device open **Play as guest → Profile → Transfer guest progress**. Copy the code privately, paste it on the receiving device, preview the result and choose **Apply progress**. Kotato keeps the higher records and merges unlocks. The code is a snapshot, so it does not keep devices in sync.
+
+[See the new tracks](docs/graphics/tracks-v21.png) · [Guest transfer help](https://hihihi909.github.io/kotato/support/#guest)
+
 ## v20 · Monsters in motion
 
 [Watch the five-second preview](docs/graphics/monsters-v20.mp4) to see a Crawler scuttle, a Quickfoot bound and a Rock Brute stomp. Wounded monsters limp as they close in and slump to the ground when defeated.
@@ -44,7 +54,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v21](https://hihihi909.github.io/kotato/play/index.html?update=21), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v22](https://hihihi909.github.io/kotato/play/index.html?update=22), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -91,7 +101,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=21), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=22), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -101,6 +111,12 @@ Sign in once while connected to bring an existing cloud profile onto the device.
 
 **Sync pending** means your progress is on this device. The signed-in game retries automatically when the account server is reachable. Wait for **Cloud saved** before switching devices. Guest progress stays local until you choose to transfer it.
 
+## Publishing desktop updates
+
+Keep the game version, `package.json` and the lockfile in sync. Run `npm run test:updates` and `npm run check:desktop`. Push the release commit to main and tag it `v1.0.N`, where N is the new game version. The [desktop release workflow](.github/workflows/release.yml) signs the game, tests it on three platforms and publishes the installers and two updater files together. Keep desktop releases marked as latest. Use prereleases for Apple previews.
+
+The desktop launcher checks the signature using `desktop-update.pub`. Keep the matching private key in the repository secret `KOTATO_UPDATE_KEY` and restrict workflow changes to trusted maintainers. Changing that key requires a launcher migration. When game files need new native capabilities, increase the launcher requirement in `desktop-update-format.cjs` so older apps can offer the download page.
+
 ## Ideas for the next release
 
-Mark the biggest hits on the replay timeline, add a side-by-side weapon comparison in the shop, and let friends rematch with the previous room settings.
+Show patch notes the first time you open a new version, let players remap gamepad buttons, and offer a one-click rematch with the same team.

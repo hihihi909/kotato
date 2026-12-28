@@ -1,6 +1,6 @@
 {
   "name": "kotato",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "private": true,
   "description": "Kotato — Quarry Survival",
   "author": "Kotato",
@@ -8,6 +8,7 @@
   "scripts": {
     "start": "electron .",
     "package": "electron-builder --publish never",
+    "test:updates": "node --test scripts/desktop-ui.test.cjs scripts/desktop-updates.test.cjs",
     "check:desktop": "electron . --kotato-self-test"
   },
   "devDependencies": {
@@ -19,7 +20,13 @@
     "productName": "Kotato",
     "files": [
       "desktop.cjs",
+      "desktop-updater.cjs",
+      "desktop-update-format.cjs",
+      "desktop-update.pub",
+      "desktop-preload.cjs",
+      "desktop-ui.js",
       "scripts/desktop-check.cjs",
+      "scripts/staged-launch.cjs",
       "docs/play/**/*",
       "!docs/play/sw.js",
       "LICENSE-BROTATO-MINI.txt"

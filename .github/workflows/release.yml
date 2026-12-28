@@ -1,19 +1,49 @@
 name: Desktop release
 on:
   push:
-    tags: ['v*']
+    tags: ['v1.0.*']
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag
+        description: Existing release tag on main
         required: true
-        default: v1.0.21
+        default: v1.0.22
 
 permissions:
   contents: read
 
+env:
+  KOTATO_TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
+  sign:
+    if: github.repository == 'hihihi909/kotato' && (github.event_name == 'push' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require a desktop release tag
+        run: '[[ "$KOTATO_TAG" =~ ^v1\.0\.[0-9]+$ ]]'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/${{ env.KOTATO_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only sign releases from main
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Sign and validate the sandboxed game
+        env:
+          KOTATO_UPDATE_KEY: ${{ secrets.KOTATO_UPDATE_KEY }}
+        run: node scripts/build-game-update.cjs "$KOTATO_TAG" signed-update
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: signed-update
+          path: signed-update/*
+          if-no-files-found: error
+
   build:
+    needs: sign
     strategy:
       fail-fast: false
       matrix:
@@ -22,31 +52,46 @@ jobs:
           - { runner: windows-latest, target: win, arch: ia32, file: Kotato-Windows-ia32.exe }
           - { runner: ubuntu-24.04, target: linux, arch: x64, file: Kotato-Linux-x64.AppImage }
           - { runner: macos-15-intel, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
-          - { runner: macos-15-intel, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
+          - { runner: macos-15, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ env.KOTATO_TAG }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: signed-update
+          path: signed-update
       - run: npm ci
       - run: node --check desktop.cjs
+      - run: npm run test:updates
+      - run: node scripts/staged-launch.cjs
       - run: npm run package -- --${{ matrix.target }} --${{ matrix.arch }}
       - name: Compare the packaged game with the release sources
         run: node scripts/check-package.cjs
-      - name: Test Windows offline gameplay
+      - name: Test Windows offline gameplay before and after updating
         if: matrix.target == 'win'
         shell: pwsh
         run: |
           $app = Get-ChildItem -Path release -Filter Kotato.exe -Recurse | Select-Object -First 1
           if (!$app) { throw 'Packaged game missing' }
-          $p = Start-Process -FilePath $app.FullName -ArgumentList '--kotato-self-test' -PassThru -Wait -WindowStyle Hidden
-          if ($p.ExitCode -ne 0) { throw 'Offline game check failed' }
-      - name: Check Mac architecture and signature
+          foreach ($flags in @('--kotato-self-test','--kotato-self-test --signed-update')) {
+            $p = Start-Process -FilePath $app.FullName -ArgumentList $flags -PassThru -Wait -WindowStyle Hidden
+            if ($p.ExitCode -ne 0) { throw "Offline game check failed $flags" }
+          }
+      - name: Test staging and offline launch with the Linux Electron runtime
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          app="$(find release -mindepth 2 -maxdepth 2 -type f -iname kotato -print -quit)"
+          test -x "$app"
+          ELECTRON_RUN_AS_NODE=1 "$app" scripts/staged-launch.cjs
+      - name: Check Mac architecture, signature and gameplay before and after updating
         if: matrix.target == 'mac'
         shell: bash
         env:
@@ -57,8 +102,11 @@ jobs:
           if [[ "$arch" == x64 ]]; then arch=x86_64; fi
           lipo "$app/Contents/MacOS/Kotato" -verify_arch "$arch"
           codesign --verify --deep --strict "$app"
-          if [[ "$(uname -m)" == "$arch" ]]; then "$app/Contents/MacOS/Kotato" --kotato-self-test; fi
-      - uses: actions/upload-artifact@v4
+          if [[ "$(uname -m)" == "$arch" ]]; then
+            "$app/Contents/MacOS/Kotato" --kotato-self-test
+            "$app/Contents/MacOS/Kotato" --kotato-self-test --signed-update
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ matrix.file }}
           path: release/${{ matrix.file }}
@@ -70,7 +118,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: downloads
           merge-multiple: true
@@ -78,13 +126,14 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          KOTATO_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           cd downloads
-          files=(Kotato-Windows-x64.exe Kotato-Windows-ia32.exe Kotato-Linux-x64.AppImage Kotato-macOS-x64.dmg Kotato-macOS-arm64.dmg)
+          files=(Kotato-Windows-x64.exe Kotato-Windows-ia32.exe Kotato-Linux-x64.AppImage Kotato-macOS-x64.dmg Kotato-macOS-arm64.dmg Kotato-update.json Kotato-game.gz)
           sha256sum "${files[@]}" > SHA256SUMS.txt
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v21 for desktop ($KOTATO_TAG)" --notes 'Kotato v21 for Windows, Linux, and Mac. Follow tracks in Frozen Caverns, slow down the Monster Guide and step through Movie replays. Check your last cloud sync or transfer guest progress from Profile. Solo play works offline. For a first cloud sign-in and online multiplayer, the Kotato account server must be reachable. Keep your original device save. Windows installers are unsigned. The Mac builds are ad hoc signed and are not notarized by Apple.'
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Windows, Mac and Linux players on v21 or earlier need to install v22 or newer once. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
+
+          Choose the EXE, DMG or AppImage for your computer. Kotato-game.gz and Kotato-update.json are for the app to use automatically. Launcher and runtime upgrades require a new desktop download. Windows installers are unsigned. Mac apps use ad hoc signatures and have not been notarized by Apple.'
           fi

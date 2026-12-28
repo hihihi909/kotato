@@ -271,6 +271,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [22,'Desktop updates','On Windows, Mac and Linux, install v22 once if you’re using v21 or earlier. Kotato then downloads signed game updates in the background. They apply on your next launch, or you can choose Update now outside a run. Check progress under Settings → Desktop updates.'],
       [21,'Tracks in the ice','Follow footprints on Frozen Caverns ice, slow down the Monster guide or step through a Movie. Profile shows your last cloud sync. Guests can move progress with a code.'],
       [20,'Monster movement','Watch crawlers scuttle, brutes stamp and wisps float. Wounded monsters limp and slump when defeated. The Monster guide shows each unlocked creature in motion.'],
       [19,'Sign-in and cloud saves','Kotato retries interrupted sign-ins. If your device takes a moment to load a remembered login, Kotato tries again and keeps the session for your next visit.'],
@@ -282,7 +283,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Web game · v21')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v22')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

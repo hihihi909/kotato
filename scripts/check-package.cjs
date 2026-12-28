@@ -8,7 +8,7 @@ const all=fs.readdirSync('release',{recursive:true}).map(String);
 const files=all.filter(p=>path.basename(p)==='app.asar');
 assert.equal(files.length,1,'Expected one packaged application');
 const archive=path.join('release',files[0]);
-const sources=['desktop.cjs','scripts/desktop-check.cjs'];
+const sources=require('../package.json').build.files.filter(f=>!f.startsWith('!')&&!f.includes('*'));
 for (const file of fs.readdirSync('docs/play',{recursive:true}).map(String)) {
   const src=path.join('docs','play',file);
   if (file!=='sw.js' && fs.statSync(src).isFile()) sources.push(src);
