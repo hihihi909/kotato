@@ -1,7 +1,7 @@
 Kotato for iPhone and iPad
 ---------------------------
 
-This project builds Kotato 1.0.0 (20). Open a solo run to check monster strides, limping and defeat animations before distributing it.
+This project builds Kotato 1.0.0 (21). Check the guest transfer preview, Monster guide playback, Frozen Caverns tracks and Movie frame controls before distributing it.
 
 This folder is for the developer's Mac. Players install the iPhone app from Apple after you distribute a build.
 
