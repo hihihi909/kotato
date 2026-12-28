@@ -1,6 +1,6 @@
 'use strict';
 
-const version = 24;
+const version = 24; // Refresh the offline copy after the password confirmation fix.
 const cacheName = 'kotato-quarry-app-v' + version;
 const scope = new URL('./', self.location.href);
 const absolute = path => new URL(path, scope).href;

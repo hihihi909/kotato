@@ -73,6 +73,8 @@ Kotato retries interrupted sign-ins and keeps your remembered login if your devi
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
+**Exporting after Google sign-in?** On the web, connect once to confirm your Kotato password when saving your first offline copy. In the v24 desktop build, sign in once with your Kotato email and password on a new device before exporting.
+
 **Can’t reach accounts?** Keep the app installed and keep its data. Run the [connection check](https://hihihi909.github.io/kotato/play/check.html). If `chatgpt.site` is blocked, cloud saves can still be unavailable even when the game opens. [Contact OpenAI Support](https://help.openai.com/) privately through the chat bubble and include the block page’s Ray ID if shown. Leave out personal details and save files. [More sign-in help](https://hihihi909.github.io/kotato/support/#connection)
 
 ## v18 · Replays and weapon charts

@@ -84,7 +84,16 @@ const kotatoAccount = (() => {
       throw new Error('Finish syncing your profile before saving an offline copy.');
     const {id,auth:{salt,check}}=session;
     const proof=await (await passwordKey(password,id))(salt);
-    if(!password || await digest('kotato-device-v1:'+proof)!==check)throw new Error('Check your Kotato password.');
+    if(!password)throw new Error('Enter your Kotato password.');
+    const candidate=await digest('kotato-device-v1:'+proof);
+    if(!check){
+      // Google can restore a cloud profile on a device that has never seen its password.
+      if(!session.token || offline())throw new Error('Connect once to confirm your Kotato password on this device.');
+      const verified=await request('confirm-copy',{id,salt,proof},session.token,false);
+      if(!verified.ok || active!==session || session.expired)throw new Error('Please sign in again.');
+      session.auth.check=candidate;
+      remember(session);
+    }else if(candidate!==check)throw new Error('Check your Kotato password.');
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const key=await fileKey(password,id,salt,iv);
     const plain=new TextEncoder().encode(JSON.stringify(portableStats(session.base)));

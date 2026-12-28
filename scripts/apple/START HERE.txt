@@ -1,7 +1,7 @@
 Kotato for iPhone and iPad
 ---------------------------
 
-This project builds Kotato 1.0.0 (24). Check Google sign-in, reporting, cloud history, offline sign-up, sign-in, sign-out, saved sessions and importing old progress before distributing it.
+This project builds Kotato 1.0.0 (24). Check Google sign-in, reporting, cloud history, offline sign-up, sign-in, sign-out, saved sessions exporting on a second device and importing old progress before distributing it.
 
 This folder is for the developer's Mac. Players install the iPhone app from Apple after you distribute a build.
 
