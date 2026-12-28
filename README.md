@@ -1,8 +1,12 @@
 # Kotato
 
-**[Play Kotato v20](https://hihihi909.github.io/kotato/play/index.html?update=20)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v20 on Firebase](https://kotato-game.web.app/)** · [Download Kotato](https://kotato-game.web.app/download/)
+
+[Play on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=20) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
+
+**Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
 
 ## Download Kotato v20
 
@@ -15,7 +19,7 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 
 [Desktop release v1.0.20 and checksums](https://github.com/hihihi909/kotato/releases/tag/v1.0.20) · Windows installers are unsigned. The Mac apps use ad hoc signatures and haven’t been notarized by Apple.
 
-The desktop apps include all the game files for offline solo and local co-op. **Keep your old app and browser data.** Local progress doesn’t move automatically. Wait for **Cloud saved** on the original device and sign in to the new app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+The desktop apps include all the game files for offline solo and local co-op.
 
 ## v20 · Monsters in motion
 
