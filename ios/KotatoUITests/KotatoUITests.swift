@@ -12,7 +12,16 @@ final class KotatoUITests: XCTestCase {
         let game = app.webViews.firstMatch
         XCTAssertTrue(game.waitForExistence(timeout: 20), "Missing game view")
         let guest = button("Play as guest", in: game)
-        XCTAssertTrue(guest.waitForExistence(timeout: 20), "Bundled game did not launch")
+        // The simulator can expose an empty WKWebView before its web process
+        // has finished a cold launch. Keep a diagnostic from this fresh,
+        // offline simulator when that process never displays the menu.
+        guard guest.waitForExistence(timeout: 65) else {
+            capture("00-launch")
+            let ready = app.staticTexts["Kotato crypto ready"].exists
+            let controls = game.buttons.allElementsBoundByIndex.map { $0.label }
+            XCTFail("No guest menu after cold launch. WebKit ready: \(ready), buttons: \(controls)")
+            return
+        }
         XCTAssertTrue(app.staticTexts["Kotato crypto ready"].waitForExistence(timeout: 20),
                       "The packaged game has no Web Crypto support")
         // The accessibility tree may arrive before WebKit paints the first frame.

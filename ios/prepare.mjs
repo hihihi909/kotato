@@ -55,6 +55,10 @@ function adapt(name,source){
     swap('<p>On iPhone, open this link in Safari and choose Share → Add to Home Screen.</p>','<p>Friends can open this link in their browser.</p>');
     swap('  if (navigator.share) {',"  if(kotatoNative.share(input.value))return;\n  if (navigator.share) {");
     swap('  if (navigator.share && (navigator.standalone',"  if(kotatoNative.share(input.value))return;\n  if (navigator.share && (navigator.standalone");
+    // The app already has the entire image locally. Avoid painting the
+    // 2400 × 1720 floor twice before the first interactive screen.
+    swap("paintFloor();\nstone.addEventListener('load', paintFloor);",
+      "stone.addEventListener('error', paintFloor);\nstone.addEventListener('load', paintFloor);");
     swap("stone.src = 'quarry-floor.jpg';",'stone.src = '+JSON.stringify(floor)+';');
     swap('soundtrack.src=`./music/${target}.mp3`','soundtrack.src=kotatoTracks[target]');
     swap('  globalThis.refreshUpdateNotice?.();','  kotatoNative.screen(mode);');

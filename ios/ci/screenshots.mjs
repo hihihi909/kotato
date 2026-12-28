@@ -11,7 +11,7 @@ mkdirSync(output, { recursive: true });
 for (const test of manifest) {
   for (const item of test.attachments ?? []) {
     const key = /Kotato-(\d{2}-[a-z]+)/.exec(item.suggestedHumanReadableName ?? '')?.[1];
-    if (!expected.has(key)) continue;
+    if (!expected.has(key) && key !== '00-launch') continue;
     const name = item.exportedFileName;
     if (typeof name !== 'string' || basename(name) !== name) throw new Error('Unexpected attachment path');
     const path = join(source, name);

@@ -45,7 +45,10 @@ const kotatoNative=(()=>{
       $('erase-status').textContent=account?'Confirming with the server…':'Erasing guest data…';
       try{
         if(account)await kotatoAccount.erase(password);
-        else for(const k of ['potato-quarry-best','kotato-quarry-v2','kotato-local-run-v1-guest','kotato-hero-guest'])localStorage.removeItem(k);
+        else {
+          for(const k of ['potato-quarry-best','kotato-quarry-v2','kotato-local-run-v1-guest','kotato-hero-guest'])localStorage.removeItem(k);
+          unsavedGuest=null;
+        }
         try{
           if(JSON.parse(sessionStorage.getItem('kotato-room'))?.owner===owner)sessionStorage.removeItem('kotato-room');
         }catch{}
