@@ -387,5 +387,5 @@ globalThis.kotatoWorld = (() => {
     for(const p of run.team)if(p.hp>0&&p.turret&&visibleActor(p.turret,48))drawTurret(p.turret);
   }
   return {optionsMarkup,optionsChanged,bench,selectTraining,equip,remember,home,idle,attire,face,
-    paint,startWave,onSpawn,advance,igniteVents,floorLight,shadow};
+    paint,surfaceAt,startWave,onSpawn,advance,igniteVents,floorLight,shadow};
 })();

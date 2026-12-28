@@ -9,13 +9,13 @@ module.exports = async function check(win, game, url) {
   await win.loadURL(url);
   const report = await view.executeJavaScript('('+exercise.toString()+')()');
   assert.equal(report.origin,'kotato://game');
-  assert.equal(report.release,20);
+  assert.equal(report.release,21);
   assert.equal(report.canPlay,true);
   assert.equal(report.media,true);
   assert.equal(report.storage,true);
   assert.equal(report.crypto,true);
   assert.equal(report.host,'https://kotato-online.smilingether32.chatgpt.site');
-  console.log('PASS packaged v20 offline battle, game assets, isolated storage and account origin',report);
+  console.log('PASS packaged v21 offline battle, game assets, isolated storage and account origin',report);
 };
 
 async function exercise(){

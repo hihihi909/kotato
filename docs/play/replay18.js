@@ -86,7 +86,9 @@ globalThis.kotatoReplay=(()=>{
       const type=['video/webm;codecs=vp8','video/mp4','video/webm'].find(mime=>
         MediaRecorder.isTypeSupported(mime)&&document.createElement('video').canPlayType(mime));
       if(!type)return;
-      s.stream=s.canvas.captureStream(s.rate);
+      // capture() already limits painting to the target rate. A second,
+      // independent sampling clock can skip draws in the frame index.
+      s.stream=s.canvas.captureStream();
       const r=new MediaRecorder(s.stream,{mimeType:type,videoBitsPerSecond:s.rate===24?1250000:700000});
       const chunks=[];
       s.done=new Promise(resolve=>{
@@ -100,7 +102,7 @@ globalThis.kotatoReplay=(()=>{
           release(s);
           if(s.cancelled||!chunks.length){resolve(null);return;}
           const data=new Blob(chunks,{type:r.mimeType||type});
-          resolve({data,ms:s.ms});
+          resolve({data,ms:s.ms,times:s.frames});
         };
         r.onerror=()=>{release(s);resolve(null);};
       });
@@ -160,7 +162,10 @@ globalThis.kotatoReplay=(()=>{
       const x=field.width*scale,y=field.height*scale;
       s.ctx.fillStyle='#10120f';s.ctx.fillRect(0,0,w,h);
       s.ctx.drawImage(field,(w-x)/2,(h-y)/2,x,y);
-      if(!s.recorder)snapshot(s);
+      // Keep the capture timeline with the local recording. A busy battlefield
+      // can skip draws, and battery saver uses a different recording rate.
+      if(s.recorder)s.frames.push(s.ms);
+      else snapshot(s);
     }catch{discard()}
   }
   async function encode(s){
@@ -190,6 +195,7 @@ globalThis.kotatoReplay=(()=>{
 
   // Replay has its own clock and media. No simulation or save is restored.
   const time=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+  const preciseTime=ms=>time(ms)+'.'+String(Math.floor(ms/10)%100).padStart(2,'0');
   function close(){
     generation++;
     dismiss?.();dismiss=null;
@@ -202,29 +208,67 @@ globalThis.kotatoReplay=(()=>{
   }
   function player(box,clip){
     const strip=!!clip.frames, duration=Math.max(100,clip.ms);
+    const times=strip?clip.frames.map(f=>f[0]):clip.times;
+    // Older native clips have no capture timeline. Use the original target
+    // rate and label the estimates rather than inventing exact frame numbers.
+    const count=times?.length||Math.ceil(duration*24/1000);
+    const at=i=>times?.[i]??i*1000/24;
+    const stepIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4v16l12-8zM17 4h3v16h-3z"/></svg>';
     box.innerHTML=`<div class="clip-stage">${strip?'<img alt="Final wave replay">':'<video muted playsinline preload="metadata" aria-label="Final wave replay"></video>'}</div>
-      <div class="clip-controls"><button class="primary" data-play>Pause</button><output>0:00</output>
-        <input type="range" min="0" max="${Math.ceil(duration)}" value="0" step="50" aria-label="Replay position">
-        <button data-rate aria-label="Playback speed">1×</button><button data-hide>Close</button></div>
+      <div class="clip-controls" role="group" aria-label="Replay controls">
+        <div class="clip-timeline">
+          <output aria-live="off">0:00.00</output>
+          <input type="range" min="0" max="${Math.ceil(duration)}" value="0" step="1" aria-label="Replay position">
+          <span data-frame></span>
+        </div>
+        <div class="clip-transport">
+          <button data-prev aria-label="Previous frame" aria-keyshortcuts="ArrowLeft" title="Previous frame (←)">${stepIcon}</button>
+          <button class="primary" data-play>Pause</button>
+          <button data-next aria-label="Next frame" aria-keyshortcuts="ArrowRight" title="Next frame (→)">${stepIcon}</button>
+          <button data-rate title="Playback speed" aria-label="Playback speed, 1×">1×</button>
+          <button data-hide aria-label="Close replay" title="Close replay"><span>Close</span><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><path d="M3 3l14 14M3 17L17 3" stroke="currentColor" stroke-width="3"/></svg></button>
+        </div>
+      </div>
       <small role="status">${clip.temporary?'Temporary clip · Device storage unavailable':'Final wave · Saved on this device'}</small>`;
     const media=box.querySelector(strip?'img':'video'),button=box.querySelector('[data-play]');
     const rate=box.querySelector('[data-rate]'),seek=box.querySelector('input'),clock=box.querySelector('output');
+    const prev=box.querySelector('[data-prev]'),next=box.querySelector('[data-next]'),counter=box.querySelector('[data-frame]');
     const status=box.querySelector('[role="status"]');
     let speed=1,pos=0,last=0,playing=false,frame=-1,raf,url,closed=false;
     function releaseUrl(){if(url)URL.revokeObjectURL(url);url=null;}
     function paint(){
-      clock.textContent=time(pos)+' / '+time(duration);
-      seek.value=String(Math.floor(pos));
-      if(!strip)return;
-      const frames=clip.frames;
+      clock.textContent=preciseTime(pos)+' / '+preciseTime(duration);
+      seek.value=String(Math.round(pos));
       let i=Math.max(0,frame);
-      while(i&&frames[i][0]>pos)i--;
-      while(i<frames.length-1&&frames[i+1][0]<=pos)i++;
+      while(i&&at(i)>pos)i--;
+      while(i<count-1&&at(i+1)<=pos)i++;
       if(frame===i)return;
       frame=i;
-      const [,a,b]=frames[i];releaseUrl();
+      counter.textContent=(times?'Frame ':'Frame ≈ ')+(i+1)+' / '+count;
+      seek.setAttribute?.('aria-valuetext',counter.textContent);
+      prev.disabled=i===0;next.disabled=i===count-1;
+      if(!strip)return;
+      const [,a,b]=clip.frames[i];releaseUrl();
       url=URL.createObjectURL(clip.data.slice(a,b,'image/jpeg'));
       media.src=url;
+    }
+    function jump(ms){
+      pos=Math.min(duration,ms);last=performance.now();
+      if(!strip){
+        const target=pos/1000;
+        if(media.readyState){media.onloadedmetadata=null;media.currentTime=target;}
+        else media.onloadedmetadata=()=>{media.onloadedmetadata=null;media.currentTime=target;};
+      }
+      if(!playing)button.textContent=pos>=duration?'Replay':'Play';
+      paint();
+    }
+    function advance(direction){
+      const index=frame+direction;
+      if(closed||index<0||index>=count)return;
+      pausePlayback();
+      jump(at(index));
+      // A disabled button loses focus at either end. Keep arrow keys active.
+      if((index===0||index===count-1)&&!box.contains?.(document.activeElement))button.focus?.({preventScroll:true});
     }
     function pausePlayback(done=false){
       playing=false;cancelAnimationFrame(raf);
@@ -243,9 +287,7 @@ globalThis.kotatoReplay=(()=>{
     }
     function start(){
       if(closed)return;
-      if(pos>=duration-1){
-        pos=0;if(!strip)media.currentTime=0;
-      }
+      if(pos>=duration-1)jump(0);
       playing=true;last=performance.now();button.textContent='Pause';
       if(!strip){
         media.playbackRate=speed;
@@ -255,7 +297,8 @@ globalThis.kotatoReplay=(()=>{
     }
     dismiss=()=>{
       closed=true;playing=false;cancelAnimationFrame(raf);
-      if(!strip){media.onended=media.onerror=null;media.pause();}
+      box.onkeydown=null;
+      if(!strip){media.onended=media.onerror=media.onloadedmetadata=null;media.pause();}
       media.removeAttribute('src');releaseUrl();
     };
     if(!strip){
@@ -265,17 +308,21 @@ globalThis.kotatoReplay=(()=>{
       url=URL.createObjectURL(clip.data);media.src=url;
     }
     button.onclick=()=>playing?pausePlayback():start();
+    prev.onclick=()=>advance(-1);
+    next.onclick=()=>advance(1);
+    box.onkeydown=event=>{
+      if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+      event.preventDefault();advance(event.key==='ArrowLeft'?-1:1);
+    };
     rate.onclick=()=>{
       speed=speed===1?.5:speed===.5?2:1;
-      rate.textContent=speed+'×';if(!strip)media.playbackRate=speed;
+      rate.textContent=speed+'×';rate.setAttribute?.('aria-label','Playback speed, '+rate.textContent);
+      if(!strip)media.playbackRate=speed;
     };
-    seek.oninput=()=>{
-      pos=Number(seek.value);last=performance.now();
-      if(!strip&&media.readyState)media.currentTime=pos/1000;
-      if(!playing)button.textContent='Play';
-      paint();
-    };
+    seek.oninput=()=>jump(Number(seek.value));
     box.querySelector('[data-hide]').onclick=()=>{close();offer(box,clip)};
+    button.focus?.({preventScroll:true});
     start();
   }
   function offer(box,clip){

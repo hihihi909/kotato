@@ -416,32 +416,71 @@ globalThis.kotatoCombat16=(()=>{
       ellipse(g,'#98724e',Math.cos(a)*r*.77-1,y-2,r*.36,r*.17);
     }
   }
-  let guide=[],lastPaint=0;
+  // This clock belongs to the guide only. Integrate elapsed time so switching
+  // speed, pausing or returning to the tab never jumps to another walking pose.
+  let guide;
   function startGuide(entries){
-    guide=[];
+    guide=null;
+    if(!entries.length)return;
+    const portraits=[];
     for(const canvas of panel.querySelectorAll?.('[data-monster-portrait]')??[]){
       const i=Number(canvas.dataset.monsterPortrait),entry=entries[i];
       if(!entry)continue;
       const e={...entry.flags,type:entry.type,id:i+1,x:canvas.width/2,y:canvas.height*.54,r:45,seed:i*.62+.31,face:.1,
         hp:100,maxHp:100,hit:0,preview:true,eliteShield:['juggernaut','bulwark','burrower'].includes(entry.type)?1:0};
-      guide.push({canvas,e});
+      portraits.push({canvas,e,card:canvas.closest('.monster-card'),category:entry.category});
     }
-    animateGuide(0,true);
+    if(!portraits.length)return;
+    guide={portraits,grid:panel.querySelector('.monster-guide'),rate:1,seconds:0,last:null};
+    const speeds=panel.querySelectorAll('[data-guide-speed]');
+    for(const button of speeds)button.addEventListener('click',()=>{
+      guide.rate=Number(button.dataset.guideSpeed);
+      guide.last=null;
+      for(const choice of speeds)choice.setAttribute('aria-pressed',String(choice===button));
+      // Freeze offscreen portraits on the same frame as the visible cards.
+      if(!guide.rate)paintGuide(true);
+    });
+    panel.querySelector('[data-guide-filter]')?.addEventListener('change',event=>{
+      const filter=event.target.value;
+      for(const {card,category} of portraits)card.hidden=Boolean(filter&&category!==filter);
+      guide.grid.scrollTop=0;
+      paintGuide(true);
+    });
+    animateGuide(0);
   }
-  function animateGuide(now,initial=false){
-    const still=light()||steadyPreviews?.matches;
-    if(!initial&&(still||now-lastPaint<65))return;
-    lastPaint=now;
-    for(const {canvas,e} of guide){
-      const g=canvas.getContext('2d');
-      if(!initial){
-        const rect=canvas.getBoundingClientRect?.();
-        if(rect&&(rect.bottom<0||rect.top>globalThis.innerHeight))continue;
+  function animateGuide(now){
+    if(!guide)return;
+    const reason=steadyPreviews?.matches?'Reduced motion':!save.effects?'Reduced effects':light()?'Low graphics':'';
+    if(reason!==guide.reason){
+      guide.reason=reason;
+      guide.last=null;
+      const note=panel.querySelector('.guide-still');
+      panel.querySelector('.guide-motion').hidden=Boolean(reason);
+      note.hidden=!reason;
+      note.textContent=reason?`Still portraits · ${reason}`:'';
+      paintGuide(true);
+      return;
+    }
+    if(reason||!guide.rate)return;
+    if(guide.last===null){guide.last=now;return;}
+    const elapsed=now-guide.last;
+    if(elapsed<65)return;
+    guide.seconds+=Math.min(150,elapsed)*guide.rate/1000;
+    guide.last=now;
+    paintGuide(false);
+  }
+  function paintGuide(all){
+    const bounds=all?null:guide.grid.getBoundingClientRect();
+    for(const {canvas,e,card} of guide.portraits){
+      if(card.hidden)continue;
+      if(bounds){
+        const rect=canvas.getBoundingClientRect();
+        if(rect.bottom<Math.max(0,bounds.top)||rect.top>Math.min(globalThis.innerHeight,bounds.bottom))continue;
       }
-      const seconds=now/1000;
-      e.livePreview=!still;
+      const g=canvas.getContext('2d');
+      e.livePreview=!guide.reason;
       g.clearRect(0,0,canvas.width,canvas.height);
-      drawMonster(g,e,seconds);
+      drawMonster(g,e,guide.seconds);
     }
   }
 

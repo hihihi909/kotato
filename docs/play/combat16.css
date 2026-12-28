@@ -5,3 +5,40 @@
 .damage-report i{position:absolute;bottom:-2px;left:0;height:2px;background:#8fc37a}
 .damage-report>div:first-of-type i{background:#ffc972}
 #live-stats .damage-report{max-height:160px;overflow-y:auto}
+
+.guide-head,.guide-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.panel.wide .guide-head h2{margin:4px 0 0}
+.guide-head button{flex:none;min-height:44px}
+.guide-tools{flex-wrap:wrap}
+.guide-motion{
+  display:grid;grid-template-columns:1fr 1.13fr 1fr;gap:3px;flex:1 1 235px;max-width:338px;
+  padding:3px;border:1px solid #5b644e;border-radius:8px;background:#171d14;
+}
+.guide-motion button{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  font-size:13px;padding:6px 3px;box-shadow:none;background:transparent;border-color:transparent;
+}
+.guide-motion button[aria-pressed=true],.guide-motion button[aria-pressed=true]:hover{
+  color:#241b0e;border-color:#ffdd99;background:linear-gradient(#f9d899,#dca659);
+}
+.guide-motion button::before{content:"";border:5px solid transparent;border-right:0;border-left:7px solid currentColor}
+.guide-motion [data-guide-speed="0"]::before{border:0;border-inline:3px solid;width:3px;height:10px}
+.guide-motion [data-guide-speed="0.25"]::before{border-left-width:5px;filter:drop-shadow(4px 0 currentColor);margin-right:3px}
+.guide-tools label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--faded)}
+.guide-tools select{
+  flex:1;min-height:44px;border:1px solid #69755e;border-radius:6px;
+  padding:6px 10px;font:inherit;font-size:16px;color:var(--sand);background:#192016;
+}
+.guide-note,.guide-still{display:block;color:var(--faded);font-size:13px;line-height:1.5}
+.monster-guide:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.monster-guide .monster-card small{font-size:12px}
+@media(max-width:500px){
+  .guide-motion{max-width:none}
+  .guide-tools label{width:100%}
+  .guide-head .eyebrow{font-size:10px}
+  .guide-note{font-size:12px}
+}
+@media(max-width:365px){
+  .guide-motion button::before{display:none}
+  .panel.wide .guide-head h2{font-size:23px}
+}

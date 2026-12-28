@@ -16,6 +16,79 @@ globalThis.kotatoVisual = (() => {
     enabled=!enabled;
     try {localStorage.setItem(key,enabled?'on':'off');}catch{}
   }
+
+  // Ice holds shallow indentations for a few seconds. Cache one small cutout per
+  // gait, with a dark groove and a sunlit lip, rather than redrawing every toe.
+  const imprints=new Map(),tracks=[];
+  function imprint(kind){
+    if(imprints.has(kind))return imprints.get(kind);
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const g=c.getContext('2d');
+    g.translate(32,32);g.lineJoin=g.lineCap='round';
+    for(const raised of [true,false]){
+      const ink=raised?'#e3ffff':'#144568';
+      g.save();if(raised)g.translate(-1,3);
+      if(kind==='crawl'){
+        // A dragging belly scores parallel grooves instead of leaving paw pads.
+        for(const y of [-5,4])avatarLine(g,[[-28,y-4],[-13,y+1],[1,y+2],[23,y-4]],ink,y<0?6:3);
+      }else if(kind==='scuttle'){
+        for(const side of [-1,1])avatarPoly(g,[[-15,side*4],[-4,side*14],[22,side*10],[2,side*5]],ink);
+      }else{
+        const heavy=kind==='lumber',quick=kind==='bound';
+        if(heavy){
+          avatarLine(g,[[-7,-12],[-17,-19],[-18,-25],[-26,-29]],ink,2.5);
+          avatarLine(g,[[-9,13],[-13,19],[-8,24],[-14,30]],ink,2.5);
+        }
+        ellipse(g,ink,-8,0,quick?14:11,heavy?17:quick?8:12);
+        for(const y of heavy?[-14,0,14]:[-9,9]){
+          const x=heavy&&!y?13:9;
+          if(quick)avatarPoly(g,[[4,y-5],[24,y*1.3],[9,y+5],[4,y+3]],ink);
+          else ellipse(g,ink,x,y,heavy?7:6,heavy?6:5);
+        }
+      }
+      g.restore();
+    }
+    imprints.set(kind,c);return c;
+  }
+  function iceStep(e,{kind,gait},pose,side){
+    if(reduced()||document.hidden)return;
+    const drag=kind==='crawl';
+    // The sprites face the camera. Turn their stance into the direction of
+    // travel so the two tracks remain distinct on horizontal crossings.
+    const spread=gait.spread*(1-.77*Math.abs(pose.dx));
+    const x=e.x+e.r*(drag?pose.sway:side*spread+pose.dx*.37);
+    const y=e.y+e.r*(drag?.85:1.095+pose.dy*.165+side*pose.dx*.36);
+    const pool=globalThis.kotatoWorld?.surfaceAt({x,y});
+    if(!pool)return;
+    const size=Math.min(36,e.r*(drag?1.6:kind==='lumber'?1.33:1.12));
+    // Keep the whole impression inside the jagged rim, even for a boss.
+    if(Math.hypot(x-pool.x,y-pool.y)+size*.5>pool.r*.95)return;
+    if(tracks.length===96)tracks.shift();
+    tracks.push({x,y,size,angle:Math.atan2(pose.dy,pose.dx)+side*.11,
+      sprite:imprint(kind),age:0,life:kind==='lumber'?3.5:2.45});
+  }
+  let lastIceTime=0,iceWave=-1;
+  function iceTracks(g,now){
+    const dt=now-lastIceTime;
+    lastIceTime=now;
+    if(run.config.map!==5||iceWave!==run.wave||!['play','pause'].includes(mode)||reduced()||document.hidden){
+      tracks.length=0;iceWave=run.wave;
+    }
+    if(!tracks.length)return;
+    let kept=0;
+    for(const print of tracks){
+      if(mode==='play')print.age+=Math.max(0,dt);
+      if(print.age>=print.life)continue;
+      tracks[kept++]=print;
+      if(!visibleActor(print,print.size))continue;
+      g.save();g.translate(print.x,print.y);g.rotate(print.angle);
+      const t=print.age/print.life;
+      g.globalAlpha=.83*(1-t*t);
+      g.drawImage(print.sprite,-print.size/2,-print.size*.4,print.size,print.size*.8);
+      g.restore();
+    }
+    tracks.length=kept;
+  }
   // A stable set of depths and staggered phases keeps the sky continuous
   // across frames, and makes skipped frames inexpensive on smaller devices.
   const wrap=(n,w)=>((n%w)+w)%w;
@@ -247,5 +320,5 @@ globalThis.kotatoVisual = (() => {
     g.restore();g.restore();
   }
 
-  return {weather,weatherSetting,toggleWeather,screen,celebrate};
+  return {weather,weatherSetting,toggleWeather,screen,celebrate,iceStep,iceTracks};
 })();

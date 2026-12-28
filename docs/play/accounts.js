@@ -166,9 +166,41 @@ const kotatoAccount = (() => {
     session.status = message;
     if (session !== active) return;
     const label = document.getElementById('sync-status');
-    if (label) label.textContent = message;
+    if (label) label.textContent = session.noPersistence ? 'This visit only · Device storage unavailable' : message;
     const retry = document.getElementById('sync-now');
-    if (retry) retry.hidden = !needsSync(session);
+    if (retry) retry.hidden = !needsSync(session) || session.expired;
+    refreshProfile();
+  }
+
+  function refreshProfile() {
+    const session=active, box=document.getElementById('profile-sync');
+    if (!session || !box) return;
+    const count=session.outbox.length;
+    const pending=needsSync(session);
+    const when=session.syncedAt;
+    const date=when ? new Date(when).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}) : '';
+    const state=session.storageError || session.expired || session.conflict ? 'attention' :
+      pending || session.status==='Saving…' ? 'pending' : 'saved';
+    box.dataset.state=state;
+    const title=document.getElementById('profile-save-state');
+    title.textContent=session.status;
+    document.getElementById('profile-sync-time').textContent=date ? 'Last cloud sync · '+date : 'No confirmed cloud sync on this device yet';
+    const note=document.getElementById('profile-sync-note');
+    note.textContent=[
+      session.registration && !session.conflict ? 'Sign-up pending.' : '',
+      count ? count+' '+(count===1?'change':'changes')+' waiting to sync.' : '',
+      session.expired ? 'Sign out and back in on this device.' :
+      session.conflict ? 'Keep this device save. The cloud account uses a different password.' :
+      session.storageError ? 'Keep the game open.' :
+      session.noPersistence ? 'You’ll need to sign in again next time.' :
+      pending && offline() ? 'Reopen Kotato when connected.' : ''
+    ].filter(Boolean).join(' ');
+    note.hidden=!note.textContent;
+    const button=document.getElementById('profile-sync-now');
+    button.hidden=!pending || session.expired;
+    button.disabled=session.status==='Saving…';
+    const copy=document.getElementById('profile-copy');
+    copy.disabled=!!session.registration || !!session.expired || !!count;
   }
 
   function needsSync(session) {
@@ -328,6 +360,7 @@ const kotatoAccount = (() => {
       const session = openSession(id,result.save,result.token);
       session.auth = {salt,proof:payload.proof,check};
       loadOutbox(session);
+      session.syncedAt = result.token && !session.outbox.length ? Date.now() : savedTime(cached);
       active = session;
       if (!session.token) {
         report(session,offlineLabel);
@@ -408,6 +441,7 @@ const kotatoAccount = (() => {
         return null;
       }
       const session=openSession(id,cached.current,token);
+      if(!pending)session.syncedAt=savedTime(cached);
       session.ticket=ticket;
       session.local=snapshot(cached.current);
       if(pending) {
@@ -438,6 +472,12 @@ const kotatoAccount = (() => {
       retry:null,writing:null,expired:false};
   }
 
+  // A local write, reconnect event or imported file isn't a cloud receipt.
+  function savedTime(cached) {
+    const value=cached?.syncedAt;
+    return Number.isSafeInteger(value) && value>0 && value<=8640000000000000 ? value : 0;
+  }
+
   function storeDraft(key,draft) {
     try { localStorage.setItem(key,JSON.stringify(draft)); }
     catch { throw new Error('This device can’t store the save. Check available space and browser storage.'); }
@@ -446,7 +486,7 @@ const kotatoAccount = (() => {
   function remember(session) {
     const {salt,check} = session.auth;
     try {
-      localStorage.setItem('kotato-profile-v1-'+session.id,JSON.stringify({salt,check,current:session.base}));
+      localStorage.setItem('kotato-profile-v1-'+session.id,JSON.stringify({salt,check,current:session.base,syncedAt:session.syncedAt||0}));
       session.storageError = false;
     } catch {
       session.storageError = true;
@@ -512,13 +552,14 @@ const kotatoAccount = (() => {
     if (session.registration) {
       const {key,draft} = session.registration;
       draft.current = session.base;
-      try { storeDraft(key,draft); session.storageError = false; }
+      try { storeDraft(key,draft); session.storageError = false; refreshProfile(); }
       catch (error) { session.storageError = true; report(session,error.message); }
       return;
     }
     remember(session);
     try { localStorage.setItem(session.prefix+update.changeId, JSON.stringify(update)); }
     catch { session.storageError = true; report(session,'Device storage full · Keep the game open'); }
+    if (session.writing) refreshProfile();
     void flush();
   }
 
@@ -561,6 +602,7 @@ const kotatoAccount = (() => {
       }
       if (active !== session) return false;
       session.outbox.shift();
+      refreshProfile();
       // Keep the whole draft until every update is acknowledged. Replaying
       // its original change IDs after an interruption is safe.
       if (!session.registration) {
@@ -580,10 +622,15 @@ const kotatoAccount = (() => {
       session.registration = null;
     }
     if (session.local) Object.assign(session.local,snapshot(session.base));
+    session.syncedAt=Date.now();
     remember(session);
     session.backoff = 0;
     session.renewed = false;
     if (refresh) await keepSession(session);
+    if (active!==session) return false;
+    // A run can finish while IndexedDB is committing the refreshed login.
+    // queue() joined this in-flight write, so drain its changes before reporting success.
+    if (session.outbox.length) return drain(session);
     if (!session.storageError) report(session,'Cloud saved');
     return true;
   }
@@ -593,7 +640,7 @@ const kotatoAccount = (() => {
     if (!session) return Promise.resolve(true);
     if (session.conflict) return Promise.resolve(false);
     if (offline()) {
-      if (!session.storageError) report(session,offlineLabel);
+      if (!session.storageError && !session.expired) report(session,needsSync(session) ? offlineLabel : 'Offline · All changes synced');
       return Promise.resolve(false);
     }
     if (!needsSync(session)) {
@@ -632,7 +679,9 @@ const kotatoAccount = (() => {
     if (route === 'backups' && result.save && session.outbox.length === 0) {
       session.base = result.save;
       Object.assign(session.local,snapshot(result.save));
+      session.syncedAt=Date.now();
       remember(session);
+      refreshProfile();
     }
     return result;
   }
@@ -655,12 +704,16 @@ const kotatoAccount = (() => {
   addEventListener('pagehide',() => { if (!active?.registration) void flush(); });
   return {
     authenticate, restore, queue, flush, signOut, validEmail, uuid, hasPendingRegistration, createRecovery, recover, exportCopy, importCopy,
+    refreshProfile,
+    get syncedAt() { return active?.syncedAt || 0; },
+    get pendingCount() { return active?.outbox.length ?? 0; },
     weekly:(op,body={}) => op==='board'&&!active ? request('weekly',{...body,op}) : accountAction('weekly',{...body,op}),
     social:(action,body={}) => accountAction('social',{...body,action}),
     backups:(op,id) => accountAction('backups',{op,id}),
     get checkpointOwner() { return active ? active.id+'-'+(active.registration?.draft.salt || active.auth?.salt) : 'guest'; },
     get pendingSignup() { return !!active?.registration && !active.conflict; },
     get needsSync() { return needsSync(active); },
+    get canRetry() { return needsSync(active) && !active.expired; },
     get signedIn() { return Boolean(active); },
     get owner() { return active?.registration ? 'device-' + active.registration.draft.salt : active?.id ?? 'guest'; },
     get status() { return active?.noPersistence ? 'This visit only · Device storage unavailable' : active?.status ?? 'Guest · This device only'; }

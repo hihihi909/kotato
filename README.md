@@ -1,12 +1,22 @@
 # Kotato
 
-**[Play Kotato v20 on Firebase](https://kotato-game.web.app/)** · [Download Kotato](https://kotato-game.web.app/download/)
+**[Play on Firebase](https://kotato-game.web.app/)** · [Download Kotato](https://kotato-game.web.app/download/)
 
-[Play on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=20) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+[Play Kotato v21 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=21) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
 **Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+
+## v21 · Tracks in the ice
+
+- **Read the ice.** Five kinds of tracks fade behind monsters in Frozen Caverns. Airborne creatures leave the surface clear. Tracks are cosmetic and stay off with reduced effects or low graphics.
+- **Study a monster.** In Monster guide, filter the species you have discovered, pause their movement or watch at quarter speed.
+- **Review a dodge.** In Movie, open a replay and step forward or back with the frame buttons or arrow keys. Older video clips use estimated steps.
+- **Check your save.** Profile shows the last confirmed cloud sync on this device and the number of pending changes. Kotato now sends progress earned while a sign-in refreshes before reporting success.
+- **Transfer guest progress offline.** On each device open **Play as guest → Profile → Transfer guest progress**. Copy the code privately, paste it on the receiving device, preview the result and choose **Apply progress**. Kotato keeps the higher records and merges unlocks. The code is a snapshot, so it does not keep devices in sync.
+
+[See the new tracks](docs/graphics/tracks-v21.png) · [Guest transfer help](https://hihihi909.github.io/kotato/support/#guest)
 
 ## Download Kotato v20
 
@@ -23,7 +33,7 @@ The desktop apps include all the game files for offline solo and local co-op.
 
 ## v20 · Monsters in motion
 
-[Watch the five-second preview](https://hihihi909.github.io/kotato/#new) to see a Crawler scuttle, a Quickfoot bound and a Rock Brute stomp. Wounded monsters limp as they close in and slump to the ground when defeated.
+[Watch the five-second preview](docs/graphics/monsters-v20.mp4) to see a Crawler scuttle, a Quickfoot bound and a Rock Brute stomp. Wounded monsters limp as they close in and slump to the ground when defeated.
 
 These changes are visual. A limp doesn’t slow an enemy down, and a falling monster stops being a threat as soon as it’s defeated. Hitboxes, attack timing and wave timers stay the same in solo and multiplayer.
 
@@ -34,7 +44,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v20](https://hihihi909.github.io/kotato/play/index.html?update=20), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v20](https://hihihi909.github.io/kotato/play/index.html?update=21), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -81,7 +91,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=20), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=21), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -93,4 +103,4 @@ Sign in once while connected to bring an existing cloud profile onto the device.
 
 ## Ideas for the next release
 
-Add a slow-motion toggle to the Monster Guide, step through replays one frame at a time, or follow fresh tracks across the Frozen Caverns.
+Mark the biggest hits on the replay timeline, add a side-by-side weapon comparison in the shop, and let friends rematch with the previous room settings.

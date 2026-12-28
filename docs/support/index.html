@@ -71,14 +71,14 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · Web v20 · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v21 · iPhone &amp; iPad</span>
         <h1>Player support</h1>
         <p>Troubleshoot sign-in, move your progress to a new device, join a friend’s room or find a missing replay.</p>
       </div>
       <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 51v-7a36 36 0 0 1 72 0v7M84 57v7q0 19-22 19H49"/><rect x="7" y="40" width="19" height="29" rx="7" fill="#1e2619"/><rect x="70" y="40" width="19" height="29" rx="7" fill="#1e2619"/><path d="M49 83h-8" stroke="#b1da85" stroke-width="9"/></svg>
     </div>
     <nav class="jump" aria-label="Support topics">
-      <a href="#connection">Connection</a><a href="#copy">Offline copy</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
+      <a href="#connection">Connection</a><a href="#copy">Offline copy</a><a href="#guest">Guest transfer</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
       <a href="#movie">Replays</a><a href="#contact">Report a bug</a>
     </nav>
     <section id="connection">
@@ -87,19 +87,25 @@
       <p>Try the <a href="../play/check.html">connection check</a>. It runs without your email or password. If the game connects but cloud saves don’t, follow the message in the check. On a managed network, ask the administrator whether Kotato accounts are allowed. Kotato retries interrupted sign-ins. If you already have a saved profile on this device, you can keep playing offline.</p>
       <p><strong>If a block page names chatgpt.site</strong>, the game can open while cloud saves remain blocked. Open the chat bubble at <a href="https://help.openai.com/">OpenAI Help</a> and report the block privately. Include the Ray ID if the block page shows one. Leave out personal details, passwords, recovery codes and save files.</p>
       <p>When the service is reachable again, open your profile on the original device and wait for <strong>Cloud saved</strong>. If you need to move to another device before then, use a <a href="#copy">previously saved offline copy</a>.</p>
-      <a class="button" href="../play/index.html?update=20">Open Kotato v20</a>
+      <a class="button" href="../play/index.html?update=21">Open Kotato v21</a>
     </section>
     <section id="copy">
       <h2>Move progress with an offline copy</h2>
-      <p><strong>On your original device</strong>, sign in to Kotato v20. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
-      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v20 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
+      <p><strong>On your original device</strong>, sign in to Kotato v21. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
+      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v21 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
       <p>Levels, stats, unlocks, styles and basic settings transfer. Videos, run history, Practice slots, active runs and friends are excluded. Cloud sync still requires a connection and a successful sign-in to the account server.</p>
       <p>The file contains no password or access token. Kotato keeps it on your device unless you share it. Keep it private and <a href="../privacy/#copy">delete spare copies</a> when you’re done.</p>
+    </section>
+    <section id="guest">
+      <h2>Move guest progress without signing in</h2>
+      <p>Use v21 or later on both devices. Open <strong>Play as guest → Profile → Transfer guest progress</strong>. On the original device tap <strong>Copy code</strong> and save it privately. If your browser can’t copy automatically, select the whole code and choose Copy.</p>
+      <p>On the other device, paste it under <strong>Bring progress here</strong>, tap <strong>Preview progress</strong> and check your records before choosing <strong>Apply progress</strong>. Keep your original app until you see the result.</p>
+      <p>This keeps the higher value for each stat, including mastery, and combines unlocks. Repeating the same transfer won’t double your totals. Nicknames, settings, clips, Practice builds and active runs stay local. Use a fresh code for any new progress. Anyone with a code can copy those guest stats. It can’t sign anyone into a cloud account.</p>
     </section>
     <section id="saves">
       <h2>Keep your progress</h2>
       <p><strong>Before you change devices</strong>, open Kotato online on the original device. Wait for <strong>Cloud saved</strong>, then sign in on the new device with the same Kotato account.</p>
-      <p><strong>Sync pending</strong> means changes are still on this device. Keep the game installed, reconnect and choose <strong>Sync now</strong> if shown. If the account server is unavailable, try again later. Avoid clearing app data while a save is pending.</p>
+      <p><strong>Profile</strong> shows the last confirmed cloud sync on this device and how many changes are waiting. <strong>Sync pending</strong> means changes are still on this device. Keep the game installed, reconnect and choose <strong>Sync now</strong> if shown. If the account server is unavailable, try again later. Avoid clearing app data while a save is pending.</p>
       <p>Guest saves, unfinished solo runs and replay videos stay with the app or browser where you played. If you started in Safari or a Home Screen web app, open that same copy to sync first. When creating a new account there, keep <strong>Include this device’s guest progress</strong> selected to bring your progress with you.</p>
       <p>On a signed-in profile, open <strong>Settings</strong> and select <strong>Cloud backups</strong> to view saved versions. Backups contain game progress and settings. They don’t include your videos or a live battle.</p>
     </section>
@@ -118,7 +124,7 @@
     </section>
     <section id="movie">
       <h2>Find a replay or adjust performance</h2>
-      <p>Open <strong>Movie</strong> on the home screen, select a finished run and tap <strong>Watch replay</strong>. Practice runs don’t count. A run can have weapon stats without a clip if you played on another device, recording was off or storage ran out.</p>
+      <p>Open <strong>Movie</strong> on the home screen, select a finished run and tap <strong>Watch replay</strong>. Tap the frame buttons to pause and step in either direction. On a keyboard, use the left and right arrows while the player has focus. Older videos estimate the frame position. Practice runs don’t count. A run can have weapon stats without a clip if you played on another device, recording was off or storage ran out.</p>
       <p>In <strong>Settings</strong>, tap <strong>Haptics</strong> to change vibration feedback. Open <strong>Display &amp; power</strong> to change recording, graphics quality, colorblind mode or battery saver. Turning off recording keeps clips you already have.</p>
     </section>
     <section id="contact">
