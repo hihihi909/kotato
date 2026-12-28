@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#121613">
-  <meta name="description" content="Play offline as a guest, sync progress with a Kotato account or join a room with friends. Each option uses different data.">
+  <meta name="description" content="Learn what Kotato keeps on your device, what syncs to your account and what other players can see.">
   <title>Privacy policy · Kotato</title>
   <link rel="icon" href="../play/icons/icon-192.png">
   <style>
@@ -71,9 +71,9 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · Web v22 · Desktop · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v23 · Desktop · iPhone &amp; iPad</span>
         <h1>Privacy policy</h1>
-        <p>Play offline as a guest, sync progress with a Kotato account or join a room with friends. Each option uses different data.</p>
+        <p>Learn what Kotato keeps on your device, what syncs to your account and what other players can see.</p>
       </div>
       <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M48 7 80 20v24q0 30-32 45Q16 74 16 44V20Z" fill="#1e2619"/><path d="m31 47 12 12 22-23" stroke="#b1da85"/></svg>
     </div>
@@ -83,13 +83,14 @@
     </nav>
     <section id="device">
       <h2>What stays on this device</h2>
-      <p>Choose <strong>Play as guest</strong> for local progress without a Kotato account. The game saves your settings, unlocks, builds and checkpoints in app storage. You can also use online rooms as a guest. Those rooms exchange game data with the server and other players.</p>
-      <p><strong>Guest transfer codes</strong> contain game records, mastery and monster discoveries. They exclude login details, player names and videos. Kotato creates and reads them locally. The code is unencrypted. Keep it private and remove any spare copies from your clipboard or messages. See <a href="../support/#guest">guest transfer instructions</a>.</p>
+      <p>Starting with v23, choose <strong>Sign in</strong> or <strong>Sign up</strong> to play. Kotato saves settings, unlocks, builds and checkpoints in app storage. You can play offline with a profile saved on this device.</p>
+      <p>If you sign up offline, Kotato stores the pending registration and your progress locally. It retries when the account service is reachable. If this device has records from earlier guest play, you can choose to <a href="../support/#guest">include those records and settings</a> when you sign up.</p>
+      <p>Kotato can read transfer codes created in older versions locally. These unencrypted codes contain game records, mastery and monster discoveries. They exclude login details, player names and videos. Keep your code private and clear any spare copies from your clipboard or messages.</p>
       <p><strong>Final-wave replays</strong> capture the game arena, including any other players visible there. They are silent. Kotato doesn’t record your microphone or the rest of your screen. It keeps recent clips on your device, subject to available space, and replaces older clips as you finish runs. Turn recording off in <strong>Settings</strong> under <strong>Display &amp; power</strong>.</p>
     </section>
     <section id="copy">
       <h2>Optional offline copies</h2>
-      <p>In <a href="../play/index.html?update=22">Kotato v22</a>, a signed-in player with no pending changes can choose <strong>Profile → Save offline copy</strong>. The password-protected file includes levels, stats, unlocks, styles and basic settings. It excludes videos, run history, Practice slots, active runs and friends. It contains no password or access token.</p>
+      <p>In <a href="../play/index.html?update=23">Kotato v23</a>, a signed-in player with no pending changes can choose <strong>Profile → Save offline copy</strong>. The password-protected file includes levels, stats, unlocks, styles and basic settings. It excludes videos, run history, Practice slots, active runs and friends. It contains no password or access token.</p>
       <p>Kotato saves this file locally. If you choose to share it, the transfer service you use handles it under its own privacy policy. Keep it private. Delete extra copies from your devices and any storage service you used once you’ve finished transferring progress.</p>
       <p>On a new device, choose <strong>Sign in → Open offline copy</strong> and use the same Kotato email and password. Opening a copy won’t replace an existing profile. Kotato can sync new progress once the account server verifies your sign-in. See <a href="../support/#copy">transfer instructions</a>.</p>
     </section>
@@ -98,7 +99,7 @@
       <p>When a cloud save is confirmed, Kotato stores the time with your profile on this device.</p>
       <p>Kotato converts your email into a consistent account identifier called a hash. It sends that identifier and a proof derived from your password to the account server. Your typed email and password stay out of the sign-in request. Use a unique Kotato password.</p>
       <p>The server stores the identifier, account creation time, sign-in verification data and session records. It also stores a verifier if you create a recovery code. The app can keep local sign-in information so you can play offline. If you opt to stay signed in, it saves a credential for future launches. You can sign out from the home screen.</p>
-      <p>To restore progress on your other devices, Kotato syncs your profile, preferences, saved builds, unlocks, scores and recent run summaries, including weapon stats. This includes guest progress if you select it when signing up. A pending sign-up or save can sync when the connection returns. Video clips and live solo checkpoints stay local.</p>
+      <p>To restore progress on your other devices, Kotato syncs your profile, preferences, saved builds, unlocks, scores and recent run summaries, including weapon stats. This includes earlier guest records you chose to keep at sign-up. Video clips and live solo checkpoints stay local.</p>
       <p>Cloud profiles persist until deleted. Movie lists up to 12 recent finished runs outside Practice. The account service keeps up to five automatic and three manual backup snapshots. Newer snapshots replace older ones.</p>
     </section>
     <section id="players">
@@ -109,7 +110,7 @@
         <li><strong>Weekly Cup.</strong> If you enter ranked play, the server links attempts and results to your account. Standings show a generated weekly name, rank, cleared waves and eliminations. Choose <strong>Play unranked</strong> to play without posting a Cup score.</li>
       </ul>
       <p>Room invites expire after five minutes. Rooms time out after 30 minutes of inactivity. The server removes expired rooms when new ones are created. It clears older Cup attempts and scores as new entries arrive, keeping standings for the current and previous week.</p>
-      <p>The iOS app doesn’t automatically post ordinary runs to the public leaderboard. The separate web game can send scores under a character label with a short identifier, including for guests.</p>
+      <p>The iOS app doesn’t automatically post ordinary runs to the public leaderboard. The separate web game can send scores under a character label with a short identifier.</p>
     </section>
     <section id="updates">
       <h2>Desktop game updates</h2>
@@ -123,9 +124,9 @@
       <p>GitHub issue reports are public. Keep personal details and save files out of reports. If chatgpt.site is blocked, follow the <a href="../support/#connection">private reporting steps</a> for the Ray ID on the block page. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a> and <a href="https://openai.com/policies/privacy-policy/">OpenAI privacy policy</a> for more about these services.</p>
     </section>
     <section id="delete">
-      <h2>Delete your account or guest data</h2>
+      <h2>Delete your account or local data</h2>
       <p><strong>Cloud account.</strong> In the iOS app, connect to the internet, sign in and open <strong>Settings</strong>. Select <strong>Delete account</strong>, enter your Kotato password and confirm. This permanently removes your account, sessions, recovery details, cloud saves, backups, friends, invites and account-linked scores. Signing out alone keeps your account.</p>
-      <p><strong>Guest data.</strong> While playing as a guest in the iOS app, open <strong>Settings</strong> and choose <strong>Erase guest data</strong>. Confirm only if you want to lose that local guest save.</p>
+      <p><strong>Earlier iOS preview.</strong> Older builds with a guest save may offer <strong>Settings → Erase guest data</strong>. This removes that local save. Keep any progress you want before confirming.</p>
       <p>Deletion cannot remove exported files, independent copies on other devices, other players’ recordings or earlier guest scores posted separately from the web game. Shared match data may remain until the room expires and is cleared. Public posts on GitHub are managed separately through GitHub.</p>
       <p>For general privacy questions, see <a href="../support/#contact">Kotato support</a>. Never post your account details in a public issue.</p>
     </section>

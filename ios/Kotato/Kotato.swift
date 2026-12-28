@@ -39,6 +39,9 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
     private var game: WKWebView!
     private let feedback = UIImpactFeedbackGenerator(style: .light)
     private let origin = URL(string: "https://kotato-online.smilingether32.chatgpt.site/")!
+    #if DEBUG
+    private let offlineTest = ProcessInfo.processInfo.arguments.contains("-KotatoOffline")
+    #endif
     private var restarting = false
     private var lastPulse = 0.0
 
@@ -50,7 +53,10 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
         let settings = WKWebViewConfiguration()
         settings.allowsInlineMediaPlayback = true
         settings.mediaTypesRequiringUserActionForPlayback = []
-        settings.websiteDataStore = .default()
+        #if DEBUG
+        // Keep a simulated sign-up and its retry queue out of the player's store.
+        if offlineTest { settings.websiteDataStore = .nonPersistent() }
+        #endif
         let relay = MessageRelay()
         relay.owner = self
         settings.userContentController.add(relay, name: "kotato")
@@ -86,8 +92,13 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
             return
         }
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-KotatoOffline") {
-            content = content.replacingOccurrences(of: "connect-src " + origin.absoluteString, with: "connect-src 'none'")
+        if offlineTest {
+            let rule = "connect-src " + origin.absoluteString + ";"
+            guard content.contains(rule) else {
+                assertionFailure("Cannot start an offline account test without its network restriction")
+                return
+            }
+            content = content.replacingOccurrences(of: rule, with: "connect-src 'none';")
         }
         #endif
         // Everything executable is inside the signed bundle. A stable, first-party

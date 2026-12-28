@@ -716,6 +716,6 @@ const kotatoAccount = (() => {
     get canRetry() { return needsSync(active) && !active.expired; },
     get signedIn() { return Boolean(active); },
     get owner() { return active?.registration ? 'device-' + active.registration.draft.salt : active?.id ?? 'guest'; },
-    get status() { return active?.noPersistence ? 'This visit only · Device storage unavailable' : active?.status ?? 'Guest · This device only'; }
+    get status() { return active?.noPersistence ? 'This visit only · Device storage unavailable' : active?.status ?? 'Signed out'; }
   };
 })();

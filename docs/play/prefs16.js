@@ -197,21 +197,18 @@ globalThis.kotatoPrefs = (() => {
         <div class="profile-coin" data-badge="${badge}"><canvas width="290" height="232" aria-label="Profile picture" data-portrait="${avatar}"></canvas></div>
         <h3>${classes[avatar].name}</h3><div class="earned-badge">${badge?'★ '+badgeName(badge):'No badge'}</div>
         <div class="profile-totals"><span>Best level<b>${number(save.level)}</b></span><span>Eliminations<b>${number(save.totalKills).toLocaleString()}</b></span><span>Wins<b>${number(save.wins)}</b></span></div>
-        ${kotatoAccount.signedIn?`<section class="sync-card" id="profile-sync">
+        <section class="sync-card" id="profile-sync">
           <div role="status"><strong id="profile-save-state"></strong>
             <small id="profile-sync-time"></small><small id="profile-sync-note" hidden></small></div>
           <button id="profile-sync-now" data-command="sync-now" hidden>Sync now</button>
-        </section>`:`<section class="sync-card" data-state="local">
-          <strong>Guest · This device only</strong>
-          <small>Bring your unlocks to another device, even offline.</small>
-          <button data-command="guest-transfer">Transfer guest progress</button>
-        </section>`}
+        </section>
       </section><section class="pref-box edit-profile">${username}
       <label>Profile picture<select data-pref="avatar">${classes.map((c,i)=>`<option value="${i}" ${chosen(i,avatar)} ${accessible(c)?'':'disabled'}>${c.name}${accessible(c)?'':' · Locked'}</option>`).join('')}</select></label>
       <label>Achievement badge<select data-pref="badge"><option value="0">No badge</option>${achievements.map(([name,desc,done],i)=>`<option value="${i+1}" ${chosen(i+1,badge)} ${done(save)?'':'disabled'}>${name}${done(save)?'':' · Locked'}</option>`).join('')}</select></label>
       <button class="primary" data-pref="save-profile">Save profile</button>
       <button data-command="achievements">Achievements</button>
-      ${kotatoAccount.signedIn?'<button id="profile-copy" data-command="save-copy">Save offline copy</button><button data-command="recovery-code">Account recovery</button>':'<button data-command="signup">Sign up with this progress</button>'}
+      <button id="profile-copy" data-command="save-copy">Save offline copy</button>
+      <button data-command="recovery-code">Account recovery</button>
       ${foot}</section></div>`;
     drawPortraits();
     kotatoAccount.refreshProfile();
@@ -271,8 +268,9 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [23,'Kotato accounts','Sign in or sign up to play. You can sign up offline or sign in with an account saved on this device. Bring older guest records with you at sign-up.'],
       [22,'Desktop updates','On Windows, Mac and Linux, install v22 once if you’re using v21 or earlier. Kotato then downloads signed game updates in the background. They apply on your next launch, or you can choose Update now outside a run. Check progress under Settings → Desktop updates.'],
-      [21,'Tracks in the ice','Follow footprints on Frozen Caverns ice, slow down the Monster guide or step through a Movie. Profile shows your last cloud sync. Guests can move progress with a code.'],
+      [21,'Tracks in the ice','Follow footprints on Frozen Caverns ice, slow down the Monster guide or step through a Movie. Profile shows your last cloud sync.'],
       [20,'Monster movement','Watch crawlers scuttle, brutes stamp and wisps float. Wounded monsters limp and slump when defeated. The Monster guide shows each unlocked creature in motion.'],
       [19,'Sign-in and cloud saves','Kotato retries interrupted sign-ins. If your device takes a moment to load a remembered login, Kotato tries again and keeps the session for your next visit.'],
       [18,'Replays & weapon stats','Open Movie to replay the final wave of a new run. Pause, scrub or change speed. Compare weapon accuracy and damage in Stats, results and Movie. Clips stay on the device where you played.'],
@@ -283,7 +281,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v22')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v23')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+
@@ -331,7 +329,7 @@ globalThis.kotatoPrefs = (() => {
       if(!/^[a-zA-Z0-9 _-]{0,14}$/.test(name)){status('Use up to 14 letters, numbers, spaces, underscores or dashes.');return true;}
       save.username=name.trim();save.avatar=avatar;save.badge=badge;
       const stored=persist();
-      status(stored===false?'Storage unavailable. Copy your guest code before closing.':'Profile saved.');return true;
+      status(stored===false?'Couldn’t save your profile on this device. Check available storage and try again.':'Profile saved.');return true;
     }
     if(pref==='side'){prefs.side=prefs.side==='left'?'right':'left';controls();sticksCss();}
     if(pref==='reset-controls'){

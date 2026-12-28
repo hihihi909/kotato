@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#121613">
-  <meta name="description" content="Update the desktop app, troubleshoot sign-in, move your progress or join a friend’s room.">
+  <meta name="description" content="Sign in, set up a profile offline, keep previous records and update your desktop app.">
   <title>Player support · Kotato</title>
   <link rel="icon" href="../play/icons/icon-192.png">
   <style>
@@ -71,14 +71,14 @@
   </header>
   <main>
     <div class="hero">
-      <div><span class="eyebrow">Kotato · Web v22 · Desktop · iPhone &amp; iPad</span>
+      <div><span class="eyebrow">Kotato · Web v23 · Desktop · iPhone &amp; iPad</span>
         <h1>Player support</h1>
-        <p>Troubleshoot sign-in, move your progress to a new device, join a friend’s room or find a missing replay.</p>
+        <p>Sign in, set up a profile offline, keep previous records and update your desktop app.</p>
       </div>
       <svg viewBox="0 0 96 96" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 51v-7a36 36 0 0 1 72 0v7M84 57v7q0 19-22 19H49"/><rect x="7" y="40" width="19" height="29" rx="7" fill="#1e2619"/><rect x="70" y="40" width="19" height="29" rx="7" fill="#1e2619"/><path d="M49 83h-8" stroke="#b1da85" stroke-width="9"/></svg>
     </div>
     <nav class="jump" aria-label="Support topics">
-      <a href="#connection">Connection</a><a href="#updates">Desktop updates</a><a href="#copy">Offline copy</a><a href="#guest">Guest transfer</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
+      <a href="#connection">Connection</a><a href="#updates">Desktop updates</a><a href="#copy">Offline copy</a><a href="#guest">Previous records</a><a href="#saves">Saves</a><a href="#account">Account</a><a href="#online">Multiplayer</a>
       <a href="#movie">Replays</a><a href="#contact">Report a bug</a>
     </nav>
     <section id="connection">
@@ -87,11 +87,12 @@
       <p>Try the <a href="../play/check.html">connection check</a>. It runs without your email or password. If the game connects but cloud saves don’t, follow the message in the check. On a managed network, ask the administrator whether Kotato accounts are allowed. Kotato retries interrupted sign-ins. If you already have a saved profile on this device, you can keep playing offline.</p>
       <p><strong>If a block page names chatgpt.site</strong>, the game can open while cloud saves remain blocked. Open the chat bubble at <a href="https://help.openai.com/">OpenAI Help</a> and report the block privately. Include the Ray ID if the block page shows one. Leave out personal details, passwords, recovery codes and save files.</p>
       <p>When the service is reachable again, open your profile on the original device and wait for <strong>Cloud saved</strong>. If you need to move to another device before then, use a <a href="#copy">previously saved offline copy</a>.</p>
-      <a class="button" href="../play/index.html?update=22">Open Kotato v22</a>
+      <a class="button" href="../play/index.html?update=23">Open Kotato v23</a>
     </section>
     <section id="updates">
       <h2>Update Kotato on your computer</h2>
-      <p><strong>Using v21 or earlier?</strong> Close Kotato and <a href="https://hihihi909.github.io/kotato/#desktop">download the desktop app</a> marked v22 or later. Install it once on the same computer. Keep your game data. You don’t need to uninstall the old version.</p>
+      <p><strong>Already on v22?</strong> Open the desktop app while online. Kotato downloads v23 automatically and runs it the next time you open the app. Keep your game installed.</p>
+      <p><strong>Using v21 or earlier?</strong> Close Kotato and <a href="https://hihihi909.github.io/kotato/#desktop">download the desktop app</a> marked v23 or later. Install it once on the same computer. Keep your game data. You don’t need to uninstall the old version.</p>
       <p>On Windows, run the x86 or x64 installer. On Mac, open the DMG for Apple silicon or Intel and replace Kotato in Applications. On Linux, make the new x64 AppImage executable and open it instead of the old file.</p>
       <p><strong>After setup</strong>, Kotato checks online and downloads signed game updates in the background. It verifies the update and starts it the next time you open the app. Your match can finish uninterrupted. To switch sooner, choose <strong>Update now</strong> from the menu between runs.</p>
       <p><strong>To check manually</strong>, open <strong>Settings → Desktop updates → Check for updates</strong>. If you’re offline, keep playing solo or local co-op and check again when you reconnect. If you don’t see Desktop updates, check that you opened the new desktop app.</p>
@@ -99,35 +100,38 @@
     </section>
     <section id="copy">
       <h2>Move progress with an offline copy</h2>
-      <p><strong>On your original device</strong>, sign in to Kotato v22. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
-      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v22 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
+      <p><strong>On your original device</strong>, sign in to Kotato v23. Wait for <strong>Cloud saved</strong> so there are no changes pending. Choose <strong>Profile → Save offline copy</strong>, confirm your Kotato password and save the protected file.</p>
+      <p><strong>Transfer the file privately</strong> to your new device. Open Kotato v23 and choose <strong>Sign in → Open offline copy</strong>. Use the file with the same email and Kotato password you used when you saved it. The copy won’t replace an existing profile.</p>
       <p>Levels, stats, unlocks, styles and basic settings transfer. Videos, run history, Practice slots, active runs and friends are excluded. Cloud sync still requires a connection and a successful sign-in to the account server.</p>
       <p>The file contains no password or access token. Kotato keeps it on your device unless you share it. Keep it private and <a href="../privacy/#copy">delete spare copies</a> when you’re done.</p>
     </section>
     <section id="guest">
-      <h2>Move guest progress without signing in</h2>
-      <p>Use v21 or later on both devices. Open <strong>Play as guest → Profile → Transfer guest progress</strong>. On the original device tap <strong>Copy code</strong> and save it privately. If your browser can’t copy automatically, select the whole code and choose Copy.</p>
-      <p>On the other device, paste it under <strong>Bring progress here</strong>, tap <strong>Preview progress</strong> and check your records before choosing <strong>Apply progress</strong>. Keep your original app until you see the result.</p>
-      <p>This keeps the higher value for each stat, including mastery, and combines unlocks. Repeating the same transfer won’t double your totals. Nicknames, settings, clips, Practice builds and active runs stay local. Use a fresh code for any new progress. Anyone with a code can copy those guest stats. It can’t sign anyone into a cloud account.</p>
+      <h2>Keep records from an earlier guest save</h2>
+      <p>Guest play ended in v23. Before you switch devices, open Kotato in the same app or browser where you played. A Home Screen app and a browser can have separate saves.</p>
+      <p>Choose <strong>Sign up</strong>. If Kotato finds previous guest records here, it offers to include this device’s guest progress and settings. Leave that option checked to keep your records in the new profile. On a shared device, check that the records are yours.</p>
+      <p><strong>Have a transfer code from an older version?</strong> Choose <strong>Sign up → Transfer old progress</strong>, paste your code and select <strong>Preview progress</strong>. Check the records, choose <strong>Apply progress</strong> and leave <strong>Include this device’s guest progress and settings</strong> checked when you sign up. Keep your code private.</p>
+      <p>Keep that app and its data until you see <strong>Cloud saved</strong>. You can then sign in on another device with the same Kotato account.</p>
     </section>
     <section id="saves">
       <h2>Keep your progress</h2>
       <p><strong>Before you change devices</strong>, open Kotato online on the original device. Wait for <strong>Cloud saved</strong>, then sign in on the new device with the same Kotato account.</p>
       <p><strong>Profile</strong> shows the last confirmed cloud sync on this device and how many changes are waiting. <strong>Sync pending</strong> means changes are still on this device. Keep the game installed, reconnect and choose <strong>Sync now</strong> if shown. If the account server is unavailable, try again later. Avoid clearing app data while a save is pending.</p>
-      <p>Guest saves, unfinished solo runs and replay videos stay with the app or browser where you played. If you started in Safari or a Home Screen web app, open that same copy to sync first. When creating a new account there, keep <strong>Include this device’s guest progress</strong> selected to bring your progress with you.</p>
+      <p>Unfinished solo runs and replay videos stay with the app or browser where you played. For progress from an older version, see <a href="#guest">previous guest records</a>.</p>
       <p>On a signed-in profile, open <strong>Settings</strong> and select <strong>Cloud backups</strong> to view saved versions. Backups contain game progress and settings. They don’t include your videos or a live battle.</p>
     </section>
     <section id="account">
-      <h2>Sign in or recover your account</h2>
-      <p>Use your email and a separate Kotato password. On a shared device, uncheck <strong>Keep me signed in on this device</strong>. You can also choose <strong>Sign out</strong> on the home screen.</p>
+      <h2>Sign in, sign up or recover your account</h2>
+      <p><strong>Sign in</strong> if you already have an account. A saved profile works offline on the same device. On a new device, connect to reach your cloud profile or <a href="#copy">open an offline copy</a> you saved earlier.</p>
+      <p><strong>Sign up</strong> with your email and a separate Kotato password of at least 15 characters. If the account service can’t connect, Kotato automatically saves the new profile on this device so you can play offline. Reopen Kotato here when you’re online so it can finish signing up.</p>
+      <p>On a shared device, uncheck <strong>Keep me signed in on this device</strong>. You can also choose <strong>Sign out</strong> on the home screen.</p>
       <p><strong>While signed in</strong>, tap your profile at the top of the home screen and choose <strong>Account recovery</strong>. Store the single-use code somewhere private.</p>
       <p><strong>Forgot your password?</strong> Select <strong>Sign in</strong>, then <strong>Forgot password?</strong> and enter your email, unused recovery code and new password. Kotato doesn’t send password reset emails. Generate a fresh code after a successful reset.</p>
-      <p>To remove a cloud account or clear a guest save, see <a href="../privacy/#delete">deletion instructions</a>.</p>
+      <p>For details on removing an account, see <a href="../privacy/#delete">deletion instructions</a>.</p>
     </section>
     <section id="online">
       <h2>Join a friend’s run</h2>
       <p>Choose <strong>Multiplayer</strong> and <strong>Create private room</strong>, then share the invite with your friends. To join from the app, paste the invite link or room code into <strong>Multiplayer</strong> and tap <strong>Join online room</strong>.</p>
-      <p>If a link opens in a browser, copy it into the game instead. Make sure the host is still in the lobby and everyone has an up-to-date game. A room holds four players. Guests choose their gear and tap <strong>Ready up</strong> before the host starts.</p>
+      <p>If a link opens in a browser, copy it into the game instead. Make sure the host is still in the lobby and everyone has an up-to-date game. A room holds four players. Players joining the room choose their gear and tap <strong>Ready up</strong> before the host starts.</p>
       <p>Online rooms and ranked Weekly Cup entries require a connection. For offline play choose <strong>Play single player</strong> or <strong>Local co-op</strong> on the same device.</p>
     </section>
     <section id="movie">

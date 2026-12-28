@@ -11,25 +11,44 @@ final class KotatoUITests: XCTestCase {
         // A fresh simulator has no cached gameplay files or account.
         let game = app.webViews.firstMatch
         XCTAssertTrue(game.waitForExistence(timeout: 20), "Missing game view")
-        let guest = button("Play as guest", in: game)
+        let signup = button("Sign up", in: game)
         // The simulator can expose an empty WKWebView before its web process
         // has finished a cold launch. Keep a diagnostic from this fresh,
         // offline simulator when that process never displays the menu.
-        guard guest.waitForExistence(timeout: 65) else {
+        guard signup.waitForExistence(timeout: 65) else {
             capture("00-launch")
             let ready = app.staticTexts["Kotato crypto ready"].exists
             let controls = game.buttons.allElementsBoundByIndex.map { $0.label }
-            XCTFail("No guest menu after cold launch. WebKit ready: \(ready), buttons: \(controls)")
+            XCTFail("No sign-up menu after cold launch. WebKit ready: \(ready), buttons: \(controls)")
             return
         }
         XCTAssertTrue(app.staticTexts["Kotato crypto ready"].waitForExistence(timeout: 20),
                       "The packaged game has no Web Crypto support")
         // The accessibility tree may arrive before WebKit paints the first frame.
-        XCTAssertTrue(guest.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertTrue(signup.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertTrue(button("Sign in", in: game).exists)
+        XCTAssertFalse(button("Play as guest", in: game).exists)
         capture("01-welcome")
-        guest.tap()
+        signup.tap()
+
+        // Exercise the actual offline registration path. This Debug web view
+        // uses a temporary store and its policy blocks all server requests.
+        let email = game.textFields.firstMatch
+        let password = game.secureTextFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 10), "Missing sign-up form")
+        XCTAssertTrue(password.exists)
+        email.tap()
+        email.typeText("test\(UUID().uuidString.prefix(8).lowercased())@example.invalid")
+        password.tap()
+        password.typeText(UUID().uuidString.lowercased())
+        let done = app.toolbars.buttons["Done"]
+        if done.exists && done.isHittable { done.tap() }
+        let submit = button("Sign up", in: game)
+        if !submit.isHittable { game.swipeUp() }
+        XCTAssertTrue(submit.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        submit.tap()
         let cup = button("Weekly Cup", in: game)
-        XCTAssertTrue(cup.waitForExistence(timeout: 25), "No guest home menu")
+        XCTAssertTrue(cup.waitForExistence(timeout: 30), "No home menu after saving on this device")
         capture("02-home")
 
         // Capture the roster in addition to the gameplay screens.

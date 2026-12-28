@@ -1083,7 +1083,7 @@ kbd { color: var(--sand); padding: 2px 4px; border: 1px solid var(--border); bor
 }
 .panel.account .primary:not(:disabled) { box-shadow:0 4px #855427,inset 0 2px #ffe6adab; }
 .panel.account .primary:active:not(:disabled) { transform:translateY(2px); box-shadow:0 2px #855427; }
-.panel.account .guest-play, .account-form button[type=button] {
+.account-form button[type=button] {
   color:#d4d8c4;
   min-height:44px;
   font-size:15px;

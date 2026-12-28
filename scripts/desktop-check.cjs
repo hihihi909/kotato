@@ -15,7 +15,7 @@ module.exports = async function check(win, game, url, testUpdate) {
   assert.equal(report.storage,true);
   assert.equal(report.crypto,true);
   assert.equal(report.host,'https://kotato-online.smilingether32.chatgpt.site');
-  console.log('PASS packaged offline battle, game assets, isolated storage and account origin',report);
+  console.log('PASS packaged account signup, sign-out, offline sign-in and battle, game assets, isolated storage and account origin',report);
 };
 
 async function exercise(testUpdate){
@@ -27,7 +27,8 @@ async function exercise(testUpdate){
     }
   };
   const find=s=>document.querySelector(s);
-  await waitFor(()=>find('[data-command="guest"]'));
+  await waitFor(()=>find('[data-command="signup"]') && find('[data-command="signin"]'));
+  if(find('[data-command="guest"]')) throw Error('Unauthenticated play is still available');
   const release=Number(find('.connection-check').textContent.match(/v(\d+)/)[1]);
   if(find('#offline-ready').textContent!=='Offline ready')throw Error('Missing offline label');
   localStorage.setItem('check','temporary');
@@ -35,7 +36,21 @@ async function exercise(testUpdate){
   const audio=await fetch('/music/battle.mp3',{headers:{Range:'bytes=0-9'}});
   const media=audio.status===206 && (await audio.arrayBuffer()).byteLength===10;
   const image=new Image(); image.src='/quarry-floor.jpg'; await image.decode();
-  find('[data-command="guest"]').click();
+  const password=crypto.randomUUID();
+  async function login(action){
+    find('[data-command="'+action+'"]').click();
+    const form=find('#kotato-login');
+    form.elements.email.value='isolated-device@example.test';
+    form.elements.password.value=password;
+    form.elements.keepSignedIn.checked=false;
+    form.requestSubmit();
+    await waitFor(()=>find('[data-command="signout"]') && kotatoAccount.signedIn);
+  }
+  await login('signup');
+  if(!kotatoAccount.pendingSignup)throw Error('Expected local account');
+  find('[data-command="signout"]').click();
+  await waitFor(()=>find('[data-command="signin"]') && !kotatoAccount.signedIn);
+  await login('signin');
   await waitFor(()=>find('[data-command="settings"]'));
   find('[data-command="settings"]').click();
   await waitFor(()=>find('#desktop-updates b')?.textContent==='v'+release);

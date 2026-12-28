@@ -14,41 +14,37 @@ const kotatoNative=(()=>{
     if(next==='settings'){
       panel.querySelector('.settings')?.insertAdjacentHTML('beforeend',`
         <button data-apple="haptic" aria-pressed="${haptics}">Haptics <b>${haptics?'On':'Off'}</b></button>
-        <button data-apple="erase" class="erase-link">${kotatoAccount.signedIn?'Delete account':'Erase guest data'}</button>`);
+        ${kotatoAccount.signedIn?'<button data-apple="erase" class="erase-link">Delete account</button>':''}`);
       panel.insertAdjacentHTML('beforeend',links);
     }else if(['welcome','signup'].includes(next))panel.insertAdjacentHTML('beforeend',links);
     const status=document.getElementById('offline-ready');
     if(status)status.textContent='Offline ready';
   }
   function promptErase(){
-    const account=kotatoAccount.signedIn;
+    if(!kotatoAccount.signedIn)return;
+    const owner=kotatoAccount.owner;
     show('apple-erase');
-    panel.innerHTML=`<h2>${account?'Delete account?':'Erase guest data?'}</h2>
-      <p>${account?'Permanently delete your Kotato account, cloud progress, backups, friend connections, tournament results and saved session. Other devices may still have local copies.':'Permanently erase guest progress, saved runs and guest replays from this app. Signed-in accounts are unaffected.'} This cannot be undone.</p>
+    panel.innerHTML=`<h2>Delete account?</h2>
+      <p>Permanently delete your Kotato account, cloud progress, backups, friend connections, tournament results and saved session. Other devices may still have local copies. This cannot be undone.</p>
       <form class="account-form" id="erase-form">
-        ${account?'<label>Current Kotato password<input type="password" maxlength="256" autocomplete="current-password" name="password" required></label>':''}
+        <label>Current Kotato password<input type="password" maxlength="256" autocomplete="current-password" name="password" required></label>
         <label class="import-progress"><input type="checkbox" required> I understand this is permanent.</label>
         <p role="status" class="account-status" id="erase-status"></p>
-        <button type="submit" class="erase-link">${account?'Permanently delete account':'Permanently erase guest data'}</button>
+        <button type="submit" class="erase-link">Permanently delete account</button>
         <button type="button" data-command="settings">Cancel</button>
       </form>`;
     const form=$('erase-form');
     form.addEventListener('submit',async event=>{
       event.preventDefault();event.stopPropagation();
       if(busy||!form.checkValidity())return;
-      const owner=kotatoAccount.owner;
-      if(kotatoAccount.signedIn!==account)return;
+      if(!kotatoAccount.signedIn||kotatoAccount.owner!==owner)return;
       const ids=(save.movies||[]).map(m=>m.id);
       const password=form.elements.namedItem('password')?.value;
       busy=true;
       form.querySelectorAll('input, button').forEach(el=>el.disabled=true);
-      $('erase-status').textContent=account?'Confirming with the server…':'Erasing guest data…';
+      $('erase-status').textContent='Confirming with the server…';
       try{
-        if(account)await kotatoAccount.erase(password);
-        else {
-          for(const k of ['potato-quarry-best','kotato-quarry-v2','kotato-local-run-v1-guest','kotato-hero-guest'])localStorage.removeItem(k);
-          unsavedGuest=null;
-        }
+        await kotatoAccount.erase(password);
         try{
           if(JSON.parse(sessionStorage.getItem('kotato-room'))?.owner===owner)sessionStorage.removeItem('kotato-room');
         }catch{}
@@ -65,10 +61,10 @@ const kotatoNative=(()=>{
         await globalThis.kotatoReplay?.eraseClips(ids.filter(id=>!protectedIds.has(id)));
         loadouts=[];save=progress();run=freshRun();
         show('welcome');
-        panel.insertAdjacentHTML('afterbegin','<p role="status">'+(account?'Account deleted.':'Guest data erased.')+'</p>');
+        panel.insertAdjacentHTML('afterbegin','<p role="status">Account deleted.</p>');
       }catch(error){
         form.querySelectorAll('input, button').forEach(el=>el.disabled=false);
-        if(account)form.elements.namedItem('password').value='';
+        form.elements.namedItem('password').value='';
         $('erase-status').textContent=error.status===401?'Check your Kotato password or sign in again.':error.message;
       }finally{busy=false}
     });

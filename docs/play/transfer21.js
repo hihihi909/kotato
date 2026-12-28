@@ -53,7 +53,7 @@ globalThis.kotatoTransfer = (() => {
   function render(){
     if(kotatoAccount.signedIn)return;
     panel.innerHTML=`<div class="journey-head"><div><span class="eyebrow">Offline transfer</span>
-      <h2>Guest progress</h2></div><button data-command="profile">Back</button></div>
+      <h2>Transfer old progress</h2></div><button data-command="signup">Back to sign up</button></div>
       <div class="guest-transfer">
         <section><label for="guest-output">Your code</label>
           <p>Copy this code to your other device. Keep it private. Anyone with it can copy your stats and unlocks.</p>
@@ -76,7 +76,7 @@ globalThis.kotatoTransfer = (() => {
       const output=$('guest-output'),note=$('guest-copy-status');
       try{
         await navigator.clipboard.writeText(output.value);
-        note.textContent='Copied. On your other device, play as guest and open Profile → Transfer guest progress.';
+        note.textContent='Copied. On your other device, open Sign up → Transfer old progress.';
       }catch{
         output.focus();output.select();output.setSelectionRange(0,output.value.length);
         note.textContent='Select Copy on the highlighted code.';
@@ -100,8 +100,8 @@ globalThis.kotatoTransfer = (() => {
       if(!next)return;
       if(!storeGuest(next)){summary.textContent='Couldn’t save here. Check storage and try again. Your progress hasn’t changed.';return;}
       save=next;
-      show('profile');
-      $('prefs-status').textContent='Guest progress saved on this device.';
+      show('signup');
+      $('account-status').textContent='Progress saved here. Include it when you sign up.';
     };
   }
   return {render};

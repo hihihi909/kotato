@@ -29,17 +29,17 @@ Play solo or share one device for local co-op. Online, invite up to three friend
 
 Enter the Weekly Cup and race for the most waves cleared with the same starting kit as everyone else. Save a favorite build for Practice, compare damage and accuracy by weapon, or watch a replay of your final wave in Movie.
 
-Guest play, solo runs and local co-op work offline. Online multiplayer needs an internet connection. A Kotato account and connection are required for cloud saves, Friends and ranked Weekly Cup entries. Replay videos stay on the device that recorded them and depend on available storage.
+Sign in or sign up for a Kotato account to play. You can sign up offline, play solo or share a device for local co-op. Kotato saves progress on this device and retries registration and sync when you reconnect. Online multiplayer, cloud saves, Friends and ranked Weekly Cup entries need a connection. Replay videos stay on the device that recorded them and depend on available storage.
 
 ## App Review notes
 
 Kotato is a survival game for iPhone and iPad. The game assets and logic ship in the app. The online service provides account, save, room, friend and ranking functions.
 
-1. Select Play as guest, then Play single player. Pick a character and starting weapon. Move using the touch controls. Attacks are automatic.
+1. Select Sign in and use the review account supplied separately. Choose Play single player. Pick a character and starting weapon. Move using the touch controls. Attacks are automatic.
 2. Finish a run outside Practice. Return to the home screen and open Movie for the weapon report and any available local replay.
-3. To test online play, select Multiplayer, then Create private room. Paste the invite link or code into Multiplayer on a second device. Choose gear and ready up. The host can start once guests are ready.
-4. Sign in with the dedicated review account supplied separately. Open Weekly Cup for the ranked challenge and Settings for Cloud backups.
-5. To test deletion, open Settings while signed in and choose Delete account. Confirm with the current Kotato password. This permanently removes the test account. In guest mode, Settings offers Erase guest data.
+3. To test online play, select Multiplayer, then Create private room. Paste the invite link or code into Multiplayer on a second device. Choose gear and ready up. The host can start once all players are ready.
+4. Open Weekly Cup for the ranked challenge and Settings for Cloud backups. To check offline play, disconnect, sign out, then use Sign in with a saved profile or Sign up with a new email and a separate Kotato password of at least 15 characters. An offline sign-up saves locally and retries on reconnect.
+5. To test deletion, reconnect and wait for a disposable test profile to sync. Open Settings, choose Delete account and confirm with the current Kotato password. This permanently removes the test account.
 
 ## Before submission
 
