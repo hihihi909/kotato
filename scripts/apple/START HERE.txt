@@ -1,7 +1,7 @@
 Kotato for iPhone and iPad
 ---------------------------
 
-This project builds Kotato 1.0.0 (21). Check the guest transfer preview, Monster guide playback, Frozen Caverns tracks and Movie frame controls before distributing it.
+This project builds Kotato 1.0.0 (23). Check offline sign-up, sign-in, sign-out, saved sessions and importing old progress before distributing it.
 
 This folder is for the developer's Mac. Players install the iPhone app from Apple after you distribute a build.
 

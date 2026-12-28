@@ -1,8 +1,8 @@
 # Kotato
 
-**[Play Kotato on Firebase](https://kotato-game.web.app/)** · [Download Kotato](https://kotato-game.web.app/download/)
+**[Play Kotato v23 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=23)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
-[Play Kotato v23 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=23) · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+[Firebase web game · v22](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
