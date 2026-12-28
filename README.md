@@ -85,7 +85,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v21-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. Players will need a TestFlight invitation or an App Store link when the signed build is available.
+Developers can download the [iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v21-preview-2/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [iPhone and iPad offline tests](https://github.com/hihihi909/kotato/actions/runs/52203962336) and [unsigned archive check](https://github.com/hihihi909/kotato/actions/runs/52204004808) passed for this kit. Players will need a TestFlight invitation or an App Store link when the signed build is available.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
