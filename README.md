@@ -10,6 +10,8 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 
 ## v26 · Focus fire and tougher waves
 
+![A v26 test battle showing six weapons firing at the Hive inside a gold targeting sight](docs/graphics/focus-v26.png)
+
 - **Pick a target.** Click or tap a monster to aim every weapon that can reach it. Keep moving while your weapons fire. A gold sight means the target is in range. If the sight turns gray, move closer. Click or tap the monster again or select empty ground to return to automatic aiming. [Targeting help](https://hihihi909.github.io/kotato/support/#focus)
 - **Split the fight.** Each online player picks their own target. Concentrate fire on the boss together or have one teammate clear the swarm. Update everyone to v26 before joining.
 - **Prepare for wave 4.** In Campaign, Endless and Hardcore on Normal or higher, monsters arrive faster after the first three waves. From wave 6, enemies can rush in from opposite sides. Keep a path open and try a defensive upgrade before waves 8–10. Scout keeps its previous difficulty.
@@ -127,7 +129,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [v25 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v25-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [iPhone offline test](https://github.com/hihihi909/kotato/actions/runs/52312619605/job/161786749225) and [unsigned archive check](https://github.com/hihihi909/kotato/actions/runs/52312619682) passed for this kit. See the [separate iPad simulator check](https://github.com/hihihi909/kotato/actions/runs/52317183280). Players will need a TestFlight invitation or an App Store link when the signed build is available.
+Developers can download the [v26 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v26-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/52446108399) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/52446108365). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
