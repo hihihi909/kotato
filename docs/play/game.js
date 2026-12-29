@@ -181,7 +181,7 @@ function freshRun(selection = [{ profile: classes[0], weapon: weapons[0] }],sett
     return p;
   });
   return { wave: 0, time: waveDuration(0,config), config, spawnIn: 0, kills: 0, level: 1, xp: 0, picks: 0, scrap: 0, xpFraction:0, revives:0,
-    bossPending: false, serial: 0, market: [], ack: {}, team, enemies: [], shots: [], drops: [], particles: [], warnings: [], effects: [], props:[], trades:[], tradeSerial:0 };
+    bossPending: false, bossBoard:null, serial: 0, market: [], ack: {}, team, enemies: [], shots: [], drops: [], particles: [], warnings: [], effects: [], props:[], trades:[], tradeSerial:0 };
 }
 
 function xpTarget() { return 8 + (run.level - 1) * 4; }
@@ -466,7 +466,7 @@ function renderAccount() {
         <button class="primary" data-command="signin">Sign in</button>
         <button data-command="signup">Sign up</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v26 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v27 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -604,7 +604,7 @@ function show(next) {
   if(copying)renderOfflineCopy(mode==='load-copy');
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v26</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.canRetry?'':'hidden'}>Sync now</button><button data-command="signout">Sign out</button></div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v27</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.canRetry?'':'hidden'}>Sync now</button><button data-command="signout">Sign out</button></div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -626,7 +626,7 @@ function show(next) {
     const profile = loadouts[setupPlayer].profile;
     panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${starterWeaponIds.map(i=>{const item=weapons[i];return setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)}).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud save history</button><button data-command="versions">Update history <b>v26</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud save history</button><button data-command="versions">Update history <b>v27</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
@@ -660,6 +660,7 @@ function runRandom(stream='combat'){
   return ((z^(z>>>14))>>>0)/4294967296;
 }
 function beginWave() {
+  if(run.bossBoard)delete run.bossBoard.current;
   for(const p of run.team)p.focusId=0;
   if(run.weekly){
     run.weekly.combat=Math.imul(run.weekly.week,997)+run.wave;
@@ -898,7 +899,8 @@ function statSheet(p) {
   ];
   const grid=`<div class="stat-sheet">${stats.map(([name,value])=>`<div class="stat-card"><span>${name}</span><strong>${value}</strong></div>`).join('')}</div>`;
   const chart=globalThis.kotatoCharts?.live(p)??combat16?.stats(p)??'';
-  return mode==='play'?chart+grid:grid+chart;
+  const boss=globalThis.kotatoCharts?.bossPanel(p)??'';
+  return boss+(mode==='play'?chart+grid:grid+chart);
 }
 
 function bossRewardMarkup(seat){
@@ -1352,10 +1354,15 @@ function normalSpawnTypes(wave=run.wave,config=run.config){
 function spawnSpecies(){
   const intro=waveIntro();
   const pending=run.warnings.some(w=>w.type===intro.type);
-  if(monsterSpecs[intro.type]&&((run.introSpawnWave!==run.wave&&!pending)||runRandom()<.29))return intro.type;
+  if(monsterSpecs[intro.type]&&run.introSpawnWave!==run.wave&&!pending)return intro.type;
   const debut=combat16?.arrivals.find(a=>a.wave===run.wave+1);
-  if(debut&&isSurvival()&&run.specialDebut!==run.wave&&!run.warnings.some(w=>w.type===debut.type))return debut.type;
-  const eligible=normalSpawnTypes();
+  const debutDue=debut&&isSurvival()&&run.specialDebut!==run.wave&&!run.warnings.some(w=>w.type===debut.type);
+  if(debutDue&&monsterSpecs[debut.type].unique)return debut.type;
+  if(monsterSpecs[intro.type]&&runRandom()<.29)return intro.type;
+  if(debutDue)return debut.type;
+  // Only one of each specialist may be active, including pending X marks.
+  const eligible=normalSpawnTypes().filter(type=>!monsterSpecs[type].unique||
+    !(run.warnings.some(w=>w.type===type)||run.enemies.some(e=>e.type===type&&e.hp>0)));
   let roll=runRandom()*eligible.reduce((sum,type)=>sum+monsterSpecs[type].weight,0);
   return eligible.find(type=>(roll-=monsterSpecs[type].weight)<=0)??eligible[0]??'crawler';
 }
@@ -1472,6 +1479,7 @@ function spawnSlime(warning){
   }
   if(boss){
     Object.assign(enemy,{boss:true,bossIndex});
+    globalThis.kotatoCharts?.bossStart(type);
     if(warning.twin)run.twinPending=false;
     else run.bossPending=false;
     $('alert').textContent=waveIntroductions.find(intro=>intro.type===type).name.toUpperCase();
@@ -1556,11 +1564,35 @@ function aimEnemy(p,origin,range) {
   }
   return nearest;
 }
+function focusInputSeats(){
+  if(mode!=='play'||spectatorSeat>=0||(online?.role==='guest'&&!online.focusFire))return [];
+  return focusPlayers();
+}
+function setFocus(players,id) {
+  for(const p of players)p.focusId=id;
+  if(online?.role==='guest'){online.focusId=id;void roomTick(online);}
+}
+function cycleFocus(step){
+  const players=focusInputSeats();
+  if(!players.length)return;
+  if(!step){setFocus(players,0);return;}
+  // Stable spawn order prevents a moving crowd from shuffling the cycle.
+  // Starting a new lock prioritizes the closest visible boss, then an elite.
+  const candidates=run.enemies.filter(e=>e.hp>0 && !(e.underground>0) && visibleActor(e,0));
+  if(!candidates.length){setFocus(players,0);return;}
+  const rank=e=>e.boss?0:e.elite?1:2;
+  candidates.sort((a,b)=>rank(a)-rank(b)||a.id-b.id);
+  const current=candidates.findIndex(e=>e.id===players[0].focusId);
+  if(current>=0){
+    setFocus(players,candidates[(current+step+candidates.length)%candidates.length].id);
+    return;
+  }
+  const first=nearestFighter(candidates.filter(e=>rank(e)===rank(candidates[0])),players[0]);
+  setFocus(players,first.id);
+}
 function selectFocus(event) {
-  if(mode!=='play'||spectatorSeat>=0||event.button>0||event.defaultPrevented)return;
-  const guests=online?.role==='guest';
-  if(guests&&!online.focusFire)return;
-  const players=focusPlayers();
+  if(event.button>0||event.defaultPrevented)return;
+  const players=focusInputSeats();
   if(!players.length)return;
   const rect=field.getBoundingClientRect();
   const x=view.x+(event.clientX-(rect.left||0)-(view.shakeX||0))/view.scale;
@@ -1575,9 +1607,7 @@ function selectFocus(event) {
     const score=d/e.r-(e.boss && d<=e.r?.35:0);
     if(score<best){chosen=e.id;best=score;}
   }
-  const id=players[0].focusId===chosen ? 0 : chosen;
-  for(const p of players)p.focusId=id;
-  if(guests){online.focusId=id;void roomTick(online);}
+  setFocus(players,players[0].focusId===chosen?0:chosen);
 }
 field.addEventListener('pointerdown',selectFocus);
 
@@ -1585,48 +1615,75 @@ function drawFocus(now) {
   const players=focusPlayers(),e=focusEnemy(players[0]?.focusId);
   const help=$('focus-help');
   if(!e){
-    const hint=online?.role==='guest'&&!online.focusFire?'Auto fire':'Tap a monster to focus fire';
+    const hint=online?.role==='guest'&&!online.focusFire?'Auto fire':globalThis.kotatoPrefs?.usingPad?.()?'LB / RB · Pick a target':'Tap a monster to focus fire';
     if(help && help.textContent!==hint)help.textContent=hint;
     return;
   }
   const active=players.some(p=>p.kit.some(slot=>distance(p,e)<weapons[slot.id].range*p.range) ||
     (p.turret?.remaining>0&&distance(p.turret,e)<510));
-  const hint=active?'Locked · Tap ground to clear':'Out of range · Move closer';
+  const hint=!active?'Out of range · Move closer':globalThis.kotatoPrefs?.usingPad?.()?'Locked · R3 to clear':'Locked · Tap ground to clear';
   if(help && help.textContent!==hint)help.textContent=hint;
   const unit=1/view.scale;
   const pulse=save.effects&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?Math.sin(now*.006)*1.2:0;
-  const radius=Math.max(18,e.r*view.scale*1.15+7)+pulse;
-  const color=active?'#ffcd4b':'#c5c9cb';
-  // Work in CSS pixels so the outlined sight stays crisp with a wide camera.
   ctx.save();
   ctx.translate(e.x,e.y);ctx.scale(unit,unit);
-  ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
-  for(let i=0;i<4;i++){
-    ctx.moveTo(radius*Math.cos(.37),-radius*Math.sin(.37));
-    ctx.arc(0,0,radius,-.37,.37);
-    ctx.moveTo(radius-4,0);ctx.lineTo(radius+5,0);
-    ctx.rotate(Math.PI/2);
-  }
-  ctx.strokeStyle='#18130f';ctx.lineWidth=5.5;ctx.stroke();
-  ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-5,-radius-12);ctx.lineTo(5,-radius-12);ctx.lineTo(0,-radius-6);ctx.closePath();
-  ctx.strokeStyle='#18130f';ctx.lineWidth=3;ctx.stroke();
-  ctx.fillStyle=active?'#fff6c2':color;ctx.fill();ctx.restore();
+  paintFocusSight(ctx,e.r*view.scale,active,pulse);
+  ctx.restore();
 }
 
-// Concentrate pellets at their own muzzle positions. Tracking keeps the
-// original speed and lifetime, and ends on impact, release or loss of sight.
-function guideShot(shot,target) {
+// Both the preview and the arena use CSS pixels. Only the gap and stroke
+// scale with the setting, so even the smallest sight clears a boss's face.
+function paintFocusSight(g,bodyRadius,active,pulse=0){
+  const options=globalThis.kotatoPrefs?.sight?.();
+  const size=options?.scale??1;
+  const radius=Math.max(18*size,bodyRadius*1.1+8*size)+pulse;
+  const color=active?(options?.color??'#ffcd4b'):'#b2b8b9';
+  g.save();
+  g.lineCap='round';g.lineJoin='round';g.beginPath();
+  for(let i=0;i<4;i++){
+    g.moveTo(radius*Math.cos(.37),-radius*Math.sin(.37));
+    g.arc(0,0,radius,-.37,.37);
+    if(active){g.moveTo(radius-4*size,0);g.lineTo(radius+5*size,0);}
+    g.rotate(Math.PI/2);
+  }
+  g.strokeStyle='#18130f';g.lineWidth=2.9+2.6*size;g.stroke();
+  g.strokeStyle=color;g.lineWidth=2.6*size;g.stroke();
+  g.beginPath();g.moveTo(-5*size,-radius-12*size);g.lineTo(5*size,-radius-12*size);g.lineTo(0,-radius-6*size);g.closePath();
+  g.strokeStyle='#18130f';g.lineWidth=3;g.stroke();
+  g.fillStyle=active?color:'#18130f';g.fill();
+  if(!active){g.strokeStyle=color;g.lineWidth=1.3;g.stroke();}
+  g.restore();
+}
+
+// Aim at the target's current position, then offer only a brief nudge.
+// Misses come from movement and range, never a hidden chance to do no damage.
+function aimShot(shot,target) {
   const dx=target.x-shot.x,dy=target.y-shot.y;
   const distance=Math.hypot(dx,dy);
   if(distance<.001)return;
   const speed=Math.hypot(shot.dx,shot.dy);
   shot.dx=dx*speed/distance;shot.dy=dy*speed/distance;
 }
+function assistShot(shot,target,dt){
+  const x=target.x-shot.x,y=target.y-shot.y;
+  const dot=x*shot.dx+y*shot.dy;
+  if(dot<0)return false;
+  const seconds=Math.min(dt,shot.assistLeft??0);
+  if(seconds>0){
+    const error=Math.atan2(shot.dx*y-shot.dy*x,dot);
+    const turn=minmax(error*(1-Math.exp(-13*seconds)),-1.25*seconds,1.25*seconds);
+    const c=Math.cos(turn),s=Math.sin(turn),dx=shot.dx;
+    shot.dx=dx*c-shot.dy*s;
+    shot.dy=dx*s+shot.dy*c;
+    shot.assistLeft-=seconds;
+  }
+  return true;
+}
 function launchPlayerShot(p,shot,target) {
   if(p.focusId && target?.id===p.focusId){
     shot.focusId=target.id;
-    guideShot(shot,target);
+    shot.assistLeft=.18;
+    aimShot(shot,target);
   }
   recordWeaponUse(p,shot.weaponId);
   // This flag travels with the projectile so reconnects do not grant an
@@ -1733,6 +1790,7 @@ function damageSlime(enemy, damage, critical = false, owner = null, weaponId) {
     if(enemy.eliteShield<=0)combat16?.shatter(enemy);
     if(damage<=0){enemy.hit=.12;combatNumber(enemy.x,enemy.y-14,'SHIELD');return;}
   }
+  if(enemy.boss&&owner)globalThis.kotatoCharts?.bossHit(enemy,owner,weaponId,Math.min(enemy.hp,damage));
   enemy.hp -= damage;
   enemy.hit = critical ? .19 : .11;
   if (damage >= 1) combatNumber(enemy.x, enemy.y-14, critical ? `CRIT ${Math.round(damage)}` : Math.round(damage));
@@ -1971,7 +2029,7 @@ function chooseUpgrade(seat,i) {
 }
 
 function steerEnemy(enemy, player, dt, length) {
-  const speed = enemy.speed * (enemy.sprint > 0 ? enemy.type==='burrower'?2.3:2.65 : 1) * (enemy.hit > 0 ? .86 : 1)*(enemy.slowTime>0?.53:1);
+  let speed = enemy.speed * (enemy.sprint > 0 ? enemy.type==='burrower'?2.3:2.65 : 1) * (enemy.hit > 0 ? .86 : 1)*(enemy.slowTime>0?.53:1);
   const advance = enemy.fuse>=0&&enemy.type==='detonator'?.15:enemy.shooter ? length > 250 ? 1 : length < 150 ? -.65 : 0 : 1;
   let dx = (player.x - enemy.x) / length * advance;
   let dy = (player.y - enemy.y) / length * advance;
@@ -1985,6 +2043,11 @@ function steerEnemy(enemy, player, dt, length) {
     enemy.weave=(enemy.weave??enemy.seed)+dt*3.2;
     const sway=Math.sin(enemy.weave)*.72;
     dx+=Math.sin(enemy.face)*sway;dy-=Math.cos(enemy.face)*sway;
+  }
+  if(enemy.type==='razorwing'&&enemy.slip>0){
+    enemy.slip=Math.max(0,enemy.slip-dt);
+    dx=Math.cos(enemy.slipAngle);dy=Math.sin(enemy.slipAngle);
+    speed*=2.1;
   }
   // Keep the pack readable and leave gaps to dodge through as it closes in.
   if (!enemy.boss) {
@@ -2165,8 +2228,10 @@ function advanceShot(shot,dt){
   let locked;
   if(shot.focusId && !shot.hostile){
     if(run.team[shot.owner]?.focusId===shot.focusId)locked=focusEnemy(shot.focusId);
-    if(locked)guideShot(shot,locked);
-    else delete shot.focusId;
+    if(!locked||!assistShot(shot,locked,dt)){
+      locked=null;
+      delete shot.focusId;
+    }
   }
   if(shot.curve){
     const a=shot.curve*dt,c=Math.cos(a),s=Math.sin(a),dx=shot.dx;
@@ -2271,6 +2336,7 @@ function fight(dt) {
   const alive = run.team.filter(p => p.hp > 0);
   if (!alive.length) { finish(false); return; }
   for (const p of alive) for (const slot of p.kit) { if(p.hp<=0||p.eliminated)break;attack(p, slot, dt); }
+  let needles;
   run.shots = run.shots.filter(shot => {
     const fromX=shot.x,fromY=shot.y;
     const locked=advanceShot(shot,dt);
@@ -2281,6 +2347,8 @@ function fight(dt) {
         if(target.kind==='barrel'||target.kind==='crate')damageProp(target,shot.damage,null);
         else {const before=target.hp;hurtPlayer(target,shot.damage);if(shot.slow>0&&target.hp<before)target.slowTime=Math.max(target.slowTime??0,shot.slow);}
       }
+      // A direct hit or a solid obstacle destroys the seed before it opens.
+      if(!target&&shot.life<=0&&shot.ammo==='seed')combat16?.splitSeed(shot,needles??=[]);
       return !target && shot.life > 0;
     }
     const owner=run.team[shot.owner];
@@ -2314,6 +2382,7 @@ function fight(dt) {
     }
     return shot.life>0;
   });
+  if(needles)run.shots.push(...needles);
   run.enemies = run.enemies.filter(e => e.hp > 0);
   for(const p of run.team)if(p.focusId&&!focusEnemy(p.focusId))p.focusId=0;
   const collectors = run.team.filter(p=>p.hp>0);
@@ -2442,6 +2511,8 @@ function paintFloor() {
   g.strokeRect(7, 7, world.w - 14, world.h - 14);
 }
 
+const specialistLabels=new Map(guideSpecies.filter(entry=>monsterSpecs[entry.type]?.unique)
+  .map(entry=>[entry.type,entry.name.toUpperCase()]));
 function drawSpawnMark(mark,now,arrived=false){
   if(!Number.isFinite(mark.x)||!Number.isFinite(mark.y)||!visibleActor(mark,80))return;
   const radius=mark.r??16;
@@ -2453,6 +2524,13 @@ function drawSpawnMark(mark,now,arrived=false){
   ctx.lineCap='round';ctx.lineJoin='round';path();ctx.strokeStyle='#271819';ctx.lineWidth=Math.max(6,6/Math.max(.3,view.scale));ctx.stroke();
   path();ctx.strokeStyle=globalThis.kotatoAccess?.spawn??(Number.isInteger(mark.bossIndex)?'#ff9959':'#fb5356');ctx.lineWidth=Math.max(3,3.1/Math.max(.3,view.scale));ctx.stroke();
   path();ctx.strokeStyle=globalThis.kotatoAccess?.spawn??'#ffd5b9';ctx.lineWidth=Math.max(1,1/Math.max(.3,view.scale));ctx.stroke();
+  if(!arrived&&specialistLabels.has(mark.type)){
+    const label=specialistLabels.get(mark.type);
+    const unit=1/Math.max(.3,view.scale),y=-extent-6*unit;
+    ctx.font='bold '+11*unit+'px Consolas,monospace';ctx.textAlign='center';
+    ctx.lineWidth=3*unit;ctx.strokeStyle='#181717';ctx.strokeText(label,0,y);
+    ctx.fillStyle=globalThis.kotatoAccess?.spawn??monsterArt[mark.type].accent;ctx.fillText(label,0,y);
+  }
   ctx.restore();
 }
 
@@ -2748,6 +2826,7 @@ function paintWaveMonster(g,art,variant){
   }
   g.restore();
   waveMonsterCarapace(g,art);waveMonsterMouth(g,art);
+  combat16?.eliteTrim(g,art);
   g.restore();
 }
 
@@ -2957,7 +3036,7 @@ const monsterLocomotion={
   runner:'bound',stalker:'bound',
   brute:'lumber',charger:'lumber',bulwark:'lumber',juggernaut:'lumber',warden:'lumber',titan:'lumber',maw:'lumber',
   shooter:'shuffle',shaman:'shuffle',spitter:'shuffle',sentinel:'shuffle',detonator:'shuffle',
-  leech:'crawl',devourer:'crawl',wisp:'hover'
+  leech:'crawl',devourer:'crawl',wisp:'hover',razorwing:'hover',embersmith:'lumber',thornburst:'shuffle'
 };
 
 function buildMonsterLimbs(type){
@@ -3125,7 +3204,8 @@ function drawMonsterSlump(g,effect,progress){
 function drawMonster(g,e,time=0){
   const r=e.r??16,seed=e.seed??0,type=monsterType(e),sprite=getMonsterSprite(type,seed);
   const preview=Boolean(e.preview);
-  const eliteTone={charger:'#e2a45e',bulwark:'#a4c6c5',shaman:'#c6a3df',spitter:'#b6eb78'}[e.eliteType];
+  const eliteTone=monsterSpecs[type]?.unique?monsterArt[type].accent:
+    {charger:'#e2a45e',bulwark:'#a4c6c5',shaman:'#c6a3df',spitter:'#b6eb78'}[e.eliteType];
   const tone=e.phaseTwo?'#ff7349':e.boss?'#f0ba70':eliteTone??'#d3c181';
   g.save();g.translate(e.x,e.y);
   if(e.underground>0){combat16?.drawTunnel(g,e,time);g.restore();return;}
@@ -4036,6 +4116,19 @@ function ammoSprite(kind){
   }else if(kind==='fire'){
     poly('#e64020',[-20,1,-10,-3,-14,-8,1,-5,6,-2,7,2,2,7,-13,7,-8,4]);
     ellipse(g,'#ff952b',-2,0,8,5);ellipse(g,'#fff79b',1,0,4,3);
+  }else if(kind==='razor'){
+    poly('#3db2a7',[-8,-8,1,-5,9,0,1,5,-8,8,-2,0],2);
+    poly('#dcffdf',[-6,-6,1,-4,8,0,1,4,-6,6,3,0]);
+  }else if(kind==='seed'){
+    for(let i=0;i<6;i++){
+      g.rotate(fullCircle/6);
+      poly('#da82af',[5,-3,11,0,5,3],1.7);
+    }
+    ellipse(g,'#2b3524',0,0,7,7);ellipse(g,'#9bd558',0,0,5.5,5.5);
+    ellipse(g,'#ecffbd',-1,-1,3,3);
+  }else if(kind==='thorn'){
+    poly('#cbed79',[-10,-4,10,0,-10,4,-7,0],2);
+    poly('#fff9da',[-7,-2,9,0,-7,1]);
   }else if(kind==='venom'||kind==='slime'){
     const acid=kind==='venom';
     ellipse(g,'#102b20',0,0,8.5,8.5);ellipse(g,acid?'#53d1b8':'#9aca46',0,0,6.6,6.6);
@@ -4064,6 +4157,7 @@ function ammoSprite(kind){
 
 function ammoKind(shot){
   const {pattern}=shot;
+  if(shot.hostile&&(shot.ammo==='seed'||shot.ammo==='razor'||shot.ammo==='thorn'))return shot.ammo;
   return shot.hostile ? (shot.slow?'venom':'slime')
     :pattern==='plasma'?'plasma':pattern==='torch'?'fire':pattern==='twin'?'rapid'
     :shot.magic ? (pattern==='blast'?'crystal':pattern==='orbit'?'orb':'hex')

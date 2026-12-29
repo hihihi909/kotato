@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag on main
         required: true
-        default: v1.0.26
+        default: v1.0.27
       intel_cross_build:
         description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
         type: boolean
@@ -137,9 +137,11 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Skipping an existing release to preserve its signed update and checksums."
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Click or tap a monster to focus fire. A gold sight means at least one weapon can reach it. Tap the target again or choose empty ground to return to automatic aiming. Each online player can pick a different target.
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Fast monsters can dodge focused shots. A bullet can turn only so far after you fire. Get closer to give the target less time to dodge.
 
-          On Normal and above, monsters arrive faster from wave 4 in Campaign, Endless and Hardcore. Watch both sides during surges from wave 6 and prepare for a tougher wave 10 boss. Scout keeps its previous difficulty.
+          Pick a sight color and size in Settings → Controls. On a controller, use LB and RB or L1 and R1 to switch targets. Press the right stick to clear your target. For online Help and Follow pings, hold X (Square on PlayStation) and tap the left or right shoulder button.
+
+          Face Razorwing, Ember Smith and Thornburst from waves 9, 13 and 17. Compare boss damage by player and weapon in Stats or on the results screen.
 
           On desktop v22 or newer, open Kotato online to download the signed update in the background, then restart the app. Keep your save data. Check manually in Settings → Desktop updates. Have everyone update before playing together. Solo play works offline. Cloud saves and online rooms need a connection to the Kotato server.
 

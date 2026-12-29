@@ -12,15 +12,24 @@ globalThis.kotatoCombat16=(()=>{
   ].map(([name,glyph,kind,damage,delay,range,price,pattern,description])=>({name,glyph,kind,damage,delay,range,price,pattern,description}));
   const arrivals=[
     {wave:7,type:'devourer',name:'The Devourer',description:'Swallows smaller monsters to gain armor, size and attack power. Stop it before its fourth meal.'},
+    {wave:9,type:'razorwing',name:'Razorwing',description:'Darts sideways as it fires two curved blades. Move through the gap before the blades cross.'},
     {wave:12,type:'juggernaut',name:'The Juggernaut',description:'Charges in a straight line, plowing through barrels and crates. Its steel shell can be broken.'},
+    {wave:13,type:'embersmith',name:'Ember Smith',description:'Fits breakable armor to two nearby horde monsters at a time. Each monster can receive its armor only once.'},
+    {wave:17,type:'thornburst',name:'Thornburst',description:'Launches a seed that splits into six needles in midair. Take cover behind a crate to stop the seed.'},
     {wave:18,type:'queen',name:'The Queen',description:'Breeds waves of small hunters and spits venom. Defeat her to cut off reinforcements.'}
   ];
   const specs={
     devourer:{r:24,hp:42,speed:117,weight:2,brute:true},
+    razorwing:{r:21,hp:40,speed:141,weight:1,shooter:true,eliteType:'razorwing',volley:2.85,unique:true},
     juggernaut:{r:31,hp:68,speed:94,weight:2,brute:true,eliteType:'juggernaut',volley:3.1},
+    embersmith:{r:28,hp:63,speed:99,weight:1,brute:true,eliteType:'embersmith',volley:3.9,unique:true},
+    thornburst:{r:25,hp:50,speed:107,weight:1,shooter:true,eliteType:'thornburst',volley:3.4,unique:true},
     queen:{r:30,hp:56,speed:93,weight:1,brute:true,shooter:true,eliteType:'queen',volley:2.8}
   };
   const art={
+    razorwing:{waveArt:true,skin:['#bbeca8','#479d71','#193c3e'],eye:'#ffe28c',bone:'#e6f5ce',accent:'#75f5df',shape:[[-.86,-.38],[-.47,-.85],[0,-1.02],[.47,-.85],[.86,-.38],[.81,.18],[.37,.73],[0,1.04],[-.37,.73],[-.81,.18]],rough:.19,texture:'scales',face:'fangs'},
+    embersmith:{waveArt:true,skin:['#acbc76','#606d41','#30332d'],eye:'#ffcd5f',bone:'#ead593',accent:'#ffad56',shape:[[-1.19,.51],[-1.27,-.36],[-.78,-.97],[-.34,-1.04],[.51,-1.01],[1.15,-.55],[1.24,.58],[.74,.91],[-.77,.91]],rough:.12,limbs:'heavy',texture:'rock',face:'mask'},
+    thornburst:{waveArt:true,skin:['#c8de72','#558045','#28362e'],eye:'#f4f8b1',bone:'#eed290',accent:'#f4a2dc',shape:[[-1,.26],[-.85,-.46],[-.44,-.91],[.06,-1.05],[.48,-.87],[.94,-.43],[1,.29],[.58,.86],[-.04,1.04],[-.69,.78]],rough:.39,limbs:'tendrils',texture:'veins',face:'sucker'},
     devourer:{waveArt:true,skin:['#bed66f','#728d43','#223929'],eye:'#f8ca48',bone:'#e8d495',accent:'#e4bb69',shape:[[-1.19,.52],[-1.27,-.12],[-1.09,-.6],[-.74,-.73],[-.42,-.96],[.08,-1.09],[.69,-.85],[1.17,-.46],[1.24,.4],[.6,.94],[-.32,1.05]],rough:.35,limbs:'tendrils',crest:'spikes',texture:'veins',face:'sucker'},
     juggernaut:{waveArt:true,skin:['#acc08a','#61785f','#253630'],eye:'#ffc077',bone:'#dac9a3',accent:'#c17746',shape:[[-1.28,.56],[-1.34,-.15],[-.91,-.88],[-.29,-.99],[.45,-1.12],[1.17,-.59],[1.3,.51],[.75,.92],[-.82,.96]],rough:.12,limbs:'heavy',crest:'cowl',texture:'plates',face:'mask'},
     queen:{waveArt:true,skin:['#a6bc99','#63874c','#2f4140'],eye:'#ffe395',bone:'#e5d28c',accent:'#c099ec',shape:[[-1.1,.3],[-1.24,-.31],[-.71,-.71],[-.42,-1.06],[-.07,-.99],[.43,-1.04],[.83,-.58],[1.05,-.21],[1,.48],[.43,.9],[-.48,.89]],rough:.29,limbs:'pincers',crest:'fin',texture:'growths',face:'many'}
@@ -89,7 +98,57 @@ globalThis.kotatoCombat16=(()=>{
     return true;
   }
 
+  function forgePlates(smith){
+    // A broken plate stays broken, even when a different smith arrives.
+    const candidates=[];
+    for(const ally of run.enemies){
+      if(!targetable(ally)||ally.boss||ally.elite||ally.tempered||ally.eliteShield>0||ally.spawnMark>0)continue;
+      const d=distance(smith,ally);
+      if(d<180)candidates.push({ally,d});
+    }
+    for(const {ally} of candidates.sort((a,b)=>a.d-b.d).slice(0,2)){
+      ally.tempered=true;
+      ally.eliteShield=ally.plateMax=Math.ceil(ally.maxHp*.23);
+      if(run.effects.length<150)run.effects.push({type:'link',x:smith.x,y:smith.y,tx:ally.x,ty:ally.y,life:.17,color:art.embersmith.accent});
+      particles(ally.x,ally.y-ally.r,'#ffcb73',5,83);
+    }
+  }
+
+  // Only the host splits a seed. The next frame carries the real needles
+  // and their IDs to guests, even if the original shooter has since died.
+  function splitSeed(shot,fragments){
+    const heading=Math.atan2(shot.dy,shot.dx);
+    for(let i=0;i<6;i++){
+      const a=heading+i*fullCircle/6;
+      fragments.push({id:++run.serial,x:shot.x,y:shot.y,dx:Math.cos(a)*227,dy:Math.sin(a)*227,
+        ammo:'thorn',damage:Math.max(3,shot.damage-2),hostile:true,life:1.05});
+    }
+    particles(shot.x,shot.y,art.thornburst.accent,6,96);
+  }
+
   function specialVolley(e){
+    if(e.type==='razorwing'){
+      // Keep the sidestep perpendicular to the original line of fire.
+      let angle=e.face+(e.volleyPhase%2?1:-1)*Math.PI/2;
+      const x=e.x+Math.cos(angle)*115,y=e.y+Math.sin(angle)*115;
+      if(x<50||y<50||x>world.w-50||y>world.h-50)angle+=Math.PI;
+      e.slipAngle=angle;e.slip=.26;
+      for(const side of [-1,1]){
+        const a=e.face+side*.46;
+        run.shots.push({id:++run.serial,x:e.x,y:e.y,dx:Math.cos(a)*263,dy:Math.sin(a)*263,
+          curve:-side*.98,ammo:'razor',damage:6,hostile:true,life:1.95});
+      }
+      return true;
+    }
+    if(e.type==='embersmith'){
+      forgePlates(e);
+      return true;
+    }
+    if(e.type==='thornburst'){
+      run.shots.push({id:++run.serial,x:e.x,y:e.y,dx:Math.cos(e.face)*210,dy:Math.sin(e.face)*210,
+        ammo:'seed',damage:7,hostile:true,life:.52});
+      return true;
+    }
     if(e.type==='burrower'){
       e.underground=.82;
       particles(e.x,e.y,'#a78964',7,90);
@@ -353,6 +412,46 @@ globalThis.kotatoCombat16=(()=>{
     }
     g.restore();
   }
+  // Bake the bladed wings, forge and thorn crown into the cached sprite.
+  // The same artwork then follows the gait in play, the guide and the slump.
+  function eliteTrim(g,skin){
+    if(skin===art.razorwing){
+      for(const side of [-1,1]){
+        g.save();g.scale(side,1);
+        monsterPlate(g,[[.54,-.40],[.96,-.95],[1.80,-1.38],[1.55,-.44],[1.14,.05],[.73,.19]],
+          ['#d9ffdc','#40aaa5','#163e4b']);
+        weaponLine(g,[[.74,-.19],[1.24,-.75],[1.56,-1.06],[1.26,-.45],[.95,-.20]],'#acffe7',.08);
+        monsterPlate(g,[[.64,.19],[1.07,.02],[1.51,-.32],[1.18,.49],[.73,.63]],['#ceffd3','#5ab487','#22494a']);
+        weaponShape(g,[[.06,-.54],[.77,-.94],[.51,-.51],[.12,-.34]],'#347974','#1c302f',.055);
+        g.restore();
+      }
+      waveMonsterShard(g,0,-.61,.39,.69,['#ffeec1','#ddb753','#78563d'],0);
+    }else if(skin===art.embersmith){
+      for(const side of [-1,1]){
+        g.save();g.scale(side,1);
+        monsterPlate(g,[[.52,-.65],[.49,-1.33],[.90,-1.44],[1,-.62]],['#c59468','#815542','#362f29']);
+        monsterPlate(g,[[.41,-1.18],[.39,-1.41],[.98,-1.52],[1,-1.28]],['#d6be88','#927054','#372b24']);
+        weaponLine(g,[[.54,-1.34],[.85,-1.40]],'#ffbe55',.10);
+        monsterPlate(g,[[.56,-.16],[1.11,-.45],[1.43,-.25],[1.36,.47],[.70,.66]],['#e1b069','#884d35','#423333']);
+        weaponLine(g,[[.74,.13],[1.18,-.07],[1.25,-.03]],'#ffc377',.08);
+        for(const x of [.84,1.16])ellipse(g,'#f2cf98',x,.36,.074,.074);
+        g.restore();
+      }
+      for(const i of [-1,0,1]){
+        box(g,'#dc672e',i*.18-.044,.17,.088,.26);
+        box(g,'#ffdc81',i*.18-.036,.26,.072,.13);
+      }
+      waveMonsterOrb(g,0,-.82,.19,.19,skin.accent);
+    }else if(skin===art.thornburst){
+      for(let i=-3;i<=3;i++){
+        g.save();g.rotate(i*.60);
+        waveMonsterShard(g,0,-.74,.40,i%2?.66:.87,['#ffd7ec','#b75888','#533447'],.08);
+        waveMonsterOrb(g,0,-.79,.16,.15,i%2?skin.accent:'#d5ec79');
+        g.restore();
+      }
+      waveMonsterOrb(g,0,.31,.22,.22,skin.accent);
+    }
+  }
   function monsterDetail(g,e,time){
     const r=e.r;
     g.save();g.scale(r,r);
@@ -607,6 +706,6 @@ globalThis.kotatoCombat16=(()=>{
       }
     }
   }
-  return {models,arrivals,art,specs,decorate,specialMovement,specialVolley,tally,stats,detonate,kill,chemistry,lightPool,shatter,
-    improvedAttack,plasma,model,reload,monsterDetail,drawTunnel,startGuide,animateGuide,drawEffect,explosion,impact,enableAudio,listen};
+  return {models,arrivals,art,specs,decorate,specialMovement,specialVolley,splitSeed,tally,stats,detonate,kill,chemistry,lightPool,shatter,
+    improvedAttack,plasma,model,reload,eliteTrim,monsterDetail,drawTunnel,startGuide,animateGuide,drawEffect,explosion,impact,enableAudio,listen};
 })();

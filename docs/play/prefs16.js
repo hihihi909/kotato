@@ -6,7 +6,10 @@ globalThis.kotatoPrefs = (() => {
   const localKey='kotato-controls-v1';
   const inputs=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Escape','KeyI'];
   const labels=['Up','Left','Down','Right','Up','Left','Down','Right','Pause','Stats'];
-  const defaults={keys:inputs.slice(),side:'left',size:102,lift:17,inset:17,quality:'auto',battery:false};
+  const sightColors={Gold:'#ffcd4b',Cyan:'#57e9ff',Lime:'#b3ff63',Rose:'#ff79a6',White:'#ffffff'};
+  const sightSizes={Compact:.76,Standard:1,Large:1.52};
+  const sight=()=>({color:sightColors[prefs.sightColor],scale:sightSizes[prefs.sightSize]});
+  const defaults={sightColor:'Gold',sightSize:'Standard',keys:inputs.slice(),side:'left',size:102,lift:17,inset:17,quality:'auto',battery:false};
   const prefs={...defaults};
   const legal=/^(Key[A-Z]|Digit[0-9]|Arrow(?:Up|Left|Down|Right)|Escape|Space|ShiftLeft|ShiftRight|Numpad[0-9]|Comma|Period|Slash|Semicolon|BracketLeft|BracketRight|Minus|Equal)$/;
   try {
@@ -14,6 +17,8 @@ globalThis.kotatoPrefs = (() => {
     if(stored){
       for(const field of ['size','lift','inset']) if(Number.isFinite(stored[field]))prefs[field]=stored[field];
       if(stored.side==='right')prefs.side='right';
+      if(typeof stored.sightColor==='string'&&Object.hasOwn(sightColors,stored.sightColor))prefs.sightColor=stored.sightColor;
+      if(typeof stored.sightSize==='string'&&Object.hasOwn(sightSizes,stored.sightSize))prefs.sightSize=stored.sightSize;
       if(['high','balanced','low','auto'].includes(stored.quality))prefs.quality=stored.quality;
       prefs.battery=!!stored.battery;
       if(stored.keys?.length===inputs.length && new Set(stored.keys).size===inputs.length && stored.keys.every(k=>legal.test(k)))prefs.keys=stored.keys;
@@ -53,11 +58,39 @@ globalThis.kotatoPrefs = (() => {
     const dual=!online&&run.team.length===2;
     el.textContent=dual?'P1 '+shortKeys(0)+' · P2 '+shortKeys(4):shortKeys(0)+' or '+shortKeys(4)+' to move';
   }
+  function sightPanel(){
+    const choices=(key,list)=>Object.keys(list).map(label=>{
+      const swatch=key==='sightColor'?'<i style="background:'+list[label]+'" aria-hidden="true"></i>':'';
+      return '<button type="button" data-pref="'+key+'" data-choice="'+label+'" aria-pressed="'+(prefs[key]===label)+'">'+swatch+label+'</button>';
+    }).join('');
+    return `<section class="pref-box focus-options">
+      <div class="sight-info"><h3>Focus fire</h3>
+        <p>Tap a monster to lock on. Shots turn briefly, so fast targets can dodge. Tap again or tap the ground to release.</p>
+        <p>A hollow gray sight means move closer. Share a target on one screen or pick your own online.</p>
+      </div>
+      <div class="sight-sample" aria-hidden="true"><canvas id="sight-sample" width="240" height="240"></canvas></div>
+      <div class="sight-choices">
+        <div role="group" aria-label="Sight size"><h4>Size</h4><div class="sight-sizes">${choices('sightSize',sightSizes)}</div></div>
+        <div role="group" aria-label="Sight color"><h4>Color</h4><div class="sight-colors">${choices('sightColor',sightColors)}</div></div>
+      </div>
+    </section>`;
+  }
+  function previewSight(){
+    const g=$('sight-sample')?.getContext?.('2d');
+    if(!g||typeof paintFocusSight!=='function')return;
+    g.save();g.clearRect(0,0,240,240);g.scale(2,2);g.translate(60,62);
+    // Deliberately neutral practice target. Previewing never reveals locked monsters.
+    for(const [r,color] of [[23,'#151710'],[21,'#a27c52'],[19,'#372d20'],[15,'#cbab78'],[11,'#433122'],[6,'#dd7543']]){
+      g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fillStyle=color;g.fill();
+    }
+    paintFocusSight(g,23,true);
+    g.restore();
+  }
   function controls() {
     const slider=(field,title,min,max)=>`<label>${title} <output id="unit-${field}">${prefs[field]} px</output>
       <input data-pref="${field}" type="range" min="${min}" max="${max}" value="${prefs[field]}"></label>`;
     const row=(start,len)=>`<div class="bindings">${labels.slice(start,start+len).map((label,j)=>`<button data-bind="${j+start}" aria-pressed="${capture===j+start}"><span>${label}</span><kbd>${capture===j+start?'Press a key':keyName(prefs.keys[j+start])}</kbd></button>`).join('')}</div>`;
-    panel.innerHTML=head('Controls')+`<div class="prefs-grid"><section class="pref-box"><h3>Focus fire</h3><p>Tap or click a monster to aim at it. Tap again or tap the ground to return to auto fire. Gold means in range. Gray means move closer. On one screen both players share a target. Online, each player picks their own.</p><h3>Touch joystick</h3>
+    panel.innerHTML=head('Controls')+sightPanel()+`<div class="prefs-grid"><section class="pref-box"><h3>Touch joystick</h3>
       <div class="stick-demo" aria-hidden="true"><i></i></div>
       <button class="row-toggle" data-pref="side">Player 1 side <b>${prefs.side==='left'?'Left':'Right'}</b></button>
       ${slider('size','Diameter',72,154)}${slider('inset','From side',4,64)}${slider('lift','From bottom',4,120)}</section>
@@ -65,8 +98,8 @@ globalThis.kotatoPrefs = (() => {
       <h4>Player 1</h4>${row(0,4)}<h4>Player 2</h4>${row(4,4)}${row(8,2)}
       <button data-pref="reset-controls">Reset controls</button></section></div>
       <div class="pref-box pad-info"><h3>Controller</h3><p id="pad-status">Press a button on your controller to connect.</p>
-      <p>Left stick or D-pad to move and navigate · A to select · B to go back · Start to pause · Y for stats · X to change spectator. In online play, the left and right bumpers call for help or a follow. The left and right triggers signal retreat or ready. Connect two controllers for local co-op.</p></div>${foot}`;
-    stickPreview();
+      <p>Left stick or D-pad to move and navigate · A to select · B to go back · Start to pause · Y for stats · X to change spectator. </p><p><b>LB / RB (L1 / R1)</b> cycle through visible monsters. Press the right stick (R3) to clear your target. Either controller can aim in local co-op.</p><p>Online, hold X (Square) and tap LB for help or RB to call teammates over. The left and right triggers signal retreat or ready.</p></div>${foot}`;
+    stickPreview();previewSight();
     if(capture>=0)panel.querySelector('[data-bind="'+capture+'"]')?.focus({preventScroll:true});
   }
   function stickPreview(){
@@ -113,16 +146,22 @@ globalThis.kotatoPrefs = (() => {
       const edge=n=>pressed(n)&&!prior[n];
       const step=Math.abs(y)>.6?Math.sign(y):Math.abs(x)>.6?Math.sign(x):0;
       const move=step && (step!==prior.step||now>=prior.next);
-      held[i]={0:pressed(0),1:pressed(1),2:pressed(2),3:pressed(3),9:pressed(9),step,next:move?now+(prior.step===step?165:355):prior.next};
+      held[i]={0:pressed(0),1:pressed(1),2:pressed(2),3:pressed(3),4:pressed(4),5:pressed(5),6:pressed(6),7:pressed(7),9:pressed(9),11:pressed(11),
+        step,next:move?now+(prior.step===step?165:355):prior.next};
+      if(mode==='play'&&(!i || (!online&&run.team.length>1))){
+        if(edge(11))cycleFocus(0);
+        else if(edge(4)!==edge(5)){
+          if(online&&pressed(2))globalThis.kotatoOnline?.ping(edge(4)?'help':'follow');
+          else cycleFocus(edge(4)?-1:1);
+        }
+      }
       if(i)return;
       if(edge(9)&&['play','pause'].includes(mode)&&online?.role!=='guest'){pause();return;}
       if(mode==='play'){
         if(edge(3))$('stats-toggle')?.click();
         if(edge(2)&&spectatorSeat>=0)nextSpectator();
-        for(const [button,kind] of [[4,'help'],[5,'follow'],[6,'retreat'],[7,'ready']]){
-          if(online&&edge(button))globalThis.kotatoOnline?.ping(kind);
-          held[i][button]=pressed(button);
-        }
+        if(online && edge(6))globalThis.kotatoOnline?.ping('retreat');
+        if(online && edge(7))globalThis.kotatoOnline?.ping('ready');
         return;
       }
       if(capture>=0){if(edge(1)){capture=-1;controls();}return;}
@@ -270,6 +309,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [27,'Pick your shot','Fast targets can dodge. Adjust your sight in Controls, cycle with the bumpers and check boss damage in Stats. Watch for Razorwing, Ember Smith and Thornburst in the later waves.'],
       [26,'Focus fire','Tap or click a monster to concentrate fire. Gold means a weapon can reach it. Tap again or tap the ground to clear your target. Expect faster packs, pincer attacks and tougher bosses from wave 4 onward. Scout keeps its gentler pace.'],
       [25,'Vault & forge','Star your favorite cloud saves, chat or mute in private rooms and replay boss fights in Movie. Earn four new skins in Mastery and see your weapons evolve.'],
       [24,'Accounts and safety','Continue with Google, report players from your lobby or Friends, and browse Cloud save history in Settings. A safety copy protects your progress before a restore.'],
@@ -286,7 +326,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v26')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v27')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+
@@ -338,8 +378,15 @@ globalThis.kotatoPrefs = (() => {
       status(stored===false?'Couldn’t save your profile on this device. Check available storage and try again.':'Profile saved.');return true;
     }
     if(pref==='side'){prefs.side=prefs.side==='left'?'right':'left';controls();sticksCss();}
+    if(pref==='sightColor'||pref==='sightSize'){
+      const choice=el.dataset.choice;
+      if(mode!=='controls'||!Object.hasOwn(pref==='sightSize'?sightSizes:sightColors,choice))return true;
+      prefs[pref]=choice;
+      for(const item of panel.querySelectorAll('[data-pref="'+pref+'"]'))item.setAttribute('aria-pressed',String(item.dataset.choice===choice));
+      previewSight();
+    }
     if(pref==='reset-controls'){
-      for(const key of ['size','lift','side','inset','keys'])prefs[key]=defaults[key];
+      for(const key of ['size','lift','side','inset','keys','sightSize','sightColor'])prefs[key]=defaults[key];
       capture=-1;controls();sticksCss();keyboardHelp();
     }
     if(pref==='weather'){globalThis.kotatoVisual?.toggleWeather();display();return true;}
@@ -393,5 +440,5 @@ globalThis.kotatoPrefs = (() => {
     sticksCss();
     for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{if(mode==='display')display();});
   }
-  return {drawFrame,low,pixelLimit,pad:i=>pads[i]||zero,keyCode,mapKey,handle,input,change,screen,homeCard,bind,badgeName,movieResult,submitRecovery};
+  return {drawFrame,low,pixelLimit,sight,usingPad:()=>pads.length>0,pad:i=>pads[i]||zero,keyCode,mapKey,handle,input,change,screen,homeCard,bind,badgeName,movieResult,submitRecovery};
 })();

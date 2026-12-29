@@ -61,6 +61,13 @@ async function exercise(testUpdate){
   const status=await window.kotatoUpdates.status();
   if (status.version!==release || status.state!==(testUpdate?'current':'idle'))throw Error('Unexpected desktop update status');
   if (typeof window.require!=='undefined')throw Error('Node must stay isolated');
+  if(release>=27){
+    find('[data-command="controls"]').click();
+    find('[data-choice="Rose"]').click();
+    find('[data-choice="Large"]').click();
+    if(kotatoPrefs.sight().color!=='#ff79a6'||kotatoPrefs.sight().scale!==1.52)throw Error('Sight preview mismatch');
+    find('[data-command="settings"]').click();
+  }
   find('[data-command="title"]').click();
   await waitFor(()=>find('[data-command="weekly"]'));
   find('[data-command="weekly"]').click();
@@ -86,6 +93,13 @@ async function exercise(testUpdate){
     if(!/Locked|Out of range/.test(find('#focus-help').textContent))throw Error('Missing sight feedback');
     tap();
     if(p.focusId)throw Error('Could not release boss target');
+    if(release>=27){
+      damageSlime(boss,12,false,p,0);
+      if(!run.bossBoard?.current?.seats[0]?.[0])throw Error('Missing boss score');
+      const test={x:0,y:0,dx:800,dy:0,assistLeft:.18};
+      for(let i=0;i<30;i++)assistShot(test,{x:100,y:300},.01);
+      if(Math.atan2(test.dy,test.dx)>.226||test.assistLeft>0)throw Error('Excessive tracking');
+    }
   }
   return {origin:location.origin,release,media,storage,crypto:!!crypto.subtle,host:quarryRooms.server,canPlay:mode==='play'};
 }

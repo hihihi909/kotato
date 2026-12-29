@@ -27,6 +27,10 @@ Apple’s [App privacy details](https://developer.apple.com/app-store/app-privac
 - **Contact and policy.** Add a monitored private support and privacy channel to [player support](https://hihihi909.github.io/kotato/support/) and identify the responsible publisher in the [privacy policy](https://hihihi909.github.io/kotato/privacy/). Verify both links from the signed app. Determine whether public bug reports or other support channels warrant a Customer Support disclosure. Do not request personal details in public issues.
 - **Final review.** Review the archive’s privacy report and all included SDKs. Compare it with the live policy and the [App Store Connect answers](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/). Check the intended audience, age rating and distribution territories before submission. Revisit disclosures when online or storage behavior changes.
 
+## Build 27
+
+Players in a room can see boss damage by player and weapon. Include that breakdown when reviewing gameplay data shared in online matches. Verify which settings stay on the device when testing the new sight options.
+
 ## Build 26
 
 In online rooms, target selection travels with match data so the host can aim each player’s weapons. Check the room data disclosure alongside movement and other gameplay choices when reviewing this build.

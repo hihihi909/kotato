@@ -14,6 +14,32 @@
 .main-menu .movie-link { color:#ffdb9a; background:linear-gradient(155deg,#45392c,#342a20); border-color:#95794a; }
 .home-menu button:focus-visible,.panel button:focus-visible,.panel select:focus-visible { outline:3px solid #ffd67f; outline-offset:1px; }
 .prefs-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+.pref-box.focus-options { display:grid; grid-template-columns:minmax(195px,1fr) 120px minmax(330px,1.35fr); align-items:center; margin-bottom:14px; gap:18px; }
+.sight-info,.sight-choices { display:grid; gap:8px; min-width:0; }
+.pref-box .sight-info p { font:14px/1.4 system-ui,sans-serif; }
+.sight-sample { width:120px; height:120px; align-self:center; border-radius:50%; box-shadow:0 0 0 1px #66644b,inset 0 0 24px #05060285; background:radial-gradient(circle,#534132,#211e18 69%); }
+.sight-sample canvas { display:block; width:100%; height:auto; }
+.sight-choices h4 { margin-bottom:5px; }
+.sight-sizes,.sight-colors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.sight-colors { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.sight-choices button { min-width:0; display:grid; place-items:center; gap:4px; padding:7px 2px; font-size:13px; background:#12180f; box-shadow:none; border:1px solid #59614c; border-radius:6px; color:#d5d7c3; }
+.sight-choices button[aria-pressed=true] { background:#493b24; color:#ffdc99; border-color:#ffd483; box-shadow:inset 0 0 0 1px #ffd483; }
+.sight-choices button:hover { background:#393b28; }
+.sight-colors i { width:16px; height:16px; border:2px solid #0f130b; border-radius:50%; }
+.sight-colors button[aria-pressed=true] i { display:grid; place-items:center; }
+.sight-colors button[aria-pressed=true] i::after { content:''; width:6px; height:6px; border-radius:50%; background:#151715; }
+@media(max-width:850px){
+  .pref-box.focus-options { grid-template-columns:120px minmax(0,1fr); gap:12px; }
+  .sight-info { grid-column:1/-1; }
+}
+@media(max-width:550px){
+  .pref-box.focus-options { grid-template-columns:minmax(0,1fr) 86px; }
+  .sight-info { grid-column:1; }
+  .sight-sample { width:86px; height:86px; }
+  .sight-choices { grid-column:1/-1; }
+  .pref-box .sight-info p { font-size:12px; margin:0; }
+  .sight-choices button { font-size:12px; }
+}
 .pref-box,.prefs-recover,.empty-movie,.reel { display:grid; align-content:start; gap:14px; min-width:0; padding:18px; border-radius:9px; border:1px solid #555d48; background:linear-gradient(145deg,#181e16,#262b20); }
 .pref-box :is(h3,h4,p),.reel :is(p,h3,h4),.update-log :is(h3,p) { margin:0; }
 .pref-box h3,.update-log h3,.reel h3,.empty-movie h3 { font-size:20px; color:var(--sand); }

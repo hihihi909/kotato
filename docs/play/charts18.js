@@ -58,10 +58,69 @@ globalThis.kotatoCharts=(()=>{
     const title=run.team.length>1&&seat>=0?`P${seat+1} · Weapon stats`:'Weapon stats';
     return chart(snapshot(player),title);
   }
+  // Only the host resolves hits. Keep two small sets of totals in the run so
+  // an endless game, reconnect or checkpoint never needs a hit log. A second
+  // boss on the same wave contributes to the same fight.
+  function bossStart(type){
+    const legacy=run.bossBoard===undefined;
+    const board=run.bossBoard??={all:[],legacy};
+    if(board.current?.wave!==run.wave)board.current={wave:run.wave,type,seats:[]};
+    else if(board.current.type!==type)board.current.type='multiple';
+    return board;
+  }
+  function bossHit(enemy,player,weaponId,dealt){
+    const seat=run.team.indexOf(player);
+    if(seat<0||!Number.isFinite(dealt)||dealt<=0)return;
+    const board=bossStart(enemy.type);
+    const id=validId(weaponId)?weaponId:-3;
+    for(const seats of [board.current.seats,board.all]){
+      const damage=seats[seat]??={};
+      damage[id]=(damage[id]??0)+dealt;
+    }
+  }
+
+  // Use the same seat numbers as the HUD. No account names or contact data
+  // enter these records, even for private lobbies.
+  const hpFormat=new Intl.NumberFormat(undefined,{maximumFractionDigits:2});
+  function bossPanel(player,final=false){
+    const board=run.bossBoard;
+    const fight=board?.current;
+    if(!board||(!final&&fight?.wave!==run.wave))return '';
+    const seats=final?board.all:fight.seats;
+    if(!Array.isArray(seats))return '';
+    const scores=run.team.map((_,seat)=>{
+      const entries=Object.entries(seats[seat]??{}).map(([id,n])=>[Number(id),n])
+        .filter(([id,n])=>validId(id)&&Number.isFinite(n)&&n>0)
+        .sort(([a,x],[b,y])=>y-x||a-b);
+      return {seat,entries,total:entries.reduce((sum,[,n])=>sum+n,0)};
+    }).sort((a,b)=>b.total-a.total||a.seat-b.seat);
+    const sum=scores.reduce((n,row)=>n+row.total,0);
+    const hp=n=>hpFormat.format(n);
+    const team=scores.length>1;
+    const selected=run.team.indexOf(player);
+    const weaponsFor=({seat,total,entries})=>{
+      if(!entries.length)return '';
+      const lines=entries.map(([id,n])=>`<li><span>${name(id)}</span><b>${hp(n)}</b>${bar(n,total)}</li>`).join('');
+      return `<div class="boss-weapons"><h5>${team?'P'+(seat+1)+' · ':''}Damage by weapon</h5><ul>${lines}</ul></div>`;
+    };
+    const standings=team?`<ol>${scores.map(({seat,total})=>{
+      const hero=classes.find(c=>c.name===run.team[seat].profile.name)?.name??'Potato';
+      const pct=sum?Math.round(100*total/sum)+'%':'—';
+      return `<li${seat===selected?' class="boss-selected"':''}><span>P${seat+1} · ${safe(hero)}</span><b>${hp(total)} <small>${pct}</small></b>${bar(total,sum)}</li>`;
+    }).join('')}</ol>`:'';
+    const weaponsShown=scores.filter(({seat})=>final||!online||seat===selected).map(weaponsFor).join('');
+    const label=final?'All boss fights':`${waveIntroductions.find(e=>e.type===fight.type)?.name??'Bosses'} · Wave ${count(run.wave)+1}`;
+    const note=board.legacy?'Damage recorded since the update.':'Only health removed by players counts.';
+    const body=`<section class="boss-board" aria-label="Boss damage">
+      <header><div><h4>Boss damage</h4><span>${label}</span></div><strong>${hp(sum)} HP</strong></header>
+      ${standings}${weaponsShown}<div class="w-foot">${note}</div></section>`;
+    if(!final&&mode==='play')return body;
+    return `<details class="weapon-summary"><summary>Boss damage <span>${hp(sum)} HP</span></summary>${body}</details>`;
+  }
   function results(){
     // Each remote player gets their own breakdown even if they died and
     // watched somebody else finish. Local co-op shares one results screen.
-    return run.team.map((player,seat)=>{
+    return bossPanel(null,true)+run.team.map((player,seat)=>{
       if(online&&(online.role==='guest'?player.peer!==online.id:seat!==0))return '';
       const data=snapshot(player);
       if(!data.stats.length)return '';
@@ -71,5 +130,5 @@ globalThis.kotatoCharts=(()=>{
       return `<details class="weapon-summary"><summary>${playerTag}Weapon stats ${accuracy}</summary>${chart(data)}</details>`;
     }).join('');
   }
-  return {snapshot,live,movie,results};
+  return {snapshot,live,movie,results,bossStart,bossHit,bossPanel};
 })();
