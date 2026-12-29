@@ -118,6 +118,7 @@ globalThis.kotatoOnline = (() => {
   }
   function peerData(room){
     return {match:room.match,ruleRevision:room.ruleRevision,latency:room.latency,nickname:username(),signal:canPing()?selected():null,
+      focusId:room.focusFire && canPing()?room.focusId||0:0,
       again:room.again===true,gear:mode==='lobby'?room.gear:undefined};
   }
   function lobby(room){
@@ -156,7 +157,7 @@ globalThis.kotatoOnline = (() => {
     if(previous===next)return;
     // A later match can arrive after this tab goes into the background.
     // Drop old commands, counters and ready flags before accepting its frame.
-    Object.assign(room,{ready:false,again:false,started:false,received:0,sequence:0,command:null,schema:undefined});
+    Object.assign(room,{ready:false,again:false,started:false,received:0,sequence:0,command:null,schema:undefined,focusId:0,focusFire:false});
     onlineIntent='';joining='';roomMessage='';
     call=null;
     loadouts=[];run=freshRun();spectatorSeat=-1;

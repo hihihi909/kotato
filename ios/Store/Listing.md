@@ -17,11 +17,11 @@ Use these fields for the iPhone and iPad build after testing the signed app. Thi
 
 ### Promotional text
 
-Can you finish the quarry with six axes? Mix weapons, test a build in Practice and see which weapon carried you through the last wave.
+Tap a boss to focus fire while you dodge the swarm. Bring up to three friends online to cover the flanks as the waves get tougher.
 
 ### Description
 
-Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically, so watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
+Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically. Tap any monster to focus your attacks, then tap empty ground to let your weapons choose again. Watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
 
 Build a loadout across six weapon slots. Combine your favorites, try a new weapon in the shop or spend a level-up on tougher skin, faster hands or sharper teeth. Discover 38 characters and take your build into seven arenas.
 
@@ -35,7 +35,7 @@ Sign in or sign up for a Kotato account to play. You can sign up offline, play s
 
 Kotato is a survival game for iPhone and iPad. The game assets and logic ship in the app. The online service provides account, save, room, friend and ranking functions.
 
-1. Select Sign in and use the review account supplied separately. Choose Play single player. Pick a character and starting weapon. Move using the touch controls. Attacks are automatic.
+1. Select Sign in and use the review account supplied separately. Choose Play single player. Pick a character and starting weapon. Move with the joystick. Tap a monster to focus fire and tap it again to return to automatic aiming.
 2. Finish a run outside Practice. Return to the home screen and open Movie for the weapon report and any available local replay.
 3. To test online play, select Multiplayer, then Create private room. Paste the invite link or code into Multiplayer on a second device. Choose gear and ready up. The host can start once all players are ready.
 4. Open Weekly Cup for the ranked challenge and Settings for Cloud backups. To check offline play, disconnect, sign out, then use Sign in with a saved profile or Sign up with a new email and a separate Kotato password of at least 15 characters. An offline sign-up saves locally and retries on reconnect.

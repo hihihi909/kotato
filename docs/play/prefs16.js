@@ -57,7 +57,7 @@ globalThis.kotatoPrefs = (() => {
     const slider=(field,title,min,max)=>`<label>${title} <output id="unit-${field}">${prefs[field]} px</output>
       <input data-pref="${field}" type="range" min="${min}" max="${max}" value="${prefs[field]}"></label>`;
     const row=(start,len)=>`<div class="bindings">${labels.slice(start,start+len).map((label,j)=>`<button data-bind="${j+start}" aria-pressed="${capture===j+start}"><span>${label}</span><kbd>${capture===j+start?'Press a key':keyName(prefs.keys[j+start])}</kbd></button>`).join('')}</div>`;
-    panel.innerHTML=head('Controls')+`<div class="prefs-grid"><section class="pref-box"><h3>Touch joystick</h3>
+    panel.innerHTML=head('Controls')+`<div class="prefs-grid"><section class="pref-box"><h3>Focus fire</h3><p>Tap or click a monster to aim at it. Tap again or tap the ground to return to auto fire. Gold means in range. Gray means move closer. On one screen both players share a target. Online, each player picks their own.</p><h3>Touch joystick</h3>
       <div class="stick-demo" aria-hidden="true"><i></i></div>
       <button class="row-toggle" data-pref="side">Player 1 side <b>${prefs.side==='left'?'Left':'Right'}</b></button>
       ${slider('size','Diameter',72,154)}${slider('inset','From side',4,64)}${slider('lift','From bottom',4,120)}</section>
@@ -270,6 +270,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [26,'Focus fire','Tap or click a monster to concentrate fire. Gold means a weapon can reach it. Tap again or tap the ground to clear your target. Expect faster packs, pincer attacks and tougher bosses from wave 4 onward. Scout keeps its gentler pace.'],
       [25,'Vault & forge','Star your favorite cloud saves, chat or mute in private rooms and replay boss fights in Movie. Earn four new skins in Mastery and see your weapons evolve.'],
       [24,'Accounts and safety','Continue with Google, report players from your lobby or Friends, and browse Cloud save history in Settings. A safety copy protects your progress before a restore.'],
       [23,'Kotato accounts','Sign in or sign up to play. You can sign up offline or sign in with an account saved on this device. Bring older guest records with you at sign-up.'],
@@ -285,7 +286,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v25')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v26')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

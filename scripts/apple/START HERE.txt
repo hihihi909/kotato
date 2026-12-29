@@ -1,7 +1,11 @@
 Kotato for iPhone and iPad
 ---------------------------
 
-This project builds Kotato 1.0.0 (25). Check private room chat, muting, favorite saves, weapon evolution, boss replays, unlockable skins, Google sign-in, reporting, cloud history, offline sign-up, sign-in, sign-out, saved sessions exporting on a second device and importing old progress before distributing it.
+This project builds Kotato 1.0.0 (26). Test on iPhone and iPad before distributing it.
+
+- Move with the joystick while tapping a monster to focus fire. Tap empty ground to clear the target. Try separate targets in an online room and check the tougher waves, especially waves 8–10.
+- Check private room chat, muting, reporting, favorite saves, weapon evolution, boss replays and unlockable skins.
+- Check Google sign-in, cloud history, offline sign-up, sign-in, sign-out and saved sessions. Test transferring an offline copy to a second device and importing old progress.
 
 This folder is for the developer's Mac. Players install the iPhone app from Apple after you distribute a build.
 

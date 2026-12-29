@@ -1,12 +1,19 @@
 # Kotato
 
-**[Play Kotato v25 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=25)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v26 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=26)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 [Firebase web game](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
 **Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
+
+## v26 · Focus fire and tougher waves
+
+- **Pick a target.** Click or tap a monster to aim every weapon that can reach it. Keep moving while your weapons fire. A gold sight means the target is in range. If the sight turns gray, move closer. Click or tap the monster again or select empty ground to return to automatic aiming. [Targeting help](https://hihihi909.github.io/kotato/support/#focus)
+- **Split the fight.** Each online player picks their own target. Concentrate fire on the boss together or have one teammate clear the swarm. Update everyone to v26 before joining.
+- **Prepare for wave 4.** In Campaign, Endless and Hardcore on Normal or higher, monsters arrive faster after the first three waves. From wave 6, enemies can rush in from opposite sides. Keep a path open and try a defensive upgrade before waves 8–10. Scout keeps its previous difficulty.
+- **Watch the wave 10 boss.** On Normal, this boss has 38% more health than in v25. During its second phase it attacks 30% more often.
 
 ## v25 · Boss battles, skins and private chat
 
@@ -30,7 +37,7 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 
 **Offline?** You can sign up and save on this device, or sign in to a profile already stored here. Kotato retries pending sign-ups and saves when the account service reconnects. You can still [open an offline copy](https://hihihi909.github.io/kotato/support/#copy) on another device.
 
-## Download Kotato v25 for desktop
+## Download Kotato v26 for desktop
 
 **Already on desktop v22 or newer?** Open Kotato online to download available game updates. Each update takes effect the next time you open the app. On v21 or earlier, install the latest desktop version once on the same computer. Keep your game data. You don’t need to uninstall the old app.
 
@@ -77,7 +84,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v25](https://hihihi909.github.io/kotato/play/index.html?update=25), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v26](https://hihihi909.github.io/kotato/play/index.html?update=26), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -126,7 +133,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=25), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=26), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -142,6 +149,6 @@ Keep the game version, `package.json` and the lockfile in sync. Run `npm run tes
 
 The desktop launcher checks the signature using `desktop-update.pub`. Keep the matching private key in the repository secret `KOTATO_UPDATE_KEY` and restrict workflow changes to trusted maintainers. Changing that key requires a launcher migration. When game files need new native capabilities, increase the launcher requirement in `desktop-update-format.cjs` so older apps can offer the download page.
 
-## Ideas for the next release
+## Ideas for v27
 
-Try a boss practice arena for discovered enemies, custom names for favorite saves and a quick chat wheel for controllers.
+A controller button to cycle through targets, a choice of sight sizes and a boss damage chart for each weapon.

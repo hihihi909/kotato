@@ -287,16 +287,12 @@ globalThis.kotatoWorld = (() => {
     const t=p.turret;
     t.remaining-=dt;t.delay-=dt;
     if(t.delay>0)return;
-    let target,range=510;
-    for(const e of run.enemies)if(e.hp>0&&!(e.underground>0)){
-      const d=distance(t,e);
-      if(d<range){target=e;range=d;}
-    }
+    const target=aimEnemy(p,t,510);
     if(!target){t.delay=.06;return;}
     t.angle=Math.atan2(target.y-t.y,target.x-t.x);
     t.delay=.34/Math.max(.66,p.haste);
     const x=Math.cos(t.angle),y=Math.sin(t.angle);
-    launchPlayerShot(p,{id:++run.serial,owner,weaponId:-1,x:t.x+x*14,y:t.y+y*14,dx:x*795,dy:y*795,damage:Math.round(12+p.damageBonus+run.wave*1.5),pattern:'single',pierce:0,life:.72,critical:false,hitIds:[]});
+    launchPlayerShot(p,{id:++run.serial,owner,weaponId:-1,x:t.x+x*14,y:t.y+y*14,dx:x*795,dy:y*795,damage:Math.round(12+p.damageBonus+run.wave*1.5),pattern:'single',pierce:0,life:.72,critical:false,hitIds:[]},target);
     t.flash=.1;
   }
   function advance(p,seat,vx,vy,dt){

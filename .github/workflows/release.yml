@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag on main
         required: true
-        default: v1.0.25
+        default: v1.0.26
       intel_cross_build:
         description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
         type: boolean
@@ -55,9 +55,9 @@ jobs:
           - { runner: windows-latest, target: win, arch: x64, file: Kotato-Windows-x64.exe }
           - { runner: windows-latest, target: win, arch: ia32, file: Kotato-Windows-ia32.exe }
           - { runner: ubuntu-24.04, target: linux, arch: x64, file: Kotato-Linux-x64.AppImage }
-          - { runner: macos-15-intel, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
+          - { runner: macos-26-intel, target: mac, arch: x64, file: Kotato-macOS-x64.dmg }
           - { runner: macos-15, target: mac, arch: arm64, file: Kotato-macOS-arm64.dmg }
-    runs-on: ${{ ((github.event_name == 'push' || inputs.intel_cross_build) && matrix.arch == 'arm64') && 'macos-15-intel' || matrix.runner }}
+    runs-on: ${{ ((github.event_name == 'push' || inputs.intel_cross_build) && matrix.arch == 'arm64') && 'macos-26-intel' || matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -137,7 +137,11 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Skipping an existing release to preserve its signed update and checksums."
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Star a cloud save to protect it. Chat and mute in private rooms, watch boss battles in Movie, unlock four skins in Mastery and see your weapons evolve. Open v22 or newer online, then restart Kotato after the update downloads. Update everyone before playing in a room. Keep your save data. Signed game updates download in the background and start the next time you open Kotato. Use Settings → Desktop updates to check manually. Solo play works offline. Cloud saves and online rooms require a connection to the Kotato server.
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Click or tap a monster to focus fire. A gold sight means at least one weapon can reach it. Tap the target again or choose empty ground to return to automatic aiming. Each online player can pick a different target.
+
+          On Normal and above, monsters arrive faster from wave 4 in Campaign, Endless and Hardcore. Watch both sides during surges from wave 6 and prepare for a tougher wave 10 boss. Scout keeps its previous difficulty.
+
+          On desktop v22 or newer, open Kotato online to download the signed update in the background, then restart the app. Keep your save data. Check manually in Settings → Desktop updates. Have everyone update before playing together. Solo play works offline. Cloud saves and online rooms need a connection to the Kotato server.
 
           Choose the EXE, DMG or AppImage for your computer. Kotato-game.gz and Kotato-update.json are for the app to use automatically. Launcher and runtime upgrades require a new desktop download. Windows installers are unsigned. Mac apps use ad hoc signatures and have not been notarized by Apple.'
           fi

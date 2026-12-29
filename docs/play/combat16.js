@@ -238,7 +238,7 @@ globalThis.kotatoCombat16=(()=>{
       const extra=twin?Number(slot.pulse%6===0):torch?3:0;
       launchPlayerShot(p,{id:++run.serial,x:origin.x+Math.cos(a)*lead,y:origin.y+Math.sin(a)*lead,
         dx:Math.cos(a)*v,dy:Math.sin(a)*v,life:range/v,damage,critical,pattern:w.pattern,weaponId:id,
-        owner:run.team.indexOf(p),hitIds:[],evolved:slot.rank>=5,pierce:w.pattern==='plasma'?0:Math.max(0,extra+Math.floor(p.pierce)+(slot.rank>=5?1:0))});
+        owner:run.team.indexOf(p),hitIds:[],evolved:slot.rank>=5,pierce:w.pattern==='plasma'?0:Math.max(0,extra+Math.floor(p.pierce)+(slot.rank>=5?1:0))},nearest);
     }
     return true;
   }

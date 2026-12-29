@@ -69,5 +69,23 @@ async function exercise(testUpdate){
   await waitFor(()=>mode==='play' && run.enemies.some(enemy=>enemy.hp>0));
   const start=run.time;
   await waitFor(()=>run.time<start-0.2);
+  if(release>=26){
+    // Test the actual screen transform and input listener in this isolated run.
+    const canvas=find('#field'),rect=canvas.getBoundingClientRect();
+    const p=run.team[0];
+    spawnSlime({type:'hive',x:p.x+125,y:p.y});
+    const boss=run.enemies.at(-1);
+    const tap=()=>canvas.dispatchEvent(new PointerEvent('pointerdown',{
+      pointerType:'touch',button:0,bubbles:true,
+      clientX:rect.left+(boss.x-view.x)*view.scale+view.shakeX,
+      clientY:rect.top+(boss.y-view.y)*view.scale+view.shakeY
+    }));
+    tap();
+    if(p.focusId!==boss.id)throw Error('Could not lock on to boss');
+    drawFocus(performance.now());
+    if(!/Locked|Out of range/.test(find('#focus-help').textContent))throw Error('Missing sight feedback');
+    tap();
+    if(p.focusId)throw Error('Could not release boss target');
+  }
   return {origin:location.origin,release,media,storage,crypto:!!crypto.subtle,host:quarryRooms.server,canPlay:mode==='play'};
 }

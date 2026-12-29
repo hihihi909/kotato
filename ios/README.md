@@ -1,6 +1,6 @@
 # Kotato for iPhone and iPad
 
-This folder builds the iOS edition of Kotato from the same game as [Kotato on the web](https://hihihi909.github.io/kotato/play/index.html?update=25). It targets iOS and iPadOS 16 or later. A simulator build only runs on a Mac with Xcode. Installing a signed build on a real device requires Apple provisioning.
+This folder builds the iOS edition of Kotato from the same game as [Kotato on the web](https://hihihi909.github.io/kotato/play/index.html?update=26). It targets iOS and iPadOS 16 or later. A simulator build only runs on a Mac with Xcode. Installing a signed build on a real device requires Apple provisioning.
 
 ## Play on a Mac simulator
 
@@ -16,13 +16,15 @@ The build packages the game code, arena art, sound and music inside the applicat
 
 To move a web account, wait for **Cloud saved** in the web game, then sign in to the iOS app with the same account while online. For legacy guest records and unlocks, use **Sign up → Transfer old progress** before creating an account. Local checkpoints and videos stay with the original installation.
 
+In combat, tap a monster to focus fire. Keep moving with the joystick and tap the same monster or empty ground to return to automatic aiming. Check this gesture with both thumbs on iPhone and iPad. In an online room, test that each player can choose a different target.
+
 Native controls include sharing a room, optional haptic feedback, and automatic pausing of solo games when the app backgrounds. In **Settings**, players can open [Support](https://hihihi909.github.io/kotato/support/) or [Privacy](https://hihihi909.github.io/kotato/privacy/) or request authenticated deletion of a cloud account.
 
 Google sign-in opens the system browser. Return to Kotato and paste the one-use code. An existing Kotato save requires its original Kotato password the first time. Check Google sign-in and the App Store login-service requirements before submitting.
 
 ## Prepare a signed release
 
-- Choose the enrolled Apple developer team in **Signing & Capabilities**. The proposed bundle ID is `com.hihihi909.kotato`. Register an available ID with the team and use the same ID for the app record. The initial App Store version is 1.0.0, build 25. Increment build numbers after uploading.
+- Choose the enrolled Apple developer team in **Signing & Capabilities**. The proposed bundle ID is `com.hihihi909.kotato`. Register an available ID with the team and use the same ID for the app record. The initial App Store version is 1.0.0, build 26. Increment build numbers after uploading.
 - Create a Kotato app record in [App Store Connect](https://appstoreconnect.apple.com/). Confirm naming, rights to every game asset and the seller details. Review the [listing draft](Store/Listing.md) and [privacy worksheet](Store/Privacy.md). Add a monitored contact to the support page before submitting.
 - In Xcode choose **Any iOS Device**, then **Product > Archive**. In Organizer, validate the archive and distribute through App Store Connect. Test the signed build through TestFlight, including online play, account recovery, deletion using a disposable account and offline reopening.
 - Supply actual screenshots, rating answers, privacy and export information and private reviewer access in App Store Connect. Set availability and release timing, then [submit the chosen build to Apple](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app).
