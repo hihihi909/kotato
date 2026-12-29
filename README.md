@@ -16,6 +16,13 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 - **Compare boss damage.** Open **Stats** during a run or check the results to see how much damage each player and weapon dealt to bosses. [How the scores work](https://hihihi909.github.io/kotato/support/#boss-damage)
 - **Hunt new elites.** Razorwing dodges sideways and fires two curving darts from wave 9. Ember Smith protects nearby monsters with breakable armor from wave 13. Thornburst fires seeds that split into needles from wave 17.
 
+<details>
+<summary>Preview the v27 sight and scoreboard in a staged wave 20 battle (monster spoilers)</summary>
+
+![Boss damage by weapon and a large cyan sight on the Quarry Maw](docs/graphics/aim-v27.png)
+
+</details>
+
 ## v26 · Focus fire and tougher waves
 
 ![A v26 test battle showing six weapons firing at the Hive inside a gold targeting sight](docs/graphics/focus-v26.png)
@@ -137,7 +144,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [v26 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v26-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/52446108399) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/52446108365). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
+Developers can download the [v27 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v27-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/52467287093) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/52467287164). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
