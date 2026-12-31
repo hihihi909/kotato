@@ -15,6 +15,8 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 - **Chase a faster boss time.** Open **Achievements → Boss bests** to check records by difficulty, mode and party size. The clock starts at the first boss spawn and stops when the last boss falls. [Which fights count](https://hihihi909.github.io/kotato/support/#boss-bests)
 - **Keep moving.** On Normal and higher, packs close in more quickly after wave 3 in Campaign, Endless and Hardcore. On wave 10, packs arrive 6% more often than in v27. Bosses fire more often. Scout keeps its familiar pace.
 
+![Kotato shooting at a moving bullseye in the Practice arena with 29 hits in 36 shots](docs/graphics/targets-v28.png)
+
 ## v27 · Targeting, elite monsters and boss scores
 
 - **Catch a moving target.** Click or tap a monster to focus fire. Bullets can only turn so far, so a fast monster can dodge even when the sight stays on it. Move closer or line up a shot along its path.
@@ -151,7 +153,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [v27 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v27-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/52467287093) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/52467287164). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
+Developers can download the [v28 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v28-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/52933261892) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/52933261906). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
