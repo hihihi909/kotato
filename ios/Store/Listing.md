@@ -17,13 +17,13 @@ Use these fields for the iPhone and iPad build after testing the signed app. Thi
 
 ### Promotional text
 
-Customize your sight, hunt elite monsters and compare boss damage with up to three friends. Fast targets can dodge your shots, so pick your angle.
+Test your aim on moving targets, remap your controller and beat your fastest boss time. Survive faster swarms solo or with up to three friends.
 
 ### Description
 
 Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically. Tap any monster to focus your attacks, then tap empty ground to let your weapons choose again. Watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
 
-Choose a sight size and color. Use a controller to switch targets as you dodge. Compare boss damage by player and weapon in Stats or on the results screen.
+Try a 30-second accuracy challenge in Practice. Choose a sight size and color, map your controller buttons and chase your best boss times. Compare boss damage by player and weapon in Stats or on the results screen.
 
 Build a loadout across six weapon slots. Combine your favorites, try a new weapon in the shop or spend a level-up on tougher skin, faster hands or sharper teeth. Discover 38 characters and take your build into seven arenas.
 

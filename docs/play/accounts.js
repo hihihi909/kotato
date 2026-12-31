@@ -7,8 +7,10 @@ const kotatoAccount = (() => {
   const totals = ['wins','totalKills','revives','onlineWins','competitiveWins','raidWins'];
   const settings = ['sound','wide','effects','lastRoomResult','username','avatar','badge'];
   const grouped = ['mastery','monsterKills','cosmetics'];
+  const validBossTime=(key,ms)=>/^[cehar][0-4][1-4][0-3]$/.test(key)&&Number.isSafeInteger(ms)&&ms>=1&&ms<=86400000;
   function snapshot(save) {
     const copy = {...save};
+    if(save.bossTimes)copy.bossTimes={...save.bossTimes};
     for (const field of grouped) if (save[field]) copy[field] = {...save[field]};
     return copy;
   }
@@ -66,6 +68,8 @@ const kotatoAccount = (() => {
       }
       next[key]=values;
     }
+    if(source.bossTimes)next.bossTimes=Object.fromEntries(
+      Object.entries(source.bossTimes).filter(([key,ms])=>validBossTime(key,ms)));
     return next;
   }
 
@@ -561,6 +565,11 @@ const kotatoAccount = (() => {
 
   function changes(before, after) {
     const result = {};
+    const faster={};
+    for(const [key,ms] of Object.entries(after.bossTimes??{})){
+      if(validBossTime(key,ms)&&ms<(before.bossTimes?.[key]??Infinity))faster[key]=ms;
+    }
+    if(Object.keys(faster).length)result.bossTimes=faster;
     const movies=after.movies?.filter(movie=>!before.movies?.some(previous=>previous.id===movie.id));
     if(movies?.length)result.movies=movies;
     // Send only edited slots. A null slot explicitly deletes a previous build.

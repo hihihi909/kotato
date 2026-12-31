@@ -17,7 +17,7 @@ const runModes = [
   {id:'endless',name:'Endless survival',description:'Survive increasingly dangerous waves for your record.'},
   {id:'competitive',name:'Competitive survival · 10 waves',description:'Last potato standing wins. Ties are ranked by waves survived, kills and health.'},
   {id:'raid',name:'Boss raid · 4 stages',description:'Start with a rank-II weapon and defeat four escalating bosses together before each timer expires.'},
-  {id:'practice',name:'Practice arena',description:'Choose a training wave and try unlocked weapons with a free loadout bench. Progress stays separate.'},
+  {id:'practice',name:'Practice arena',description:'Try the moving target course or choose a wave. Build a free loadout at the bench. Progress stays separate.'},
   {id:'hardcore',name:'Hardcore',description:'Survive 20 waves. Enemies move faster and grow more aggressive every wave. Missing health carries over.'},
   {id:'rush',name:'Infinite boss rush',description:'Hunt a repeating cycle of tougher bosses. Defeat each before time runs out.'}
 ];
@@ -221,6 +221,7 @@ function hud() {
       }).join('');
     }
   }
+  if(run.course)globalThis.kotatoPractice?.courseHud(p1,p2);
 }
 
 let statsSeat=-1,statsHtml='',statsNextPaint=0;
@@ -466,7 +467,7 @@ function renderAccount() {
         <button class="primary" data-command="signin">Sign in</button>
         <button data-command="signup">Sign up</button>
         ${offlineStatus()}
-        <a class="connection-check" href="./check.html">Kotato v27 · Check connection</a>
+        <a class="connection-check" href="./check.html">Kotato v28 · Check connection</a>
       </div>`;
   } else {
     const signup = mode === 'signup';
@@ -604,7 +605,7 @@ function show(next) {
   if(copying)renderOfflineCopy(mode==='load-copy');
   if (accountScreen) renderAccount();
   if (mode === 'signing-out') panel.innerHTML = '<p role="status">Finishing your save…</p>';
-  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v27</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.canRetry?'':'hidden'}>Sync now</button><button data-command="signout">Sign out</button></div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
+  if (mode === 'title') panel.innerHTML = `<div class="player-head"><div><span class="eyebrow">Quarry survival · v28</span><h1>KOTATO</h1></div>${globalThis.kotatoPrefs?.homeCard()??""}</div><div class="main-menu home-menu">${globalThis.kotatoJourney?.resumeCard()??""}<button class="primary" data-command="solo">Play single player</button><button data-command="multiplayer">Multiplayer <small>Online or local</small></button>${globalThis.kotatoWeekly?.menu()??""}<button data-command="daily">Daily challenge <small>${globalThis.kotatoJourney?.daily().done?"Completed":globalThis.kotatoJourney?.daily().text??""}</small></button><button data-command="mastery">Mastery <small>Cosmetics</small></button><button data-command="friends">Friends</button><button data-command="bestiary">Monster guide <small>${knownSpecies()}/${guideSpecies.length} discovered</small></button><button data-command="achievements">Achievements <small>${achievements.filter(a=>a[2](save)).length}/${achievements.length}</small></button><button data-command="leaderboard">Online leaderboard</button><button data-command="settings">Settings</button><button data-command="movie" class="movie-link">Movie <small>Replays & builds</small></button><button data-command="share">Share Kotato</button><button data-command="credits">Credits</button>${/iPhone|iPad/.test(globalThis.navigator?.userAgent??"")&&!globalThis.navigator?.standalone?`<button data-command="install">Install on iPhone</button>`:""}</div><div class="account-bar"><span id="sync-status" role="status">${kotatoAccount.status}</span><button id="sync-now" data-command="sync-now" ${kotatoAccount.canRetry?'':'hidden'}>Sync now</button><button data-command="signout">Sign out</button></div><p class="record menu-record">Record · ${save.best} eliminated</p>`;
   if (mode==='share') panel.innerHTML = `<h2>Share Kotato</h2>
     <div class="room-entry"><label for="game-url">Game link</label>
     <input id="game-url" value="${quarryRooms.shareURL}" readonly>
@@ -613,7 +614,7 @@ function show(next) {
     <p>On iPhone, open this link in Safari and choose Share → Add to Home Screen.</p>`;
   if (mode==='bestiary')renderMonsterGuide();
   if (mode==='guest-transfer') globalThis.kotatoTransfer.render();
-  if (mode==='achievements') panel.innerHTML=`<h2>Achievements</h2><div class="scroll-grid">${achievements.map(([name,desc,done])=>`<div class="kit-slot"><strong>${done(save)?'✓':'◇'} ${name}</strong><small>${desc}</small></div>`).join('')}</div><button data-command="title">Back</button>`;
+  if (mode==='achievements') panel.innerHTML=`<h2>Achievements</h2>${globalThis.kotatoCharts?.bossBests()??''}<div class="scroll-grid">${achievements.map(([name,desc,done])=>`<div class="kit-slot"><strong>${done(save)?'✓':'◇'} ${name}</strong><small>${desc}</small></div>`).join('')}</div><button data-command="title">Back</button>`;
   if (mode==='leaderboard') { panel.innerHTML='<h2>Online leaderboard</h2><div id="ranking" role="status">Loading records…</div><button data-command="title">Back</button>'; void loadLeaderboard(); }
   if (mode === 'multiplayer') {
     panel.innerHTML = `<h2>Multiplayer</h2><div class="main-menu"><button class="primary" data-command="create-room">Create private room</button><button data-command="create-public">Create public lobby</button><button data-command="browse-rooms">Browse public lobbies</button><button data-command="friends">Friends</button><button data-command="duo">Local co-op <small>Same device</small></button></div><form class="room-entry" id="join-room"><label for="room-code">Invite link or room code</label><input id="room-code" name="room" autocomplete="off" maxlength="300" value="${joining}"><div class="actions"><button type="submit">Join online room</button><button type="button" data-command="title">Back</button></div></form><p class="room-status" id="room-status" role="status"></p>`;
@@ -626,7 +627,7 @@ function show(next) {
     const profile = loadouts[setupPlayer].profile;
     panel.innerHTML = `${setupIntro('Choose a starting weapon', profile.name + ' · ' + profile.good)}<div class="setup-grid scroll-grid">${starterWeaponIds.map(i=>{const item=weapons[i];return setupCard(item, i, 'weapon-choice', `<small>${Math.round(item.damage * profile[item.kind])} damage · ${item.delay.toFixed(2)}s per attack</small><small>${item.description}</small>`)}).join('')}</div><button data-command="setup-back">Back</button>`;
   }
-  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud save history</button><button data-command="versions">Update history <b>v27</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
+  if (mode === 'settings') panel.innerHTML = `<h2>Settings</h2><div class="settings"><button data-setting="sound" aria-pressed="${save.sound}">Sound <b>${save.sound ? 'On' : 'Off'}</b></button><button data-setting="wide" aria-pressed="${save.wide}">Camera <b>${save.wide ? 'Wide' : 'Close'}</b></button><button data-setting="effects" aria-pressed="${save.effects}">Combat effects <b>${save.effects ? 'Full' : 'Reduced'}</b></button><button data-command="controls">Controls</button><button data-command="display">Display &amp; power</button><button data-command="backups">Cloud save history</button><button data-command="versions">Update history <b>v28</b></button></div>${offlineStatus()}<button data-command="title">Back</button>`;
   if (mode === 'install') panel.innerHTML = '<h2>Install Kotato</h2><p>In Safari, tap Share, choose Add to Home Screen, enable Open as Web App if shown, and tap Add. You can then launch Kotato from its Home Screen icon.</p><button data-command="title">Back</button>';
   if (mode === 'credits') panel.innerHTML = '<div class="credits"><h2>Credits</h2><p>Kotato · Quarry Survival<br>Designed for Kayden.</p><p>Original quarry artwork and characters. The arena-survival format was inspired by <a href="https://store.steampowered.com/app/1942280/Brotato/" target="_blank" rel="noopener">Brotato by Blobfish</a>.</p><button data-command="title">Back</button></div>';
   if (mode === 'pause') panel.innerHTML = `<span class="eyebrow">Quarry survival</span><h2>${online?.role === 'guest' ? 'Host paused the run' : 'Paused'}</h2>${online?'':'<p id="checkpoint-status" role="status"></p>'}<div class="actions">${online?.role !== 'guest' ? '<button class="primary" data-command="resume">Resume</button>' : ''}<button data-command="title">${online ? 'Leave room' : 'Title screen'}</button></div>`;
@@ -660,6 +661,7 @@ function runRandom(stream='combat'){
   return ((z^(z>>>14))>>>0)/4294967296;
 }
 function beginWave() {
+  delete run.courseScores;
   if(run.bossBoard)delete run.bossBoard.current;
   for(const p of run.team)p.focusId=0;
   if(run.weekly){
@@ -1118,6 +1120,7 @@ function renderMarket() {
   panel.innerHTML = `<div class="intermission shop">
     <div class="choices">
       ${breakHeader('Shop',player,'data-market="reroll" data-slot="0"',!editable || offers.every((_,i)=>player.locks[i]))}
+      ${isPractice()?globalThis.kotatoPractice?.courseCard()??'':''}
       ${tabs}${bossRewardMarkup(seat)}${isPractice()?globalThis.kotatoWorld?.bench(player,editable)??'':''}
       ${message ? `<p class="record" role="status">${message}</p>` : ''}
       <div class="compare-label">Compared with <strong>${weapons[equipped.id].name} ${roman(equipped.rank)}</strong> · Select a slot below to change</div>
@@ -1463,7 +1466,7 @@ function spawnSlime(warning){
   const hp=monsterHealth(type,run.wave,run.team.length,tuning.hp*share*((rules?.health??100)/100),survival,isRaid(),run.config.difficulty);
   const baseSpeed=boss?[104,96,126,112][bossIndex]:spec.speed+pace+runRandom()*12;
   const hardcoreSpeed=runMode()==='hardcore'?1.09+run.wave*.008:1;
-  const speed=baseSpeed*tuning.speed*hardcoreSpeed*((rules?.speed??100)/100)*(1+(boss ? .14 : .08)*pressure);
+  const speed=baseSpeed*tuning.speed*hardcoreSpeed*((rules?.speed??100)/100)*(1+(boss ? .17 : .12)*pressure);
   const enemy={id:++run.serial,type,x,y,r,hp,maxHp:hp,speed,hit:0,seed:runRandom()*fullCircle,
     brute:boss||Boolean(spec.brute),runner:Boolean(spec.runner),elite:!boss&&elite,shooter:!boss&&Boolean(spec.shooter),splitter:!boss&&Boolean(spec.splitter),eliteType:boss?null:spec.eliteType??null,
     eliteShield:type==='bulwark'?Math.ceil(hp*.24):0,face:0,volley:boss?1.8:1.15+runRandom()*1.2,sprint:0,spawnMark:.4,spawnX:x,spawnY:y};
@@ -1479,7 +1482,7 @@ function spawnSlime(warning){
   }
   if(boss){
     Object.assign(enemy,{boss:true,bossIndex});
-    globalThis.kotatoCharts?.bossStart(type);
+    globalThis.kotatoCharts?.bossStart(type,true);
     if(warning.twin)run.twinPending=false;
     else run.bossPending=false;
     $('alert').textContent=waveIntroductions.find(intro=>intro.type===type).name.toUpperCase();
@@ -1615,13 +1618,13 @@ function drawFocus(now) {
   const players=focusPlayers(),e=focusEnemy(players[0]?.focusId);
   const help=$('focus-help');
   if(!e){
-    const hint=online?.role==='guest'&&!online.focusFire?'Auto fire':globalThis.kotatoPrefs?.usingPad?.()?'LB / RB · Pick a target':'Tap a monster to focus fire';
+    const hint=online?.role==='guest'&&!online.focusFire?'Auto fire':globalThis.kotatoPrefs?.usingPad?.()?kotatoPrefs.padHint(false):'Tap a monster to focus fire';
     if(help && help.textContent!==hint)help.textContent=hint;
     return;
   }
   const active=players.some(p=>p.kit.some(slot=>distance(p,e)<weapons[slot.id].range*p.range) ||
     (p.turret?.remaining>0&&distance(p.turret,e)<510));
-  const hint=!active?'Out of range · Move closer':globalThis.kotatoPrefs?.usingPad?.()?'Locked · R3 to clear':'Locked · Tap ground to clear';
+  const hint=!active?'Out of range · Move closer':globalThis.kotatoPrefs?.usingPad?.()?kotatoPrefs.padHint(true):'Locked · Tap ground to clear';
   if(help && help.textContent!==hint)help.textContent=hint;
   const unit=1/view.scale;
   const pulse=save.effects&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?Math.sin(now*.006)*1.2:0;
@@ -1784,6 +1787,11 @@ function damageSlime(enemy, damage, critical = false, owner = null, weaponId) {
     if(combat16)combat16.tally(owner,weaponId,dealt);
     else owner.damageDealt=(owner.damageDealt??0)+dealt;
   }
+  if(enemy.courseTarget){
+    enemy.hit=.1;
+    particles(enemy.x,enemy.y,'#ffe19c',2,60);
+    return;
+  }
   if(enemy.eliteShield>0){
     enemy.plateMax??=enemy.eliteShield;
     const blocked=Math.min(enemy.eliteShield,damage);enemy.eliteShield-=blocked;damage-=blocked;
@@ -1803,6 +1811,7 @@ function damageSlime(enemy, damage, critical = false, owner = null, weaponId) {
     combatNumber(enemy.x,enemy.y-enemy.r*1.7,'PHASE II');
   }
   if (enemy.hp > 0) return;
+  if(enemy.boss)globalThis.kotatoCharts?.bossDefeated();
   run.kills++;
   if(owner){
     owner.kills=(owner.kills??0)+1;
@@ -2243,6 +2252,9 @@ function advanceShot(shot,dt){
 }
 
 function fight(dt) {
+  // Only simulated play advances the clock, even if the wave timer reaches zero.
+  const bossFight=run.bossBoard?.current;
+  if(Number.isFinite(bossFight?.elapsed)&&!bossFight.clearMs)bossFight.elapsed+=dt;
   const tuning=difficulties[run.config.difficulty];
   const pressure=wavePressure(run.wave,isSurvival(),run.config.difficulty);
   const raid=isRaid(),duration=waveDuration(run.wave,run.config);
@@ -2252,6 +2264,7 @@ function fight(dt) {
       if(!p.eliminated||p.hp!==0)eliminate(p);
       return;
     }
+    if(run.course&&run.time===0)return;
     p.slowTime=Math.max(0,(p.slowTime??0)-dt);
     const [x, y] = direction(i);
     p.stride += Math.hypot(x, y) * dt * 14;
@@ -2264,6 +2277,7 @@ function fight(dt) {
     else move(p, x * speed * dt, y * speed * dt);
   });
   run.time = Math.max(0, run.time - dt);
+  if(run.course)kotatoPractice.stepCourse(dt);
   globalThis.kotatoWorld?.igniteVents();
   updateWaveEvent(dt);
   updateHazards(dt);
@@ -2271,14 +2285,17 @@ function fight(dt) {
     queueSlime(waveIntro().type);
   }
   run.spawnIn -= dt;
-  if (run.spawnIn <= 0 && run.enemies.length+run.warnings.length < 130) {
+  if (!run.course && run.spawnIn <= 0 && run.enemies.length+run.warnings.length < 130) {
     const progress = 1-run.time/duration;
     const surge = progress < .10 ? 1.35 : progress > .62 && progress < .87 ? 1.45 : 1;
     const batch = Math.max(2,Math.round((2+run.wave*.24+(run.team.length-1)*.95+(raid?1.8:0))*tuning.density*surge));
     const amount = Math.min(run.time ? 16 : 5,batch,140-run.enemies.length-run.warnings.length);
     queuePack(amount,pressure>0&&run.wave>=5&&surge>1);
     const interval=run.wave===0 && isSurvival()?1.1:Math.max(.45,.95-run.wave*.022);
-    run.spawnIn = interval/(1+.25*pressure)*(run.time ? 1 : 1.7)*(runMode()==='hardcore'?.86-run.wave*.012:1);
+    // Give the first three waves their usual pace. By the Hive, packs arrive
+    // 6% more often. Keep the previous Endless ceiling on population churn.
+    const delay=Math.max(.45/1.375,interval/(1+.325*pressure));
+    run.spawnIn = delay*(run.time ? 1 : 1.7)*(runMode()==='hardcore'?.86-run.wave*.012:1);
   }
   run.warnings = run.warnings.filter(w => {
     w.time -= dt;
@@ -2296,6 +2313,7 @@ function fight(dt) {
     if(e.hp<=0)continue;
     e.spawnMark=Math.max(0,(e.spawnMark??0)-dt);
     e.hit -= dt;
+    if(e.courseTarget)continue;
     e.slowTime=Math.max(0,(e.slowTime??0)-dt);
     if(e.poisonTime>0)e.poisonTime-=dt;
     if(e.burnTime>0){e.burnTime-=dt;e.burnTick-=dt;if(e.burnTick<=0){damageSlime(e,e.burn*.5,false,run.team[e.burnOwner],e.burnWeapon);e.burnTick=.5;if(e.hp<=0)continue;}}
@@ -2321,7 +2339,7 @@ function fight(dt) {
       if (e.volley <= 0 && (e.boss||length<610)) {
         e.volley = e.boss?[1.85,2.8,2.5,1.6][e.bossIndex]:monsterSpecs[e.type]?.volley??(e.eliteType==='bulwark'?4:e.eliteType==='shaman'?3.4:e.eliteType==='charger'?2.8:e.elite?2.3:2.1);
         if(e.phaseTwo)e.volley*=.91;
-        if(e.boss)e.volley/=1+pressure*(e.phaseTwo ? .30 : .22);
+        if(e.boss)e.volley/=1+pressure*(e.phaseTwo ? .36 : .27);
         else if(e.shooter)e.volley/=1+pressure*.16;
         enemyVolley(e,p);
       }
@@ -2335,7 +2353,9 @@ function fight(dt) {
   }
   const alive = run.team.filter(p => p.hp > 0);
   if (!alive.length) { finish(false); return; }
-  for (const p of alive) for (const slot of p.kit) { if(p.hp<=0||p.eliminated)break;attack(p, slot, dt); }
+  if(!run.course||run.time>0){
+    for (const p of alive) for (const slot of p.kit) { if(p.hp<=0||p.eliminated)break;attack(p, slot, dt); }
+  }
   let needles;
   run.shots = run.shots.filter(shot => {
     const fromX=shot.x,fromY=shot.y;
@@ -2419,6 +2439,10 @@ function fight(dt) {
   }
   alertLeft -= dt;
   if (alertLeft <= 0) $('alert').hidden = true;
+  if(run.course){
+    if(run.time===0)kotatoPractice.finishCourse();
+    return;
+  }
   const bossAlive=run.enemies.some(e => e.boss && e.hp > 0);
   if (!collectors.length) finish(false);
   else if(isCompetitive()&&competitiveComplete())finish(true);
@@ -3274,7 +3298,10 @@ function drawMonster(g,e,time=0){
   g.restore();
 }
 
-function drawSlime(e,time){drawMonster(ctx,e,time);}
+function drawSlime(e,time){
+  if(e.courseTarget&&globalThis.kotatoPractice)return kotatoPractice.drawTarget(ctx,e);
+  drawMonster(ctx,e,time);
+}
 
 // Original quarry outfit designs. Each character keeps a distinct silhouette, mineral and kit.
 const avatarOutfits = Object.fromEntries([
@@ -4241,11 +4268,12 @@ function draw(now) {
   const p = run.team[0];
   const observed=mode==='play'&&typeof spectatorSeat!=='undefined'&&spectatorSeat>=0?run.team[spectatorSeat]:null;
   const watching=Boolean(observed?.hp>0);
-  const center = watching?observed:teamCenter();
+  const center = run.course?.center??(watching?observed:teamCenter());
   const active = run.team.filter(p => p.hp > 0);
   const desired = save.wide ? minmax(view.width / 1310, .43, 1) : minmax(view.width / 1030, .64, 1.18);
   const span = (key, margin) => Math.max(...active.map(p => p[key])) - Math.min(...active.map(p => p[key])) + margin;
   view.scale = !watching&&active.length > 1 ? Math.min(desired, view.width / span('x', 340), view.height / span('y', 290)) : desired;
+  if(run.course)view.scale=Math.min(1.36,view.width/650,view.height/520);
   view.w = view.width / view.scale;
   view.h = view.height / view.scale;
   const portraitShift = view.w < 700 ? 0 : view.w * .2;
@@ -4268,6 +4296,7 @@ function draw(now) {
   globalThis.kotatoWorld?.floorLight(now);
   if(mode==='play')globalThis.kotatoVisual?.weather(now);
   drawGroundEffects();
+  if(run.course)globalThis.kotatoPractice?.drawCourse(ctx);
   for(const effect of run.effects)if(effect.type==='death'&&effect.species)drawBattleEffect(effect,now);
   for(const warning of run.warnings)drawSpawnMark(warning,now);
   for(const enemy of run.enemies)if(enemy.spawnMark>0)drawSpawnMark({x:enemy.spawnX??enemy.x,y:enemy.spawnY??enemy.y,r:enemy.r,time:enemy.spawnMark,bossIndex:enemy.boss?enemy.bossIndex:undefined},now,true);
@@ -4485,7 +4514,7 @@ function receiveFrame(room, frame) {
   room.schema = frame.schema;
   const previousTeam = run.team;
   const previousEnemies = new Map(run.enemies.map(e => [e.id, e]));
-  const marketKey=state=>JSON.stringify([state.market,state.trades,state.lastTrade,state.team.map(p=>[p.kit,p.scrap,p.items,p.tiers,p.locks,p.marketReady,p.rerolls,p.eliminated])]);
+  const marketKey=state=>JSON.stringify([state.market,state.trades,state.lastTrade,state.courseScores,state.team.map(p=>[p.kit,p.scrap,p.items,p.tiers,p.locks,p.marketReady,p.rerolls,p.eliminated])]);
   const previousMarket = mode === 'market' ? marketKey(run) : '';
   const upgradeKey=state=>JSON.stringify(state.team.map(p=>[p.upgradePoints,p.bodyLevels,p.upgradeOffers,p.upgradeRolls,p.scrap]));
   const previousUpgrades=mode==='upgrade'?upgradeKey(run):'';
@@ -4537,6 +4566,7 @@ function receiveFrame(room, frame) {
     if(mine)mine.focusId=room.focusId;
   }
   run = next;
+  globalThis.kotatoCharts?.claimBests();
   if(changedMap)paintFloor();
   // A guest or a returning host may first receive the shop or results
   // instead of the frame where the wave started.

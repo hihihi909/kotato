@@ -88,6 +88,44 @@ html[data-vision]:not([data-vision="classic"]) .boss-board { --score:var(--visio
 .boss-weapons { border-top:1px solid #ffffff2a; margin-top:9px; padding-top:8px; }
 .boss-weapons li b,.boss-weapons h5 { color:var(--weapon); }
 .boss-weapons li>i>i { background:var(--weapon); height:3px; }
+.boss-run-times { margin-top:9px; padding-top:9px; border-top:1px solid #ffffff2a; }
+.boss-bests {
+  margin-bottom:14px;
+  max-height:min(40dvh,320px);
+  overflow:auto;
+  border:1px solid #998056;
+  border-radius:9px;
+  background:#181c16;
+  text-align:left;
+}
+.boss-bests summary {
+  cursor:pointer;
+  padding:13px;
+  font-weight:800;
+  color:var(--amber);
+  background:linear-gradient(110deg,#433821,#30352a);
+}
+.boss-bests summary span { float:right; color:#e9dfc2; font-size:12px; line-height:1.6; }
+.panel .boss-bests p { margin:10px 13px; color:#d6d8c9; font-size:13px; }
+.boss-bests>section {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+  gap:8px;
+  padding:0 12px 10px;
+}
+.boss-bests>section>section { padding:10px; background:#30362b; border-radius:6px; }
+.boss-bests h3 { grid-column:1/-1; margin:0; font-size:17px; color:var(--amber); }
+.boss-bests h4 { margin:0 0 6px; font-size:14px; }
+.boss-clock {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:3px 8px;
+  margin-top:5px;
+  font-size:13px;
+}
+.boss-clock b { color:var(--score,var(--amber)); font-variant-numeric:tabular-nums; }
+.boss-clock em { grid-column:1/-1; color:#cbe999; font-size:12px; font-style:normal; font-weight:800; }
 .player-sheet .weapon-summary summary span { float:none; display:block; margin-top:4px; }
 @container (min-width:440px) {
   .w-totals,.weapon-breakdown li { grid-template-columns:minmax(0,1.2fr) var(--cols); align-items:center; }

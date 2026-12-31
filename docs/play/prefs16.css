@@ -49,7 +49,7 @@
   display:block; width:100%; min-height:46px; color:var(--sand); font:inherit; font-size:16px; background:#10150f;
   border:1px solid #687858; padding:10px; border-radius:6px; margin-top:7px;
 }
-.pref-box select { appearance:none; padding-right:30px; background:linear-gradient(45deg,transparent 50%,#e6b771 50%) right 17px center/6px 6px no-repeat,linear-gradient(135deg,#e6b771 50%, transparent 50%) right 11px center/6px 6px no-repeat,#10150f; }
+.panel .pref-box select { appearance:none; padding-right:30px; background:linear-gradient(45deg,transparent 50%,#e6b771 50%) right 17px center/6px 6px no-repeat,linear-gradient(135deg,#e6b771 50%, transparent 50%) right 11px center/6px 6px no-repeat,#10150f; }
 .pref-box input[type="range"] { display:block; width:100%; height:32px; margin:2px 0; touch-action:pan-y; accent-color:#eeb967; }
 .pref-box output { color:var(--amber); float:right; }
 .pref-box p,.prefs-recover p,.update-log p,.reel p,.empty-movie p { font-size:15px; color:#c7c9b4; }
@@ -61,8 +61,46 @@
 .bindings button { padding:8px 2px; font-size:14px; overflow-wrap:anywhere; }
 .bindings button[aria-pressed=true] { border-color:#eeb967; background:#493d28; }
 .bindings kbd { display:block; font-size:13px; line-height:1.5; color:var(--amber); margin:4px auto 0; }
-.pad-info { margin-top:14px; gap:5px; }
-#pad-status { color:var(--green); }
+.pad-open {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px;
+  width:100%; margin-bottom:14px; text-align:left; min-height:46px;
+}
+.pad-open span { color:var(--amber); font-size:14px; }
+.pad-tabs,.pad-tabs [role=group] { display:flex; align-items:center; gap:6px; }
+.pad-tabs { flex-wrap:wrap; justify-content:space-between; gap:12px; }
+.pad-tabs [role=group] { min-width:0; }
+.pad-tabs button { padding:8px 13px; font-size:15px; background:#151b12; }
+.pad-tabs button[aria-pressed=true] { background:#493b24; color:#ffdc99; border-color:#ffd483; box-shadow:inset 0 0 0 1px #ffd483; }
+.pad-grid { display:grid; grid-template-columns:minmax(180px,1fr) minmax(340px,1.55fr); gap:20px; align-items:center; }
+.pad-visual { display:grid; place-items:center; padding:14px; background:radial-gradient(ellipse at 50% 45%,#35412b,#141a11); border-radius:10px; border:1px solid #61674b; }
+.pad-art { width:100%; max-width:300px; }
+.pad-art text { font:bold 13px system-ui,sans-serif; fill:#eae1bd; text-anchor:middle; }
+.pad-art rect { fill:#282e20; stroke:#b9be9a; stroke-width:1.5; }
+.pad-art .mapped rect { stroke:#ffcd66; stroke-width:3; fill:#5c4825; }
+.pad-art .pressed rect { fill:#ffdb82; stroke:#fff2d0; stroke-width:2; }
+.pad-art .pressed text { fill:#2c2614; }
+#pad-status { color:var(--green); margin:7px 0 0; font-size:14px; text-align:center; }
+.pad-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.pad-fields label { min-width:0; }
+.pad-editor .pad-fields select { font-weight:600; min-width:0; }
+.pad-editor p { line-height:1.4; }
+.pad-editor .pref-note { color:var(--amber); }
+#pad-combo { border-left:3px solid var(--amber); padding:7px 11px; background:#181e13; color:#f4dfb6; }
+@media(max-width:760px){
+  .pad-grid { grid-template-columns:100%; gap:14px; }
+  .pad-tabs [role=group] { flex:1 1 100%; }
+  .pad-tabs button { flex:1; padding:6px 2px; font-size:14px; }
+  .pad-visual { padding:6px; }
+  .pad-art { width:min(100%,190px); }
+  #pad-status { margin:2px 0; }
+  .pad-editor .pad-fields { gap:9px 7px; }
+  .pad-editor .pad-fields label { font-size:13px; }
+  .pad-editor .pad-fields select { padding-left:6px; padding-right:23px; margin-top:4px; }
+}
+@media(max-width:375px){
+  .pad-fields { grid-template-columns:100%; }
+  .pad-tabs button { font-size:12px; }
+}
 .stick-demo { height:126px; background:linear-gradient(#13170d66,#0a0e0b88),url(quarry-floor.jpg) center/cover; border:1px solid #535943; border-radius:9px; position:relative; overflow:hidden; }
 .stick-demo i { position:absolute; border-radius:50%; border:2px solid #e9e2b374; background:radial-gradient(circle,#ebc486 24%,#d5c99144 27%,#3a432fab 64%); box-shadow:0 3px 8px #111a; }
 .stick-demo::after { content:'P1'; color:#eeb967; position:absolute; top:10px; right:10px; font-size:13px; font-weight:800; }

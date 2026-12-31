@@ -9,12 +9,33 @@ globalThis.kotatoPrefs = (() => {
   const sightColors={Gold:'#ffcd4b',Cyan:'#57e9ff',Lime:'#b3ff63',Rose:'#ff79a6',White:'#ffffff'};
   const sightSizes={Compact:.76,Standard:1,Large:1.52};
   const sight=()=>({color:sightColors[prefs.sightColor],scale:sightSizes[prefs.sightSize]});
+  // Standard Gamepad button indices. Movement and A/B stay available even
+  // when a different combat layout has just been selected.
+  const padButtons={2:'X / Square',3:'Y / Triangle',4:'LB / L1',5:'RB / R1',6:'LT / L2',7:'RT / R2',9:'Start',10:'L3',11:'R3'};
+  const padActions={prev:'Previous target',next:'Next target',clear:'Clear target',stats:'Stats',pause:'Pause',modifier:'Spectate / Ping',retreat:'Retreat',ready:'Ready'};
+  const presets={
+    Standard:{prev:4,next:5,clear:11,stats:3,pause:9,modifier:2,retreat:6,ready:7},
+    Triggers:{prev:6,next:7,clear:11,stats:3,pause:9,modifier:2,retreat:4,ready:5}
+  };
+  const actionsFor=i=>i?['prev','next','clear']:Object.keys(padActions);
+  function loadPad(data,i){
+    const custom={};
+    const used=new Set();
+    for(const key of actionsFor(i)){
+      const n=data?.custom?.[key];
+      if(!Number.isInteger(n)||!Object.hasOwn(padButtons,n)||used.has(n))return {name:'Standard',custom:{...presets.Standard}};
+      custom[key]=n;used.add(n);
+    }
+    return {name:['Standard','Triggers','Custom'].includes(data.name)?data.name:'Standard',custom};
+  }
   const defaults={sightColor:'Gold',sightSize:'Standard',keys:inputs.slice(),side:'left',size:102,lift:17,inset:17,quality:'auto',battery:false};
   const prefs={...defaults};
+  prefs.layouts=[loadPad(null,0),loadPad(null,1)];
   const legal=/^(Key[A-Z]|Digit[0-9]|Arrow(?:Up|Left|Down|Right)|Escape|Space|ShiftLeft|ShiftRight|Numpad[0-9]|Comma|Period|Slash|Semicolon|BracketLeft|BracketRight|Minus|Equal)$/;
   try {
     const stored=JSON.parse(localStorage.getItem(localKey));
     if(stored){
+      if(Array.isArray(stored.layouts))prefs.layouts=[loadPad(stored.layouts[0],0),loadPad(stored.layouts[1],1)];
       for(const field of ['size','lift','inset']) if(Number.isFinite(stored[field]))prefs[field]=stored[field];
       if(stored.side==='right')prefs.side='right';
       if(typeof stored.sightColor==='string'&&Object.hasOwn(sightColors,stored.sightColor))prefs.sightColor=stored.sightColor;
@@ -24,7 +45,7 @@ globalThis.kotatoPrefs = (() => {
       if(stored.keys?.length===inputs.length && new Set(stored.keys).size===inputs.length && stored.keys.every(k=>legal.test(k)))prefs.keys=stored.keys;
     }
   } catch {}
-  const write=()=>{try{localStorage.setItem(localKey,JSON.stringify(prefs));}catch{}};
+  const write=()=>{try{localStorage.setItem(localKey,JSON.stringify(prefs));return true;}catch{return false;}};
   const chosen=(a,b)=>a===b?'selected':'';
   const toggle=b=>b?'On':'Off';
   const number=(v,max=1e10)=>Math.min(max,Math.max(0,Math.round(Number(v)||0)));
@@ -86,19 +107,89 @@ globalThis.kotatoPrefs = (() => {
     paintFocusSight(g,23,true);
     g.restore();
   }
+  let editingPad=-1,aimPad=0;
+  const layoutFor=i=>presets[prefs.layouts[i].name]??prefs.layouts[i].custom;
+  const shortButton=n=>padButtons[n].split(' ')[0];
+  function padHint(locked){
+    const i=aimPad&&!online&&run.team.length>1&&pads.length>1?1:0;
+    const map=layoutFor(i);
+    return locked?'Locked · '+shortButton(map.clear)+' to clear':shortButton(map.prev)+' / '+shortButton(map.next)+' · Pick a target';
+  }
+  function padPreview(){
+    const key=(n,x,y,w)=>`<g data-pad-key="${n}" transform="translate(${x} ${y})">
+      <rect x="${-w/2}" y="-12" width="${w}" height="24" rx="${w>32?7:12}"/>
+      <text y="5">${shortButton(n)}</text></g>`;
+    return `<svg class="pad-art" viewBox="0 0 300 190" aria-hidden="true">
+      ${key(6,66,21,46)}${key(7,234,21,46)}
+      <path d="M17 162Q24 66 48 49H252Q276 66 283 162Q281 189 256 179L219 143H81L44 179Q19 189 17 162Z" fill="#121711" stroke="#0c100b" stroke-width="4"/>
+      <path d="M17 152Q27 58 49 42H251Q273 58 283 152Q280 179 259 168L222 134H78L41 168Q20 179 17 152Z" fill="#454b38" stroke="#929479" stroke-width="2"/>
+      ${key(4,66,44,64)}${key(5,234,44,64)}
+      <circle cx="65" cy="90" r="21" fill="#10150f"/><circle cx="184" cy="116" r="21" fill="#10150f"/>
+      ${key(10,65,90,30)}${key(11,184,116,30)}
+      <path d="M108 93h14v13h13v14h-13v13h-14v-13H95v-14h13Z" fill="#1d2318" stroke="#83866a"/>
+      ${key(9,150,74,58)}${key(2,206,89,24)}${key(3,231,65,24)}
+      <circle cx="232" cy="113" r="10" fill="#1b2116"/><circle cx="256" cy="89" r="10" fill="#1b2116"/>
+      <text x="232" y="118">A</text><text x="256" y="94">B</text>
+    </svg>`;
+  }
+  function padEditor(i,focus){
+    capture=-1;editingPad=i;padCount=-1;
+    const map=layoutFor(i);
+    const choices=actionsFor(i).map(key=>`<label>${padActions[key]}
+      <select data-pad-field="${key}">${Object.entries(padButtons).map(([n,label])=>`<option value="${n}" ${chosen(map[key],Number(n))}>${label}</option>`).join('')}</select></label>`).join('');
+    panel.innerHTML=head('Controller layout','controls','Settings · Controls')+`
+      <section class="pref-box pad-editor">
+        <div class="pad-tabs">
+          <div role="group" aria-label="Controller to edit">${[0,1].map(n=>`<button type="button" data-pref="pad-seat" data-seat="${n}" aria-pressed="${i===n}">Player ${n+1}</button>`).join('')}</div>
+          <div role="group" aria-label="Layout">${['Standard','Triggers','Custom'].map(name=>`<button type="button" data-pref="pad-preset" data-choice="${name}" aria-pressed="${prefs.layouts[i].name===name}">${name}</button>`).join('')}</div>
+        </div>
+        <div class="pad-grid">
+          <div class="pad-visual">${padPreview()}<p id="pad-status">Press a button to connect a controller.</p></div>
+          <div class="pad-fields">${choices}</div>
+        </div>
+        <p id="pad-combo"></p>
+        <p>Move with the left stick or D-pad. Player 1 uses A to select and B to go back. Change a button to save a Custom layout on this device. Buttons already in use swap places. Select Standard to restore the defaults.</p>
+        ${foot}
+      </section>`;
+    padInstructions();
+    if(focus)panel.querySelector(focus)?.focus({preventScroll:true});
+  }
+  function padInstructions(){
+    const map=layoutFor(editingPad);
+    $('pad-combo').textContent=editingPad?'Player 2 can move and change the shared target in local co-op. Player 1 controls the menus.':
+      'Online, hold '+shortButton(map.modifier)+' and tap '+shortButton(map.prev)+' for Help or '+shortButton(map.next)+' for Follow. While spectating, press '+shortButton(map.modifier)+' to switch players.';
+  }
+  function markButton(number){
+    for(const item of panel.querySelectorAll('[data-pad-key]'))item.classList.toggle('mapped',item.dataset.padKey===number);
+  }
+  function rebindPad(key,button){
+    if(!actionsFor(editingPad).includes(key)||!Object.hasOwn(padButtons,button))return;
+    const map={...layoutFor(editingPad)};
+    if(map[key]===button)return;
+    const swap=actionsFor(editingPad).find(action=>map[action]===button);
+    if(swap)map[swap]=map[key];
+    map[key]=button;
+    prefs.layouts[editingPad]={name:'Custom',custom:map};
+    // Update in place so a swap doesn't lose keyboard or D-pad focus.
+    for(const el of panel.querySelectorAll('[data-pad-field]'))el.value=String(map[el.dataset.padField]);
+    for(const el of panel.querySelectorAll('[data-pref="pad-preset"]'))el.setAttribute('aria-pressed',String(el.dataset.choice==='Custom'));
+    markButton(String(button));
+    padInstructions();
+    const summary=padActions[key]+' uses '+shortButton(button)+(swap?' and '+padActions[swap]+' uses '+shortButton(map[swap]):'')+'. ';
+    status(summary+(write()?'Saved on this device.':'Storage unavailable. Changes apply until you close the game.'));
+  }
   function controls() {
+    editingPad=-1;
     const slider=(field,title,min,max)=>`<label>${title} <output id="unit-${field}">${prefs[field]} px</output>
       <input data-pref="${field}" type="range" min="${min}" max="${max}" value="${prefs[field]}"></label>`;
     const row=(start,len)=>`<div class="bindings">${labels.slice(start,start+len).map((label,j)=>`<button data-bind="${j+start}" aria-pressed="${capture===j+start}"><span>${label}</span><kbd>${capture===j+start?'Press a key':keyName(prefs.keys[j+start])}</kbd></button>`).join('')}</div>`;
-    panel.innerHTML=head('Controls')+sightPanel()+`<div class="prefs-grid"><section class="pref-box"><h3>Touch joystick</h3>
+    panel.innerHTML=head('Controls')+`<button class="pad-open" data-pref="pad-open">Controller layout <span>P1 · ${prefs.layouts[0].name} &nbsp; P2 · ${prefs.layouts[1].name}</span></button>`+sightPanel()+`<div class="prefs-grid"><section class="pref-box"><h3>Touch joystick</h3>
       <div class="stick-demo" aria-hidden="true"><i></i></div>
       <button class="row-toggle" data-pref="side">Player 1 side <b>${prefs.side==='left'?'Left':'Right'}</b></button>
       ${slider('size','Diameter',72,154)}${slider('inset','From side',4,64)}${slider('lift','From bottom',4,120)}</section>
       <section class="pref-box"><h3>Keyboard</h3><p>Pick a control, then press its new key. Choosing a key already in use swaps the two controls.</p>
       <h4>Player 1</h4>${row(0,4)}<h4>Player 2</h4>${row(4,4)}${row(8,2)}
-      <button data-pref="reset-controls">Reset controls</button></section></div>
-      <div class="pref-box pad-info"><h3>Controller</h3><p id="pad-status">Press a button on your controller to connect.</p>
-      <p>Left stick or D-pad to move and navigate · A to select · B to go back · Start to pause · Y for stats · X to change spectator. </p><p><b>LB / RB (L1 / R1)</b> cycle through visible monsters. Press the right stick (R3) to clear your target. Either controller can aim in local co-op.</p><p>Online, hold X (Square) and tap LB for help or RB to call teammates over. The left and right triggers signal retreat or ready.</p></div>${foot}`;
+      <button data-pref="reset-controls">Reset controls</button></section></div>${foot}`;
     stickPreview();previewSight();
     if(capture>=0)panel.querySelector('[data-bind="'+capture+'"]')?.focus({preventScroll:true});
   }
@@ -109,6 +200,9 @@ globalThis.kotatoPrefs = (() => {
     css[prefs.side]=prefs.inset*.39+'px';
   }
   function keyCode(event){
+    if(mode==='controls'&&editingPad>=0&&event.code==='Escape'&&!event.repeat){
+      event.preventDefault();show('controls');return null;
+    }
     if(capture>=0&&mode==='controls'){
       event.preventDefault();
       if(event.repeat)return null;
@@ -132,9 +226,12 @@ globalThis.kotatoPrefs = (() => {
     if(!globalThis.navigator?.getGamepads||document.hidden)return;
     let controllers;
     try { controllers=Array.from(navigator.getGamepads()).filter(p=>p?.connected!==false&&p).slice(0,2); }catch{return;}
-    if(mode==='controls'&&$('pad-status')&&padCount!==controllers.length){
+    const editing=mode==='controls'&&editingPad>=0;
+    if(editing&&padCount!==controllers.length){
       padCount=controllers.length;
-      $('pad-status').textContent=padCount?padCount+' controller'+(padCount>1?'s':'')+' connected':'Press a button on your controller to connect.';
+      const connected=padCount>editingPad;
+      $('pad-status').textContent=connected?'Player '+(editingPad+1)+' connected':'Connect controller '+(editingPad+1)+' to test buttons.';
+      if(!connected)for(const key of panel.querySelectorAll('[data-pad-key]'))key.classList.remove('pressed');
     }
     pads.length=held.length=controllers.length;
     controllers.forEach((pad,i)=>{
@@ -146,22 +243,26 @@ globalThis.kotatoPrefs = (() => {
       const edge=n=>pressed(n)&&!prior[n];
       const step=Math.abs(y)>.6?Math.sign(y):Math.abs(x)>.6?Math.sign(x):0;
       const move=step && (step!==prior.step||now>=prior.next);
-      held[i]={0:pressed(0),1:pressed(1),2:pressed(2),3:pressed(3),4:pressed(4),5:pressed(5),6:pressed(6),7:pressed(7),9:pressed(9),11:pressed(11),
+      held[i]={0:pressed(0),1:pressed(1),2:pressed(2),3:pressed(3),4:pressed(4),5:pressed(5),6:pressed(6),7:pressed(7),9:pressed(9),10:pressed(10),11:pressed(11),
         step,next:move?now+(prior.step===step?165:355):prior.next};
+      if(editing&&editingPad===i&&Object.keys(padButtons).some(n=>pressed(n)!==prior[n])){
+        for(const key of panel.querySelectorAll('[data-pad-key]'))key.classList.toggle('pressed',pressed(key.dataset.padKey));
+      }
+      const map=layoutFor(i);
       if(mode==='play'&&(!i || (!online&&run.team.length>1))){
-        if(edge(11))cycleFocus(0);
-        else if(edge(4)!==edge(5)){
-          if(online&&pressed(2))globalThis.kotatoOnline?.ping(edge(4)?'help':'follow');
-          else cycleFocus(edge(4)?-1:1);
+        if(edge(map.clear)){aimPad=i;cycleFocus(0);}
+        else if(edge(map.prev)!==edge(map.next)){
+          if(online&&pressed(map.modifier))globalThis.kotatoOnline?.ping(edge(map.prev)?'help':'follow');
+          else {aimPad=i;cycleFocus(edge(map.prev)?-1:1);}
         }
       }
       if(i)return;
-      if(edge(9)&&['play','pause'].includes(mode)&&online?.role!=='guest'){pause();return;}
+      if(edge(map.pause)&&['play','pause'].includes(mode)&&online?.role!=='guest'){pause();return;}
       if(mode==='play'){
-        if(edge(3))$('stats-toggle')?.click();
-        if(edge(2)&&spectatorSeat>=0)nextSpectator();
-        if(online && edge(6))globalThis.kotatoOnline?.ping('retreat');
-        if(online && edge(7))globalThis.kotatoOnline?.ping('ready');
+        if(edge(map.stats))$('stats-toggle')?.click();
+        if(edge(map.modifier)&&spectatorSeat>=0)nextSpectator();
+        if(online && edge(map.retreat))globalThis.kotatoOnline?.ping('retreat');
+        if(online && edge(map.ready))globalThis.kotatoOnline?.ping('ready');
         return;
       }
       if(capture>=0){if(edge(1)){capture=-1;controls();}return;}
@@ -309,6 +410,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [28,'Beat your best','Test your accuracy on moving targets in Practice. Remap controller buttons in Controls and compare boss times in Achievements. From wave 4 on Normal and above, packs close in faster and bosses fire more often.'],
       [27,'Pick your shot','Fast targets can dodge. Adjust your sight in Controls, cycle with the bumpers and check boss damage in Stats. Watch for Razorwing, Ember Smith and Thornburst in the later waves.'],
       [26,'Focus fire','Tap or click a monster to concentrate fire. Gold means a weapon can reach it. Tap again or tap the ground to clear your target. Expect faster packs, pincer attacks and tougher bosses from wave 4 onward. Scout keeps its gentler pace.'],
       [25,'Vault & forge','Star your favorite cloud saves, chat or mute in private rooms and replay boss fights in Movie. Earn four new skins in Mastery and see your weapons evolve.'],
@@ -326,7 +428,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v27')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v28')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+
@@ -370,6 +472,25 @@ globalThis.kotatoPrefs = (() => {
     if(bind!==undefined && mode==='controls'){capture=Number(bind);controls();return true;}
     if(reel!==undefined&&mode==='movie'){movieIndex=Number(reel);movie();return true;}
     if(!pref)return false;
+    if(mode==='controls'&&pref==='pad-open'){
+      $('overlay').scrollTop=0;
+      padEditor(0,'[data-pref="pad-seat"][data-seat="0"]');
+      return true;
+    }
+    if(mode==='controls'&&editingPad>=0&&pref==='pad-seat'){
+      const i=Number(el.dataset.seat);
+      if(i===0||i===1)padEditor(i,'[data-pref="pad-seat"][data-seat="'+i+'"]');
+      return true;
+    }
+    if(mode==='controls'&&editingPad>=0&&pref==='pad-preset'){
+      const name=el.dataset.choice;
+      if(['Standard','Triggers','Custom'].includes(name)){
+        prefs.layouts[editingPad].name=name;
+        padEditor(editingPad,'[data-pref="pad-preset"][data-choice="'+name+'"]');
+        status(write()?'Player '+(editingPad+1)+' · '+name+' layout saved on this device.':'Storage unavailable. Changes apply until you close the game.');
+      }
+      return true;
+    }
     if(pref==='save-profile'){
       const name=globalThis.kotatoOnline?.readName?.()??'';
       if(!/^[a-zA-Z0-9 _-]{0,14}$/.test(name)){status('Use up to 14 letters, numbers, spaces, underscores or dashes.');return true;}
@@ -387,6 +508,7 @@ globalThis.kotatoPrefs = (() => {
     }
     if(pref==='reset-controls'){
       for(const key of ['size','lift','side','inset','keys','sightSize','sightColor'])prefs[key]=defaults[key];
+      for(const layout of prefs.layouts)layout.name='Standard';
       capture=-1;controls();sticksCss();keyboardHelp();
     }
     if(pref==='weather'){globalThis.kotatoVisual?.toggleWeather();display();return true;}
@@ -397,6 +519,9 @@ globalThis.kotatoPrefs = (() => {
     return true;
   }
   function change(el){
+    if(mode==='controls'&&editingPad>=0&&el.dataset.padField){
+      rebindPad(el.dataset.padField,Number(el.value));return;
+    }
     const key=el.dataset.pref;
     if(key==='vision'){globalThis.kotatoAccess?.set(el.value);display();panel.querySelector('[data-pref="vision"]')?.focus({preventScroll:true});return;}
     if(key==='quality'){
@@ -421,7 +546,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function screen(next){
     globalThis.kotatoModeration?.screen(next);
-    capture=-1;
+    capture=-1;editingPad=-1;
     if(next==='play')sticksCss();
     keyboardHelp();
     if(next==='title')drawPortraits();
@@ -438,7 +563,10 @@ globalThis.kotatoPrefs = (() => {
   }
   function bind(){
     sticksCss();
+    panel.addEventListener('focusin',event=>{
+      if(editingPad>=0)markButton(event.target.dataset.padField?event.target.value:null);
+    });
     for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{if(mode==='display')display();});
   }
-  return {drawFrame,low,pixelLimit,sight,usingPad:()=>pads.length>0,pad:i=>pads[i]||zero,keyCode,mapKey,handle,input,change,screen,homeCard,bind,badgeName,movieResult,submitRecovery};
+  return {drawFrame,low,pixelLimit,sight,padHint,usingPad:()=>pads.length>0,pad:i=>pads[i]||zero,keyCode,mapKey,handle,input,change,screen,homeCard,bind,badgeName,movieResult,submitRecovery};
 })();

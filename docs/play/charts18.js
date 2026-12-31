@@ -61,12 +61,119 @@ globalThis.kotatoCharts=(()=>{
   // Only the host resolves hits. Keep two small sets of totals in the run so
   // an endless game, reconnect or checkpoint never needs a hit log. A second
   // boss on the same wave contributes to the same fight.
-  function bossStart(type){
+  function bossStart(type,spawn=false){
     const legacy=run.bossBoard===undefined;
     const board=run.bossBoard??={all:[],legacy};
-    if(board.current?.wave!==run.wave)board.current={wave:run.wave,type,seats:[]};
+    if(board.current?.wave!==run.wave){
+      board.current={wave:run.wave,type,seats:[]};
+      // A pre-v28 checkpoint can already have a live boss. Starting a clock
+      // on the next hit would give a false best for that encounter.
+      if(spawn&&eligible()&&hasBossWave(run.wave)){
+        const index=bossTypes.indexOf(waveIntro().type);
+        if(index>=0&&(bossTypes[index]===type||run.waveEvent?.kind==='twin')){
+          Object.assign(board.current,{index,elapsed:0});
+        }
+      }
+    }
     else if(board.current.type!==type)board.current.type='multiple';
     return board;
+  }
+
+  // A record compares like-for-like fights. The profile key encodes mode,
+  // difficulty, party size and boss stage. Repeated stages keep the minimum.
+  const modes={campaign:'c',endless:'e',hardcore:'h',raid:'a',rush:'r'};
+  const modeNames={c:'Campaign',e:'Endless',h:'Hardcore',a:'Boss raid',r:'Boss rush'};
+  const eligible=()=>!run.weekly&&!isUnrankedRoom()&&!!modes[runMode()];
+  const keyFor=i=>modes[runMode()]+run.config.difficulty+run.team.length+i;
+  const validMs=n=>Number.isSafeInteger(n)&&n>=1&&n<=86400000;
+  const timer=n=>Math.floor(n/60000)+':'+String(Math.floor(n/1000)%60).padStart(2,'0')+'.'+String(n%1000).padStart(3,'0');
+  const bossName=(mode,i)=>i===2&&!['a','r'].includes(mode)?'Double boss':
+    waveIntroductions.find(e=>e.type===bossTypes[i])?.name??'Boss';
+  const party=n=>n===1?'Solo':n+' players';
+  function seatForProfile(){
+    return online?.role==='guest'?run.team.findIndex(p=>p.peer===online.id):0;
+  }
+  function personalRunTimes(){
+    const best=run.bossBoard?.best;
+    if(!best)return;
+    if(online)return best[seatForProfile()];
+    // The two local seats share one profile. Either survivor earns the clear.
+    const combined={};
+    for(const row of best)for(let i=0;i<4;i++){
+      if(validMs(row?.[i]))combined[i]=Math.min(combined[i]??Infinity,row[i]);
+    }
+    return combined;
+  }
+  function claimBests(){
+    const times=personalRunTimes();
+    if(!times||!eligible())return;
+    let changed=false;
+    for(let i=0;i<4;i++){
+      const ms=times[i],key=keyFor(i);
+      if(!validMs(ms)||ms>=(save.bossTimes?.[key]??Infinity))continue;
+      save.bossTimes={...save.bossTimes,[key]:ms};
+      changed=true;
+    }
+    if(changed)persist();
+  }
+  function bossDefeated(){
+    const board=run.bossBoard,fight=board?.current;
+    if(!Number.isFinite(fight?.elapsed)||fight.clearMs||!eligible()||fight.wave!==run.wave)return;
+    if(run.bossPending||run.twinPending||run.enemies.some(e=>e.boss&&e.hp>0))return;
+    const ms=Math.max(1,Math.round(fight.elapsed*1000));
+    if(!validMs(ms))return;
+    fight.clearMs=ms;
+    fight.survivors=[];
+    board.best??=[];
+    for(const [seat,p] of run.team.entries()){
+      if(p.eliminated||p.hp<=0)continue;
+      fight.survivors.push(seat);
+      const times=board.best[seat]??={};
+      times[fight.index]=Math.min(times[fight.index]??Infinity,ms);
+    }
+    // Transmit only per-seat minima from this run so a guest can catch up
+    // after a reconnect, even if another wave has already started.
+    claimBests();
+  }
+  function timeMarkup(final){
+    const fight=run.bossBoard?.current;
+    if(!eligible())return '';
+    const mode=modes[runMode()];
+    const label=difficulties[run.config.difficulty].name+' · '+party(run.team.length);
+    const row=(title,ms,best)=>`<div class="boss-clock"><span>${title}</span><b>${timer(ms)}</b>${best?'<em>Personal best</em>':''}</div>`;
+    if(final){
+      const times=personalRunTimes();
+      if(!times)return '';
+      const rows=bossTypes.map((_,i)=>validMs(times[i])?row(bossName(mode,i),times[i],save.bossTimes?.[keyFor(i)]===times[i]):'').join('');
+      return rows?`<div class="boss-run-times"><h5>Fastest this run · ${label}</h5>${rows}</div>`:'';
+    }
+    if(!Number.isFinite(fight?.elapsed))return '';
+    const best=save.bossTimes?.[keyFor(fight.index)];
+    const cleared=validMs(fight.clearMs);
+    const mine=cleared&&(online?fight.survivors?.includes(seatForProfile()):fight.survivors?.length);
+    const personal=mine&&fight.clearMs===best;
+    return `<div class="boss-run-times"><h5>${label}</h5>${row(cleared?'Defeated':'Fight time',cleared?fight.clearMs:Math.round(fight.elapsed*1000),personal)}
+      ${!personal&&validMs(best)?row('Personal best',best,false):''}</div>`;
+  }
+  function bossBests(){
+    const groups=[];
+    for(const [difficulty,{name}] of difficulties.entries()){
+      const lines=[];
+      for(const [mode,label] of Object.entries(modeNames)){
+        for(let n=1;n<=4;n++){
+          const entries=bossTypes.map((_,i)=>{
+            const ms=save.bossTimes?.[mode+difficulty+n+i];
+            return validMs(ms)?`<div class="boss-clock"><span>${bossName(mode,i)}</span><b>${timer(ms)}</b></div>`:'';
+          }).join('');
+          if(entries)lines.push(`<section><h4>${label} · ${party(n)}</h4>${entries}</section>`);
+        }
+      }
+      if(lines.length)groups.push(`<section><h3>${name}</h3>${lines.join('')}</section>`);
+    }
+    const tally=groups.length?groups.length+' / '+difficulties.length+' difficulties':'No times yet';
+    return `<details class="boss-bests"><summary>Boss bests <span>${tally}</span></summary>
+      <p>Survive a boss fight to save your fastest time. The clock starts when the boss spawns and stops when the last boss falls. Pauses don’t count.</p>
+      ${groups.join('')}<p>Practice, Competitive, Weekly Cup and custom rules don’t set times.</p></details>`;
   }
   function bossHit(enemy,player,weaponId,dealt){
     const seat=run.team.indexOf(player);
@@ -113,7 +220,7 @@ globalThis.kotatoCharts=(()=>{
     const note=board.legacy?'Damage recorded since the update.':'Only health removed by players counts.';
     const body=`<section class="boss-board" aria-label="Boss damage">
       <header><div><h4>Boss damage</h4><span>${label}</span></div><strong>${hp(sum)} HP</strong></header>
-      ${standings}${weaponsShown}<div class="w-foot">${note}</div></section>`;
+      ${timeMarkup(final)}${standings}${weaponsShown}<div class="w-foot">${note}</div></section>`;
     if(!final&&mode==='play')return body;
     return `<details class="weapon-summary"><summary>Boss damage <span>${hp(sum)} HP</span></summary>${body}</details>`;
   }
@@ -130,5 +237,5 @@ globalThis.kotatoCharts=(()=>{
       return `<details class="weapon-summary"><summary>${playerTag}Weapon stats ${accuracy}</summary>${chart(data)}</details>`;
     }).join('');
   }
-  return {snapshot,live,movie,results,bossStart,bossHit,bossPanel};
+  return {snapshot,live,movie,results,bossStart,bossHit,bossPanel,bossDefeated,claimBests,bossBests};
 })();

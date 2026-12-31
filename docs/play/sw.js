@@ -1,23 +1,23 @@
 'use strict';
 
-const version = 27;
+const version = 28;
 const cacheName = 'kotato-quarry-app-v' + version;
 const scope = new URL('./', self.location.href);
 const absolute = path => new URL(path, scope).href;
 const core = [
-  './', 'style.css?v=27', 'rooms.js?v=27', 'accounts.js?v=27', 'content.js?v=27',
-  'gear-art.js?v=27', 'game.js?v=27', 'install.js?v=27', 'check.html', 'check.js?v=27',
-  'journey.css?v=27','shop15.css?v=27','friends15.css?v=27','journey.js?v=27','friends15.js?v=27','device.js?v=27',
-  'world16.js?v=27','world16.css?v=27','combat16.js?v=27','combat16.css?v=27','online16.js?v=27','online16.css?v=27','prefs16.js?v=27','prefs16.css?v=27',
-  'private17.js?v=27','private17.css?v=27',
-  'practice17.js?v=27','practice17.css?v=27',
-  'visual17.js?v=27','visual17.css?v=27',
-  'weekly17.js?v=27','weekly17.css?v=27',
-  'access17.js?v=27','access17.css?v=27',
-  'charts18.js?v=27','charts18.css?v=27',
-  'replay18.js?v=27','replay18.css?v=27','transfer21.js?v=27',
-  'forge25.css?v=27','forge25.js?v=27','chat25.css?v=27','chat25.js?v=27',
-  'google24.css?v=27','google24.js?v=27','moderation24.css?v=27','moderation24.js?v=27',
+  './', 'style.css?v=28', 'rooms.js?v=28', 'accounts.js?v=28', 'content.js?v=28',
+  'gear-art.js?v=28', 'game.js?v=28', 'install.js?v=28', 'check.html', 'check.js?v=28',
+  'journey.css?v=28','shop15.css?v=28','friends15.css?v=28','journey.js?v=28','friends15.js?v=28','device.js?v=28',
+  'world16.js?v=28','world16.css?v=28','combat16.js?v=28','combat16.css?v=28','online16.js?v=28','online16.css?v=28','prefs16.js?v=28','prefs16.css?v=28',
+  'private17.js?v=28','private17.css?v=28',
+  'practice17.js?v=28','practice17.css?v=28',
+  'visual17.js?v=28','visual17.css?v=28',
+  'weekly17.js?v=28','weekly17.css?v=28',
+  'access17.js?v=28','access17.css?v=28',
+  'charts18.js?v=28','charts18.css?v=28',
+  'replay18.js?v=28','replay18.css?v=28','transfer21.js?v=28',
+  'forge25.css?v=28','forge25.js?v=28','chat25.css?v=28','chat25.js?v=28',
+  'google24.css?v=28','google24.js?v=28','moderation24.css?v=28','moderation24.js?v=28',
   'manifest.webmanifest', 'quarry-floor.jpg', 'icons/icon-180.png',
   'icons/icon-192.png', 'icons/icon-512.png'
 ].map(absolute);

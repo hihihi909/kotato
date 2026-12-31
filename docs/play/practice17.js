@@ -140,6 +140,7 @@ globalThis.kotatoPractice = (() => {
     return true;
   }
   function handle(control) {
+    if(control.dataset.course==='start'){startCourse();return true;}
     const action=control.dataset.build;
     if(!action)return false;
     const active=context();
@@ -181,5 +182,151 @@ globalThis.kotatoPractice = (() => {
     $('build-message').textContent=entry?'Build saved for Practice.':'Build deleted.';
     return true;
   }
-  return {markup,handle,change,apply,track,tiers};
+
+  // Use the same firing and contact counters as a real fight. A piercing
+  // shot counts once, and swings, beams and turrets use their usual rules.
+  function score(p) {
+    const counts=Object.values(p.weaponAccuracy??{});
+    const attempts=sum(counts.map(row=>row[0])),hits=sum(counts.map(row=>row[1]));
+    const percent=attempts?Math.min(hits===attempts?100:99,Math.round(100*hits/attempts)):0;
+    return {attempts,hits,percent};
+  }
+  const courseLength=30;
+  const lanes=['#ed6951','#ffbe55','#88cbb8'];
+  function courseCard(){
+    const waiting=guestsShopping().length,guest=online?.role==='guest';
+    const blocked=guest?'Host starts when ready':waiting?`Waiting for ${waiting}`:run.trades?.length?'Finish trades first':'';
+    const results=(run.courseScores??[]).map((row,i)=>{
+      if(!row)return '';
+      const player=run.team[i];
+      return `<div class="course-score"><strong>P${i+1} · ${safe(player.nickname||player.profile.name)}</strong>
+        <span>${row.hits} / ${row.attempts} hits</span><b>${row.attempts?row.percent+'%':'—'}</b></div>`;
+    }).join('');
+    return `<section class="target-course">
+      <div class="course-copy"><strong>Moving targets · ${courseLength}s</strong>
+        <small>Tap a bullseye to focus fire. All three speed up every 10s.</small></div>
+      <button data-course="start" ${blocked?'disabled':''}>${blocked||(results?'Try again':'Start course')}</button>
+      ${results?`<div class="course-results" role="status">${results}</div>`:''}
+    </section>`;
+  }
+  function clearField(){
+    for(const key of ['enemies','shots','warnings','drops','particles','effects','props','hazards','scorches'])run[key]=[];
+  }
+  function startCourse(){
+    if(mode!=='market'||!isPractice()||!run.practiceReady||online?.role==='guest'||
+       guestsShopping().length||run.trades?.length||!run.team.some(p=>!p.eliminated&&p.hp>0))return;
+    const center={x:world.w/2,y:world.h/2};
+    // Keep the training wave, its shop and earlier combat totals intact.
+    const stats=run.team.map(p=>({hp:p.hp,weaponAccuracy:p.weaponAccuracy,weaponDamage:p.weaponDamage,
+      damageDealt:p.damageDealt,partialAccuracy:p.partialAccuracy}));
+    run.course={center,elapsed:0,map:run.config.map,stats};
+    delete run.courseScores;
+    run.config.map=0;
+    run.time=courseLength;
+    run.bossPending=run.twinPending=false;
+    run.waveEvent=null;
+    clearField();
+    paintFloor();
+    globalThis.kotatoWorld?.startWave();
+    run.team.forEach((p,i)=>{
+      if(p.eliminated||p.hp<=0)return;
+      Object.assign(p,{x:center.x+(i-(run.team.length-1)/2)*64,y:center.y+65,focusId:0,slowTime:0,
+        weaponAccuracy:{},weaponDamage:{},damageDealt:0,partialAccuracy:false});
+      p.kit.forEach((slot,j)=>Object.assign(slot,{fireIn:j*.08,heat:0,flash:0}));
+    });
+    run.enemies=lanes.map((_,lane)=>({courseTarget:true,lane,id:++run.serial,type:'crawler',seed:lane,
+      hp:10000,maxHp:10000,r:21,speed:0,face:0,hit:0,spawnMark:0}));
+    stepCourse(0);
+    show('play');
+  }
+  function stepCourse(dt){
+    const {center}=run.course;
+    const t=run.course.elapsed+=dt;
+    // Integrate the speed changes so the disks never jump between phases.
+    const phase=t*.89+Math.max(0,t-10)*.56+Math.max(0,t-20)*.61;
+    for(const e of run.enemies){
+      e.x=center.x+220*Math.sin(phase+e.lane*2*Math.PI/3);
+      e.y=center.y+(e.lane-1)*110;
+    }
+    for(const p of run.team){
+      p.x=minmax(p.x,center.x-264,center.x+264);
+      p.y=minmax(p.y,center.y-163,center.y+163);
+    }
+  }
+  function finishCourse(){
+    // Stop firing at the buzzer, then let the last rounds reach the targets.
+    if(run.course.elapsed<courseLength+1.5&&run.shots.some(s=>s.pendingHit))return;
+    run.courseScores=run.team.map((p,i)=>{
+      if(p.eliminated||p.hp<=0)return null;
+      const result=score(p);
+      Object.assign(p,run.course.stats[i],{focusId:0,marketReady:false,turret:null});
+      return result;
+    });
+    run.config.map=run.course.map;
+    delete run.course;
+    clearField();
+    paintFloor();
+    show('market');
+  }
+  function courseHud(player,partner){
+    const stage=run.time>20?'Glide':run.time>10?'Sprint':run.time>0?'Blitz':'Last shots';
+    $('wave').textContent=`TARGETS · ${stage.toUpperCase()}`;
+    if($('wave-threat')){
+      $('wave-threat').textContent='Tap a bullseye to focus';
+      $('wave-threat').title='Move closer to land more hits.';
+    }
+    if($('wave-progress'))$('wave-progress').style.width=`${100*run.time/courseLength}%`;
+    const {percent,hits,attempts}=score(player);
+    $('hp-label').textContent=partner?'P1 HITS':'HITS';
+    $('hp').textContent=`${hits} / ${attempts}`;
+    $('health').style.width=`${percent}%`;
+    $('xp-label').textContent=partner?'P1 ACCURACY':'ACCURACY';
+    $('xp-count').textContent=attempts?percent+'%':'—';
+    $('xp').style.width=`${percent}%`;
+    if(partner){
+      const other=score(partner);
+      $('hp2').textContent=`P2 ${other.hits} / ${other.attempts} · ${other.percent}%`;
+      $('health2').style.width=`${other.percent}%`;
+    }
+  }
+  function drawCourse(g){
+    const {x,y}=run.course.center;
+    g.save();
+    g.translate(x,y);
+    box(g,'#161a16bd',-291,-190,582,380);
+    for(const side of [-1,1]){
+      box(g,'#b9a877',-290,side*188,580,2);
+      box(g,'#b9a877',side*289,-188,2,378);
+      for(let i=-264;i<=264;i+=22)box(g,'#b9a87788',i,side*188,2,-side*(i%88===0?13:6));
+    }
+    lanes.forEach((color,i)=>{
+      const y=(i-1)*110+20;
+      box(g,'#100f0cb0',-244,y,488,7);
+      box(g,'#85765f',-244,y+1,488,1.5);
+      for(const side of [-1,1]){
+        box(g,'#211e19',side*244-5,y-6,10,17);
+        box(g,color,side*244-3,y-4,6,11);
+      }
+    });
+    g.restore();
+  }
+  function drawTarget(g,e){
+    const color=lanes[e.lane];
+    g.save();
+    g.translate(e.x,e.y);
+    ellipse(g,'#0e0c0abd',0,24,24,5);
+    box(g,'#151511',-14,15,28,10);
+    box(g,'#97866e',-12,18,24,4);
+    ellipse(g,'#19140f',0,1,24,24);
+    ellipse(g,'#826345',0,2,21,21);
+    for(const [r,c] of [[21,'#e9b776'],[19,'#33251f'],[17,color],[12,'#fff4d4'],[7,color],[3,'#30201b']]){
+      ellipse(g,c,0,-1,r,r);
+    }
+    if(e.hit>0){
+      g.globalAlpha=Math.min(1,e.hit*7);
+      ellipse(g,'#fff8db',0,-1,21,21);
+    }
+    g.restore();
+  }
+  return {markup,handle,change,apply,track,tiers,courseCard,stepCourse,finishCourse,courseHud,drawCourse,drawTarget};
 })();
