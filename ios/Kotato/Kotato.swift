@@ -134,6 +134,14 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
             guard now - lastPulse > 0.14 else { return }
             lastPulse = now
             feedback.impactOccurred()
+        case "challenge":
+            guard presentedViewController == nil, let code = message["value"],
+                  code.utf8.count == 12,
+                  code.range(of: "^K30-[0-9A-HJKMNP-TV-Z]{4}-[0-9]{2}[0-9A-HJKMNP-TV-Z]$", options: .regularExpression) != nil else { return }
+            let challenge = UIActivityViewController(activityItems: [code], applicationActivities: nil)
+            challenge.popoverPresentationController?.sourceView = view
+            challenge.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            present(challenge, animated: true)
         case "share":
             guard presentedViewController == nil, let link = message["value"],
                   let url = URL(string: link), url.scheme == "https", url.host == "hihihi909.github.io",

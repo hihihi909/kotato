@@ -5,6 +5,7 @@
 globalThis.kotatoReplay=(()=>{
   const pref='kotato-record-v18', MB=1024*1024;
   const pending=new Map(), volatile=new Map(), staged=[];
+  const writingBests=new Set();
   let enabled=true, live=null, dismiss=null, generation=0;
   try{enabled=localStorage.getItem(pref)!=='off'}catch{}
   function toggle(){
@@ -13,7 +14,7 @@ globalThis.kotatoReplay=(()=>{
     if(!enabled)abandon();
   }
   const setting=()=>`<button data-pref="record" aria-pressed="${enabled}">Boss & final-wave replays <b>${enabled?'On':'Off'}</b></button>
-    <p>Movie keeps the last wave and up to four boss fights per finished run. Silent clips share 128 MB on this device. Turning recording off keeps saved clips.</p>`;
+    <p>Movie keeps the last wave and up to four boss fights per finished run. It also keeps your four fastest recorded boss clears. Silent clips share 128 MB on this device. Turning recording off keeps saved clips.</p>`;
 
   // Keep clips out of the small profile and service worker cache. The randomly
   // assigned Movie ID survives sign-in, sync, offline registration and restores.
@@ -37,28 +38,54 @@ globalThis.kotatoReplay=(()=>{
       });
     }finally{db.close()}
   }
-  async function store(id,clip,movie){
+  // Encoding can finish out of order. Prefer faster records, then uncut
+  // footage on a tie. Keep a single clear per mode, difficulty, team size
+  // and stage for each local profile.
+  function pins(rows){
+    const seen=new Map(),keep=new Set();
+    for(const row of rows.filter(r=>r.best).sort((a,b)=>a.best.ms-b.best.ms||
+      Number(a.best.partial)-Number(b.best.partial)||b.at-a.at)){
+      const {owner,key}=row.best;
+      if(!seen.has(owner))seen.set(owner,new Set());
+      const keys=seen.get(owner);
+      if(keys.size>=4||keys.has(key))continue;
+      keys.add(key);keep.add(row);
+    }
+    return keep;
+  }
+  async function store(id,clip,movie,best){
+    const meta={id,movie,at:Date.now(),size:clip.data.size,boss:clip.boss,best};
     try{
       await transaction('readwrite',(clips,index)=>{
-        const meta={id,movie,at:Date.now(),size:clip.data.size,boss:clip.boss};
         // The index is tiny. Never read every video into memory to evict one.
         const list=index.getAll();
         list.onsuccess=()=>{
+          const rows=list.result.filter(row=>row.id!==id);
+          const keep=pins([...rows,meta]);
+          // One file can back both a Movie and a personal best. Pinned
+          // records survive Movie expiry, within the shared byte budget.
           let bytes=meta.size;
-          for(const row of list.result.sort((a,b)=>b.at-a.at)){
-            if(row.id===id)continue;
-            // Orphaned, unlinked footage can survive an interrupted run.
-            // A pre-v25 final wave has no movie field, distinct from null.
-            if((row.movie===null&&meta.at-row.at>86400000)||bytes+row.size>128*MB){
+          rows.sort((a,b)=>Number(keep.has(b))-Number(keep.has(a))||b.at-a.at);
+          for(const row of rows){
+            if(bytes+row.size>128*MB||(!keep.has(row)&&row.movie===null&&meta.at-row.at>86400000)){
               clips.delete(row.id);index.delete(row.id);
-            }else bytes+=row.size;
+            }else{
+              bytes+=row.size;
+              if(row.best&&!keep.has(row))index.put({...row,best:undefined},row.id);
+            }
           }
+          index.put(keep.has(meta)?meta:{...meta,best:undefined},id);
         };
-        clips.put(clip,id);index.put(meta,id);
+        clips.put(clip,id);
       });
     }catch{
-      volatile.set(id,{...clip,movie,temporary:true});
-      while(volatile.size>3)volatile.delete(volatile.keys().next().value);
+      volatile.set(id,{...clip,...meta,temporary:true});
+      if(volatile.size>3){
+        const older=[...volatile.values()].filter(row=>row.id!==id);
+        const keep=pins([...volatile.values()]);
+        const drop=older.find(row=>!keep.has(row))??older.sort((a,b)=>b.best.ms-a.best.ms)[0];
+        volatile.delete(drop.id);
+      }
     }
   }
   async function read(id){
@@ -74,7 +101,8 @@ globalThis.kotatoReplay=(()=>{
     if(!keys.length&&!expired.length)return;
     const drop=row=>expired.includes(row.movie??row.id)||(!movie&&keys.includes(row.id));
     for(const [id,row] of volatile){
-      if(drop({id,movie:row.movie}))volatile.delete(id);
+      if(drop(row)&&!row.best)volatile.delete(id);
+      else if(drop(row))row.movie=null;
       else if(keys.includes(id))row.movie=movie;
     }
     try{
@@ -82,7 +110,8 @@ globalThis.kotatoReplay=(()=>{
         const entries=index.getAll();
         entries.onsuccess=()=>{
           for(const row of entries.result){
-            if(drop(row)){clips.delete(row.id);index.delete(row.id);}
+            if(drop(row)&&!row.best){clips.delete(row.id);index.delete(row.id);}
+            else if(drop(row))index.put({...row,movie:null},row.id);
             else if(keys.includes(row.id))index.put({...row,movie},row.id);
           }
         };
@@ -92,8 +121,24 @@ globalThis.kotatoReplay=(()=>{
   async function chapters(){
     let rows=[];
     try{rows=await transaction('readonly',(_,index)=>index.getAll?.())??[];}catch{}
-    for(const [id,clip] of volatile)rows.push({id,movie:clip.movie,boss:clip.boss,temporary:true});
-    return rows.filter(row=>row.movie&&row.boss).sort((a,b)=>a.boss.wave-b.boss.wave);
+    for(const {id,movie,boss,best,at} of volatile.values())rows.push({id,movie,boss,best,at,temporary:true});
+    return rows.filter(row=>(row.movie||row.best)&&row.boss).sort((a,b)=>a.boss.wave-b.boss.wave);
+  }
+  async function eraseBests(owner){
+    if(!owner||owner==='guest')return;
+    if(live?.best?.owner===owner)discard();
+    await Promise.all(writingBests);
+    for(const [id,row] of volatile)if(row.best?.owner===owner)volatile.delete(id);
+    try{
+      await transaction('readwrite',(clips,index)=>{
+        const list=index.getAll();
+        list.onsuccess=()=>{
+          for(const row of list.result)if(row.best?.owner===owner){
+            clips.delete(row.id);index.delete(row.id);
+          }
+        };
+      });
+    }catch{}
   }
 
   function release(s){
@@ -114,7 +159,11 @@ globalThis.kotatoReplay=(()=>{
     if(entries.length)void Promise.all(entries.map(e=>e.done)).then(()=>associate(entries.map(e=>e.id),null));
   }
   function abandon(){
-    discard();
+    // Returning home from the shop still keeps a completed personal best.
+    if(live?.best&&enabled){
+      void saveClip(live,kotatoAccount.uuid(),null);
+      live=null;
+    }else discard();
     forget(staged.splice(0));
   }
   function recorder(s){
@@ -194,7 +243,20 @@ globalThis.kotatoReplay=(()=>{
       if(!b.types.includes(type))b.types.push(type);
       b.end=s.ms;
       if(enemy.phaseTwo)b.phase??=s.ms;
+      const fight=run.bossBoard?.current;
+      if(fight?.wave===s.wave&&Number.isFinite(fight.elapsed)){
+        const at=Math.round(fight.elapsed*1000);
+        if(at-(b.lastClock??0)>500)b.gap=true;
+        b.lastClock=at;
+        b.index=fight.index;
+      }
     }
+  }
+  function personalBest(key,fight){
+    const b=live?.boss,owner=kotatoAccount.checkpointOwner;
+    if(!enabled||!owner||owner==='guest'||!b||live.wave!==fight.wave||
+       b.index!==fight.index||!Number.isFinite(b.lastClock)||b.lastClock>fight.clearMs)return;
+    live.best={owner,key,ms:fight.clearMs,partial:!!b.gap||fight.clearMs-b.lastClock>500};
   }
   function interval(s,clip){
     const b=s.boss;
@@ -213,11 +275,21 @@ globalThis.kotatoReplay=(()=>{
       phase:phase>from&&phase<to?phase-from:null};
   }
   function saveClip(s,id,movie){
-    return encode(s).then(clip=>{
+    const done=encode(s).then(clip=>{
       if(!clip?.data?.size)return;
       clip.boss=interval(s,clip);
-      if(movie||clip.boss)return store(id,clip,movie);
+      let best;
+      if(s.best&&clip.boss&&clip.boss.start<clip.boss.end){
+        const dropped=clip.frames&&s.frames[0].at>s.boss.start;
+        best={...s.best,partial:s.best.partial||!!dropped};
+      }
+      if(movie||clip.boss)return store(id,clip,movie,best);
     }).catch(()=>{});
+    if(s.best){
+      writingBests.add(done);
+      done.finally(()=>writingBests.delete(done));
+    }
+    return done;
   }
   function advanceWave(wave){
     if(!live)return;
@@ -292,7 +364,7 @@ globalThis.kotatoReplay=(()=>{
     else abandon();
   }
   const bossName=b=>b.types.map(type=>waveIntroductions.find(e=>e.type===type)?.name??'Boss').join(' + ');
-  function player(box,clip,boss,back){
+  function player(box,clip,boss,back,record){
     const strip=!!clip.frames, offset=boss?.from??0, first=boss?.start??0;
     const duration=Math.max(100,boss?boss.to-offset:clip.ms);
     const recorded=strip?clip.frames.map(f=>f[0]):clip.times;
@@ -303,7 +375,9 @@ globalThis.kotatoReplay=(()=>{
     const at=i=>times?.[i]??i*1000/24;
     const stepIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4v16l12-8zM17 4h3v16h-3z"/></svg>';
     const title=boss?`${bossName(boss)} · Wave ${boss.wave}`:'Final wave';
-    box.innerHTML=`${boss?`<div class="boss-clip-head"><b>${title}</b>
+    box.innerHTML=`${record?`<div class="best-caption"><strong>Personal best · ${record.time}</strong>
+      <span>${record.category} · ${record.partial?'Partial clip':'Recorded highlight'}</span></div>`:''}
+      ${boss?`<div class="boss-clip-head"><b>${title}</b>
       ${boss.phase!==null?`<button data-phase>Jump to phase 2</button>`:''}</div>`:''}
       <div class="clip-stage">${strip?`<img alt="${title} replay">`:`<video muted playsinline preload="metadata" aria-label="${title} replay"></video>`}</div>
       <div class="clip-controls" role="group" aria-label="Replay controls">
@@ -418,38 +492,60 @@ globalThis.kotatoReplay=(()=>{
     if(offset)jump(0);
     start();
   }
-  function offer(box,clip,chapters){
+  function currentLabel(best){
+    if(!best||best.owner!==kotatoAccount.checkpointOwner)return;
+    return globalThis.kotatoCharts?.replayLabel?.(best.key,best.ms);
+  }
+  function fastest(rows){
+    const mine=rows.map(row=>({...row,label:currentLabel(row.best)})).filter(row=>row.label);
+    return [...pins(mine)];
+  }
+  const bestHint=()=>!Object.keys(save.bossTimes??{}).length?'':enabled?
+    'Match or beat a boss time here to record a personal best. Clips stay on this device.':
+    'To save boss replays, turn recording on in Settings → Display & power.';
+  function offer(box,clip,chapters,records){
     const glyph='<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M2 5 11 9 16 3 21 9 30 5 26 20 21 27H11L6 20Z" fill="#251d1a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path fill="currentColor" d="m9 13 6 3-1 3-4-1zm14 0-6 3 1 3 4-1zM13 22h6v3h-6z"/></svg>';
     const rows=chapters.map(({boss:b},i)=>`<button data-boss-clip="${i}" aria-label="Play ${bossName(b)} on wave ${b.wave}">
       ${glyph}<span><strong>${bossName(b)}</strong><small>Wave ${b.wave} · ${time(Math.max(1000,b.to-b.from))}${b.phase!==null?' · 2 phases':''}</small></span>
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2v16l13-8z"/></svg></button>`).join('');
-    box.innerHTML=(clip?`<div class="clip-banner"><div><small>Final wave · ${time(clip.ms)}</small>
+    const best=records.map(({label,best,temporary},i)=>`<button data-best-clip="${i}">
+      <span class="best-name">${label.title}</span><b>${label.time}</b>
+      <small>${label.category}</small>
+      <small>${best.partial?'Partial clip':'Watch highlight'}${temporary?' · This visit only':''}</small>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3v18l15-9z"/></svg></button>`).join('');
+    box.innerHTML=(best?`<section class="best-clips" aria-label="Fastest boss replays">
+      <h4>Fastest boss replays <small>All runs · This device</small></h4>${best}</section>`:
+      bestHint()?`<p class="best-hint">${bestHint()}</p>`:'')+
+      (clip?`<div class="clip-banner"><div><small>Final wave · ${time(clip.ms)}</small>
       <b>${clip.temporary?'Saved for this visit':'On this device'}</b></div><button class="primary" data-watch>Watch replay</button></div>`:'')+
       (rows?`<div class="boss-clips"><h4>Boss battles</h4>${rows}</div>`:'');
-    const back=()=>offer(box,clip,chapters);
+    const back=()=>offer(box,clip,chapters,records.filter(row=>currentLabel(row.best)));
     if(clip)box.querySelector('[data-watch]').onclick=()=>{close();player(box,clip,null,back)};
-    chapters.forEach((row,i)=>{
-      const control=box.querySelector(`[data-boss-clip="${i}"]`);
+    const link=(row,i,record=false)=>{
+      const control=box.querySelector(`[data-${record?'best':'boss'}-clip="${i}"]`);
       control.onclick=async()=>{
         close();
         const n=generation;
         const data=await read(row.id);
         if(n!==generation||mode!=='movie')return;
+        if(record&&!currentLabel(row.best)){back();return;}
         if(!data?.boss){control.disabled=true;control.textContent='Clip no longer on this device';return;}
-        player(box,data,data.boss,back);
+        player(box,data,data.boss,back,record?{...row.label,partial:row.best.partial}:null);
         box.scrollIntoView?.({block:'nearest'});
       };
-    });
+    };
+    chapters.forEach((row,i)=>link(row,i));
+    records.forEach((row,i)=>link(row,i,true));
   }
   async function mount(movie){
     close();
     const n=generation,box=panel.querySelector?.('.movie-clip');
     if(!box?.querySelector)return;
-    box.textContent=pending.has(movie.id)?'Finishing replay…':'Checking for a replay…';
-    await pending.get(movie.id);
-    const [clip,all]=await Promise.all([read(movie.id),chapters()]);
+    box.textContent=pending.has(movie?.id)||writingBests.size?'Finishing replay…':'Checking for a replay…';
+    await Promise.all([pending.get(movie?.id),...writingBests]);
+    const [clip,all]=await Promise.all([movie?read(movie.id):null,chapters()]);
     if(n!==generation||mode!=='movie')return;
-    const battles=all.filter(row=>row.movie===movie.id);
+    const battles=movie?all.filter(row=>row.movie===movie.id):[];
     for(const button of panel.querySelectorAll?.('[data-reel]')??[]){
       const id=save.movies?.[Number(button.dataset.reel)]?.id;
       const n=all.filter(row=>row.movie===id).length;
@@ -459,9 +555,10 @@ globalThis.kotatoReplay=(()=>{
       badge.textContent=n+(n===1?' boss fight':' boss fights');
       button.append(badge);
     }
-    if(clip||battles.length)offer(box,clip,battles);
-    else box.textContent='No clip on this device. Replays stay in the app or browser where you played.';
+    const records=fastest(all);
+    if(clip||battles.length||records.length)offer(box,clip,battles,records);
+    else box.textContent=bestHint()||(movie?'No clip on this device. Replays stay in the app or browser where you played.':'');
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-  return {capture,finish,screen,mount,setting,toggle};
+  return {capture,finish,screen,mount,setting,toggle,personalBest,eraseBests};
 })();

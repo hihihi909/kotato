@@ -379,7 +379,8 @@ globalThis.kotatoPrefs = (() => {
   function movie(){
     const frames=save.movies||[], m=frames[movieIndex];
     if(!m){
-      panel.innerHTML=head('Movie','title','Run history')+`<section class="empty-movie"><div aria-hidden="true">▶</div><h3>No finished runs yet</h3><p>Finish a run to watch your final wave, replay boss battles and compare weapons. This device keeps clips for recent runs. Your last 12 builds are saved. Practice doesn’t count.</p><button class="primary" data-command="solo">Play single player</button></section>`;
+      panel.innerHTML=head('Movie','title','Run history')+`<div class="movie-clip"></div><section class="empty-movie"><div aria-hidden="true">▶</div><h3>No finished runs yet</h3><p>Finish a run to watch your final wave, replay boss battles and compare weapons. This device keeps clips for recent runs. Your last 12 builds are saved. Practice doesn’t count.</p><button class="primary" data-command="solo">Play single player</button></section>`;
+      void globalThis.kotatoReplay?.mount(null);
       return;
     }
     const list=frames.map((f,i)=>`<button data-reel="${i}" aria-pressed="${i===movieIndex}"><b>${classes[f.avatar]?.name} · Wave ${number(f.wave)}</b><small>${new Date(f.at).toLocaleDateString()} · ${arenas[f.map]?.name}</small></button>`).join('');
@@ -410,6 +411,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [30,'Take the challenge','In Moving targets, pick Shuffle for surprise turns or Challenge to send a friend the same course and a score to beat. Watch your fastest boss fights in Movie. From wave 4 on Normal and above, swarms close in faster and bosses attack more often.'],
       [29,'Race your ghost','Run Moving targets twice with the same kit to race your best round. Compare weapon accuracy and see how long each boss phase takes. After wave 3 on Normal and above, monsters move faster and give you less time between attacks.'],
       [28,'Beat your best','Test your accuracy on moving targets in Practice. Remap controller buttons in Controls and compare boss times in Achievements. From wave 4 on Normal and above, packs close in faster and bosses fire more often.'],
       [27,'Pick your shot','Fast targets can dodge. Adjust your sight in Controls, cycle with the bumpers and check boss damage in Stats. Watch for Razorwing, Ember Smith and Thornburst in the later waves.'],
@@ -429,7 +431,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v29')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v30')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

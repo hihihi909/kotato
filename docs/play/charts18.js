@@ -196,6 +196,15 @@ globalThis.kotatoCharts=(()=>{
         changed=true;
       }
     }
+    // Only a witnessed finish can label a local recording. A guest who
+    // missed a wave can still receive its time above, without false footage.
+    const fight=run.bossBoard?.current;
+    if(fight?.wave===run.wave&&validMs(fight.clearMs)&&
+        (online?fight.survivors?.includes(seatForProfile()):fight.survivors?.length)){
+      const key=keyFor(fight.index);
+      if(fight.clearMs===save.bossTimes?.[key])
+        globalThis.kotatoReplay?.personalBest?.(key,fight);
+    }
     if(changed)persist();
   }
   function bossDefeated(){
@@ -338,5 +347,11 @@ globalThis.kotatoCharts=(()=>{
       return `<details class="weapon-summary"><summary>${playerTag}Weapon stats ${accuracy}</summary>${chart(data)}</details>`;
     }).join('');
   }
-  return {courseRows,courseCompare,snapshot,live,movie,results,bossStart,bossPhaseTwo,phaseStatus,bossHit,bossPanel,bossDefeated,claimBests,bossBests};
+  function replayLabel(key,ms){
+    if(!/^[cehar][0-4][1-4][0-3]$/.test(key)||!validMs(ms)||save.bossTimes?.[key]!==ms)return;
+    const [mode,difficulty,n,i]=key;
+    return {title:bossName(mode,Number(i)),time:timer(ms),
+      category:modeNames[mode]+' · '+difficulties[difficulty].name+' · '+party(Number(n))};
+  }
+  return {courseRows,courseCompare,snapshot,live,movie,results,bossStart,bossPhaseTwo,phaseStatus,bossHit,bossPanel,bossDefeated,claimBests,bossBests,replayLabel};
 })();

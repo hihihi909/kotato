@@ -141,6 +141,14 @@ globalThis.kotatoPractice = (() => {
   }
   function handle(control) {
     if(control.dataset.course==='start'){startCourse();return true;}
+    if(control.dataset.course==='abort'){
+      if(mode==='pause'&&run.course&&isPractice()&&online?.role!=='guest')returnToBench();
+      return true;
+    }
+    if(control.dataset.course&&control.dataset.course!=='ghost'){
+      chooseCourse(control.dataset.course);
+      return true;
+    }
     if(control.dataset.course==='ghost'){
       if(mode==='market'&&isPractice()){
         const log=ghostLog();
@@ -203,6 +211,116 @@ globalThis.kotatoPractice = (() => {
   }
   const courseLength=30;
   const lanes=['#ed6951','#ffbe55','#88cbb8'];
+  // Codes hold only the course version, motion seed and hit target. The last
+  // character catches typing errors. A code is never a room key or a ranked score.
+  const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const newSeed=()=>1+Math.floor(Math.random()*1048575);
+  const validGoal=hits=>Number.isInteger(hits)&&hits>=0&&hits<=63;
+  const targetText=hits=>(hits===63?'Match ':'Beat ')+hits+(hits===1?' hit':' hits');
+  function courseSetup(){
+    const s=run.courseSetup;
+    if(Number.isInteger(s?.seed)&&s.seed>0&&s.seed<=1048575&&
+       (s.mode==='shuffle'||s.mode==='challenge'&&validGoal(s.goal)))return s;
+    return {mode:'classic'};
+  }
+  function challengeCode(seed,hits){
+    const track=[15,10,5,0].map(shift=>alphabet[(seed>>shift)&31]).join('');
+    const score=String(hits).padStart(2,'0');
+    let check=0;
+    for(const c of track+score)check=(check*3+alphabet.indexOf(c))%32;
+    return 'K30-'+track+'-'+score+alphabet[check];
+  }
+  function parseCode(value){
+    const raw=String(value).trim().toUpperCase().replace(/[\s‐‑–-]/g,'');
+    if(!/^K30[A-Z0-9]{4}[0-9]{2}[A-Z0-9]$/.test(raw))return;
+    let seed=0;
+    for(const c of raw.slice(3,7)){
+      const digit=alphabet.indexOf(c);
+      if(digit===-1)return;
+      seed=seed*32+digit;
+    }
+    const goal=Number(raw.slice(7,9));
+    if(seed&&validGoal(goal)&&raw===challengeCode(seed,goal).replaceAll('-',''))
+      return {mode:'challenge',seed,goal};
+  }
+  async function shareChallenge(action){
+    const code=$('course-code'),message=$('course-message');
+    if(!code||!message||!parseCode(code.value))return;
+    if(action==='share'&&globalThis.kotatoShareChallenge?.(code.value))return;
+    if(action==='share'&&navigator.share){
+      try{await navigator.share({text:code.value});return;}
+      catch(error){if(error.name==='AbortError')return;}
+    }
+    try{
+      await navigator.clipboard.writeText(code.value);
+      message.textContent='Code copied. Send it to a friend.';
+    }catch{
+      code.focus?.();code.select?.();
+      message.textContent='Copy the selected code to share it.';
+    }
+  }
+  function chooseCourse(action){
+    if(mode!=='market'||!isPractice())return;
+    const current=courseSetup();
+    if(current.mode==='challenge'&&(action==='copy'||action==='share')){
+      void shareChallenge(action);
+      return;
+    }
+    if(online?.role==='guest')return;
+    let next;
+    if(action==='load'){
+      const input=$('course-entry');
+      if(current.mode!=='challenge'||!input)return;
+      next=parseCode(input.value);
+      if(!next){
+        $('course-message').textContent='Check the whole K30 code, including the last letter or number.';
+        input.setAttribute('aria-invalid','true');input.focus?.();return;
+      }
+    }else{
+      if(action===current.mode)return;
+      const kind=action==='new'?current.mode:action;
+      if(kind==='challenge')next={mode:kind,seed:newSeed(),goal:52};
+      else if(kind==='shuffle')next={mode:kind,seed:newSeed()};
+      else if(kind!=='classic'||action==='new')return;
+    }
+    if(next)run.courseSetup=next;
+    else delete run.courseSetup;
+    delete run.courseScores;
+    // A new course needs a fresh confirmation from each active guest.
+    if(online)for(const p of run.team)if(p.peer&&!p.eliminated&&p.hp>0)p.marketReady=false;
+    if($('course-entry'))$('course-entry').value='';
+    renderMarket();
+    panel.querySelector('[data-course="'+(action==='load'?'start':action)+'"]')?.focus();
+    if(action==='load')$('course-message').textContent='Code loaded. '+targetText(next.goal)+'.';
+  }
+  function courseControls(guest){
+    const {mode:kind,seed,goal}=courseSetup();
+    const tabs=guest?'<small class="course-host">Host selected '+(kind==='classic'?'Classic':kind==='shuffle'?'Shuffle':'Challenge')+'</small>':
+      '<div role="group" aria-label="Target pattern" class="course-tabs">'+['Classic','Shuffle','Challenge'].map(name=>
+        `<button data-course="${name.toLowerCase()}" aria-pressed="${kind===name.toLowerCase()}">${name}</button>`).join('')+'</div>';
+    if(kind==='classic')return tabs;
+    const fresh=guest?'':'<button data-course="new">New pattern</button>';
+    if(kind==='shuffle')return tabs+`<div class="course-mix"><small>Surprise turns with your own gear. Try again to repeat this pattern.</small>${fresh}</div>`;
+    const seat=online?.role==='host'?0:myMarketSeat(),row=run.courseScores?.[seat];
+    const hasScore=validGoal(row?.hits);
+    const code=challengeCode(seed,hasScore?row.hits:goal);
+    const draft=$('course-entry')?.value??'';
+    return tabs+`<div class="course-duel">
+      <div class="course-mix"><b>${targetText(goal)}</b>${fresh}</div>
+      <small>Everyone gets Quarryhand and a Cinder Pistol for this pattern. Your gear returns after the round.</small>
+      <label for="course-code">${hasScore?'Share P'+(seat+1)+' · '+row.hits+' hits':'Share this challenge'}</label>
+      <div class="course-code-row">
+        <input id="course-code" readonly value="${code}">
+        <button data-course="copy">Copy</button>
+        ${(navigator.share||globalThis.kotatoShareChallenge)?'<button data-course="share">Share</button>':''}
+      </div>
+      ${guest?'':`<div class="course-code-row">
+        <input id="course-entry" aria-label="Friend’s challenge code" placeholder="Enter friend’s code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${safe(draft)}">
+        <button data-course="load">Load code</button>
+      </div>`}
+      <small role="status" id="course-message"></small>
+    </div>`;
+  }
   // A replay stays in this closure and the local profile. Never attach a path,
   // personal best or ghost preference to the host's broadcast run.
   const frequency=5, lastFrame=courseLength*frequency, maxTracks=8;
@@ -237,11 +355,13 @@ globalThis.kotatoPractice = (() => {
   }
   function racers(log){
     const local=online?.role==='guest'?myMarketSeat():0;
+    const {mode:kind,seed}=courseSetup();
     return run.team.flatMap((p,i)=>{
       if(p.eliminated||p.hp<=0||(online&&i!==local))return [];
       // Seat and party size fix the start position. A different potato, item
       // or upgrade gets its own time trial, even with the same gun equipped.
-      const key=JSON.stringify([run.team.length,i,p.profile.name,snapshot(p,false)]);
+      const gear=kind==='challenge'?[]:[p.profile.name,snapshot(p,false)];
+      const key=JSON.stringify([run.team.length,i,...gear,...(seed?[kind,seed]:[])]);
       return [{i,key,best:log.tracks.find(track=>track.key===key),frames:[]}];
     });
   }
@@ -352,19 +472,24 @@ globalThis.kotatoPractice = (() => {
   function courseCard(){
     const log=ghostLog();
     finishGhosts(log);
+    const {mode:kind,goal}=courseSetup();
     const waiting=guestsShopping().length,guest=online?.role==='guest';
     const blocked=guest?'Host starts when ready':waiting?`Waiting for ${waiting}`:run.trades?.length?'Finish trades first':'';
     const results=(run.courseScores??[]).map((row,i)=>{
       if(!row)return '';
       const player=run.team[i];
+      const outcome=kind!=='challenge'?'':row.hits>goal?'Challenge beaten · +'+(row.hits-goal):
+        row.hits===goal?'Matched the score':(goal-row.hits)+' short of a tie';
       return `<div class="course-score"><strong>P${i+1} · ${safe(player.nickname||player.profile.name)}</strong>
         <span>${row.hits} / ${row.attempts} hits</span><b>${row.attempts?row.percent+'%':'—'}</b>
+        ${outcome?`<small class="course-outcome">${outcome}</small>`:''}
         ${log.on&&log.results[i]?`<small class="ghost-result">${log.results[i]}</small>`:''}</div>
-        ${globalThis.kotatoCharts?.courseCompare?.(row,i)??''}`;
+        ${kind==='challenge'?'':globalThis.kotatoCharts?.courseCompare?.(row,i)??''}`;
     }).join('');
     return `<section class="target-course">
       <div class="course-copy"><strong>Moving targets · ${courseLength}s</strong>
-        <small>Tap a bullseye to focus fire. All three speed up every 10s.</small></div>
+        <small>${kind==='classic'?'Tap a bullseye to focus fire.':'Watch for sudden reversals.'} All three speed up every 10s.</small></div>
+      ${courseControls(guest)}
       <button data-course="start" ${blocked?'disabled':''}>${blocked||(results?'Try again':'Start course')}</button>
       ${ghostControls(log)}
       ${results?`<div class="course-results" role="status">${results}</div>`:''}
@@ -377,10 +502,24 @@ globalThis.kotatoPractice = (() => {
     if(mode!=='market'||!isPractice()||!run.practiceReady||online?.role==='guest'||
        guestsShopping().length||run.trades?.length||!run.team.some(p=>!p.eliminated&&p.hp>0))return;
     const center={x:world.w/2,y:world.h/2};
+    const {mode:kind,seed,goal}=courseSetup();
+    const challenge=kind==='challenge';
     // Keep the training wave, its shop and earlier combat totals intact.
-    const stats=run.team.map(p=>({hp:p.hp,weaponAccuracy:p.weaponAccuracy,weaponDamage:p.weaponDamage,
+    const stats=challenge?null:run.team.map(p=>({hp:p.hp,weaponAccuracy:p.weaponAccuracy,weaponDamage:p.weaponDamage,
       damageDealt:p.damageDealt,partialAccuracy:p.partialAccuracy}));
-    run.course={center,elapsed:0,map:run.config.map,stats,previous:run.courseScores?.map(row=>row?.byWeapon)};
+    run.course={center,elapsed:0,map:run.config.map,stats,seed,challenge,goal,previous:run.courseScores?.map(row=>row?.byWeapon)};
+    if(challenge){
+      // A separate team keeps modifiers, upgrades and training gear out of the
+      // trial. Retain the bench in the host snapshot so a reconnect restores it.
+      run.course.bench=run.team;
+      run.course.difficulty=run.config.difficulty;
+      run.config.difficulty=1;
+      run.team=run.team.map((p,i)=>{
+        if(p.eliminated||p.hp<=0)return p;
+        const fighter=createPlayer({profile:classes[0],weapon:weapons[0]},i);
+        return Object.assign(fighter,{peer:p.peer,nickname:p.nickname,crit:0,eliminated:false});
+      });
+    }
     delete run.courseScores;
     run.config.map=0;
     run.time=courseLength;
@@ -391,7 +530,7 @@ globalThis.kotatoPractice = (() => {
     globalThis.kotatoWorld?.startWave();
     run.team.forEach((p,i)=>{
       if(p.eliminated||p.hp<=0)return;
-      Object.assign(p,{x:center.x+(i-(run.team.length-1)/2)*64,y:center.y+65,focusId:0,slowTime:0,
+      Object.assign(p,{x:center.x+(challenge?0:(i-(run.team.length-1)/2)*64),y:center.y+65,focusId:0,slowTime:0,
         weaponAccuracy:{},weaponDamage:{},damageDealt:0,partialAccuracy:false});
       p.kit.forEach((slot,j)=>Object.assign(slot,{fireIn:j*.08,heat:0,flash:0}));
     });
@@ -401,12 +540,12 @@ globalThis.kotatoPractice = (() => {
     show('play');
   }
   function stepCourse(dt){
-    const {center}=run.course;
+    const {center,seed}=run.course;
     const t=run.course.elapsed+=dt;
     // Integrate the speed changes so the disks never jump between phases.
     const phase=t*.89+Math.max(0,t-10)*.56+Math.max(0,t-20)*.61;
     for(const e of run.enemies){
-      e.x=center.x+220*Math.sin(phase+e.lane*2*Math.PI/3);
+      e.x=center.x+(seed?kotatoTargets.x(seed,e.lane,t):220*Math.sin(phase+e.lane*2*Math.PI/3));
       e.y=center.y+(e.lane-1)*110;
     }
     for(const p of run.team){
@@ -422,8 +561,19 @@ globalThis.kotatoPractice = (() => {
       if(p.eliminated||p.hp<=0)return null;
       const result=score(p);
       result.byWeapon=globalThis.kotatoCharts?.courseRows?.(p,run.course.previous?.[i]??[]);
-      Object.assign(p,run.course.stats[i],{focusId:0,marketReady:false,turret:null});
       return result;
+    });
+    returnToBench();
+  }
+  function returnToBench(){
+    if(run.course.challenge){
+      run.team=run.course.bench;
+      run.config.difficulty=run.course.difficulty;
+    }
+    run.team.forEach((p,i)=>{
+      if(p.eliminated||p.hp<=0)return;
+      if(run.course.stats)Object.assign(p,run.course.stats[i],{turret:null});
+      p.focusId=0;p.marketReady=false;
     });
     run.config.map=run.course.map;
     delete run.course;
@@ -434,7 +584,8 @@ globalThis.kotatoPractice = (() => {
   function courseHud(player,partner){
     if(online?.role==='guest')trackGhosts();
     const stage=run.time>20?'Glide':run.time>10?'Sprint':run.time>0?'Blitz':'Last shots';
-    $('wave').textContent=`TARGETS · ${stage.toUpperCase()}`;
+    const label=run.course.challenge?'GOAL '+run.course.goal:run.course.seed?'SHUFFLE':'TARGETS';
+    $('wave').textContent=`${label} · ${stage.toUpperCase()}`;
     if($('wave-threat')){
       $('wave-threat').textContent=ghostPace()||'Tap a bullseye to focus';
       $('wave-threat').title='Move closer to land more hits.';

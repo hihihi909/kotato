@@ -11,6 +11,7 @@ async function erase(password){
   clearTimeout(session.retry);
   if(session.ticket)globalThis.kotatoDevice?.forget(session.ticket);
   if(active===session)active=null;
+  try { await globalThis.kotatoReplay?.eraseBests?.(id+'-'+salt); } catch {}
   try{
     const draftKey='kotato-registration-v1-'+id;
     if(JSON.parse(localStorage.getItem(draftKey))?.salt===salt)localStorage.removeItem(draftKey);

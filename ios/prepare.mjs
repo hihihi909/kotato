@@ -30,13 +30,13 @@ function adapt(name,source){
     swap('authenticate, restore, queue, flush, signOut,','authenticate, restore, queue, flush, signOut, erase,');
   }
   if(name==='replay18.js'){
-    swap('return {capture,finish,screen,mount,setting,toggle};',`async function eraseClips(ids){
+    swap('return {capture,finish,screen,mount,setting,toggle,personalBest,eraseBests};',`async function eraseClips(ids){
       await Promise.allSettled(ids.map(id=>pending.get(id)));
       // Apply the same expiry path as Movie rotation, including separately
       // keyed boss highlights, temporary clips and pre-v25 final waves.
       await associate([],null,ids);
     }
-    return {capture,finish,screen,mount,setting,toggle,eraseClips};`);
+    return {capture,finish,screen,mount,setting,toggle,personalBest,eraseBests,eraseClips};`);
   }
   if(name==='online16.js'){
     // Use fixed character labels and friend-code aliases on Apple devices.
