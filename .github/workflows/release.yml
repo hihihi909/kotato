@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag on main
         required: true
-        default: v1.0.28
+        default: v1.0.29
       intel_cross_build:
         description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
         type: boolean
@@ -137,9 +137,9 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Skipping an existing release to preserve its signed update and checksums."
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Try Moving targets from the Practice arena bench. Compare your hits and accuracy with friends in a 30-second round. Remap controller buttons in Settings → Controls.
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Race your best Moving targets round in Practice. Use the same kit to see your ghost, then try different weapons and compare accuracy.
 
-          Defeat a boss and check Achievements → Boss bests for your quickest time by mode, difficulty and party size. Campaign, Endless and Hardcore get a little tougher on Normal and above from wave 4. Scout keeps its familiar pace.
+          See each phase of a boss fight in Stats and your fastest clear in Achievements → Boss bests. On Normal and above, monsters close in faster after wave 3. Scout keeps its familiar pace.
 
           On desktop v22 or newer, open Kotato online to download the signed update in the background, then restart the app. Keep your save data. Check manually in Settings → Desktop updates. Have everyone update before playing together. Solo play works offline. Cloud saves and online rooms need a connection to the Kotato server.
 

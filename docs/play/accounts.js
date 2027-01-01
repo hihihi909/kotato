@@ -8,9 +8,14 @@ const kotatoAccount = (() => {
   const settings = ['sound','wide','effects','lastRoomResult','username','avatar','badge'];
   const grouped = ['mastery','monsterKills','cosmetics'];
   const validBossTime=(key,ms)=>/^[cehar][0-4][1-4][0-3]$/.test(key)&&Number.isSafeInteger(ms)&&ms>=1&&ms<=86400000;
+  function validSplit(key,pair,times){
+    return Array.isArray(pair)&&pair.length===2&&validBossTime(key,pair[0])&&pair[0]===times?.[key]&&
+      (pair[1]===null||(Number.isSafeInteger(pair[1])&&pair[1]>=0&&pair[1]<=pair[0]));
+  }
   function snapshot(save) {
     const copy = {...save};
     if(save.bossTimes)copy.bossTimes={...save.bossTimes};
+    if(save.bossSplits)copy.bossSplits={...save.bossSplits};
     for (const field of grouped) if (save[field]) copy[field] = {...save[field]};
     return copy;
   }
@@ -70,6 +75,8 @@ const kotatoAccount = (() => {
     }
     if(source.bossTimes)next.bossTimes=Object.fromEntries(
       Object.entries(source.bossTimes).filter(([key,ms])=>validBossTime(key,ms)));
+    if(source.bossSplits)next.bossSplits=Object.fromEntries(
+      Object.entries(source.bossSplits).filter(([key,pair])=>validSplit(key,pair,next.bossTimes)));
     return next;
   }
 
@@ -391,8 +398,8 @@ const kotatoAccount = (() => {
       }
       session.local = snapshot(session.base);
       if(result.token && cached?.salt && salt!==cached.salt) {
-        try {
-          const prefix='kotato-local-run-v1-'+id+'-';
+        for(const key of ['kotato-local-run-v1-','kotato-hero-','kotato-ghost-v1-'])try {
+          const prefix=key+id+'-';
           const previous=localStorage.getItem(prefix+cached.salt);
           if(previous && !localStorage.getItem(prefix+salt)){
             localStorage.setItem(prefix+salt,previous);
@@ -570,6 +577,11 @@ const kotatoAccount = (() => {
       if(validBossTime(key,ms)&&ms<(before.bossTimes?.[key]??Infinity))faster[key]=ms;
     }
     if(Object.keys(faster).length)result.bossTimes=faster;
+    const splits={};
+    for(const [key,pair] of Object.entries(after.bossSplits??{})){
+      if(validSplit(key,pair,after.bossTimes)&&!validSplit(key,before.bossSplits?.[key],after.bossTimes))splits[key]=pair;
+    }
+    if(Object.keys(splits).length)result.bossSplits=splits;
     const movies=after.movies?.filter(movie=>!before.movies?.some(previous=>previous.id===movie.id));
     if(movies?.length)result.movies=movies;
     // Send only edited slots. A null slot explicitly deletes a previous build.

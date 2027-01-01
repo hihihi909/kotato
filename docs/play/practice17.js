@@ -141,6 +141,16 @@ globalThis.kotatoPractice = (() => {
   }
   function handle(control) {
     if(control.dataset.course==='start'){startCourse();return true;}
+    if(control.dataset.course==='ghost'){
+      if(mode==='market'&&isPractice()){
+        const log=ghostLog();
+        log.on=!log.on;
+        saveGhosts(log);
+        renderMarket();
+        panel.querySelector('[data-course="ghost"]')?.focus();
+      }
+      return true;
+    }
     const action=control.dataset.build;
     if(!action)return false;
     const active=context();
@@ -185,27 +195,178 @@ globalThis.kotatoPractice = (() => {
 
   // Use the same firing and contact counters as a real fight. A piercing
   // shot counts once, and swings, beams and turrets use their usual rules.
+  const accuracy=(hits,attempts)=>attempts?Math.min(hits===attempts?100:99,Math.round(100*hits/attempts)):0;
   function score(p) {
     const counts=Object.values(p.weaponAccuracy??{});
     const attempts=sum(counts.map(row=>row[0])),hits=sum(counts.map(row=>row[1]));
-    const percent=attempts?Math.min(hits===attempts?100:99,Math.round(100*hits/attempts)):0;
-    return {attempts,hits,percent};
+    return {attempts,hits,percent:accuracy(hits,attempts)};
   }
   const courseLength=30;
   const lanes=['#ed6951','#ffbe55','#88cbb8'];
+  // A replay stays in this closure and the local profile. Never attach a path,
+  // personal best or ghost preference to the host's broadcast run.
+  const frequency=5, lastFrame=courseLength*frequency, maxTracks=8;
+  let logbook,race;
+  function validScore(row){
+    return Number.isInteger(row?.hits)&&row.hits>=0&&Number.isInteger(row.attempts)&&
+      row.attempts>=row.hits&&row.attempts>0&&row.attempts<=100000;
+  }
+  function validTrack(track){
+    return validScore(track)&&typeof track.key==='string'&&track.key.length<=1024&&
+      Array.isArray(track.frames)&&track.frames.length===(lastFrame+1)*3&&
+      track.frames.every((n,i)=>Number.isInteger(n)&&(i%3===2?n>=0&&n<=track.hits:Math.abs(n)<=264));
+  }
+  function ghostLog(){
+    const owner=kotatoAccount.checkpointOwner;
+    if(logbook?.owner===owner)return logbook;
+    race=null;
+    const log=logbook={owner,on:true,tracks:[],results:[],temporary:owner==='guest'};
+    if(!log.temporary)try{
+      const saved=JSON.parse(localStorage.getItem('kotato-ghost-v1-'+owner));
+      log.on=saved?.on!==false;
+      if(Array.isArray(saved?.tracks))log.tracks=saved.tracks.slice(0,maxTracks).filter(validTrack);
+    }catch{}
+    return log;
+  }
+  function saveGhosts(log){
+    if(log.owner==='guest')return;
+    try{
+      localStorage.setItem('kotato-ghost-v1-'+log.owner,JSON.stringify({on:log.on,tracks:log.tracks}));
+      log.temporary=false;
+    }catch{log.temporary=true;}
+  }
+  function racers(log){
+    const local=online?.role==='guest'?myMarketSeat():0;
+    return run.team.flatMap((p,i)=>{
+      if(p.eliminated||p.hp<=0||(online&&i!==local))return [];
+      // Seat and party size fix the start position. A different potato, item
+      // or upgrade gets its own time trial, even with the same gun equipped.
+      const key=JSON.stringify([run.team.length,i,p.profile.name,snapshot(p,false)]);
+      return [{i,key,best:log.tracks.find(track=>track.key===key),frames:[]}];
+    });
+  }
+  function ghostControls(log){
+    const records=log.on?racers(log).filter(r=>r.best).map(({i,best})=>
+      `${!online&&run.team.length>1?'P'+(i+1)+' ':''}Best · ${best.hits} ${best.hits===1?'hit':'hits'} · ${accuracy(best.hits,best.attempts)}%`):[];
+    const summary=!log.on?'Recording and playback paused.':records.length?
+      records.join('  /  ')+(log.temporary?' · This visit only':''):
+      `Race your best for this build ${log.temporary?'this visit':'on this device'}. More hits win. Accuracy breaks ties.`;
+    return `<div class="ghost-controls"><button data-course="ghost" aria-pressed="${log.on}">Ghost ${log.on?'on':'off'}</button>
+      <small>${summary}</small></div>`;
+  }
+
+  // Sample positions relative to the target board on the simulation clock.
+  // Guests sample confirmed coordinates whenever a new host frame arrives.
+  function trackGhosts(){
+    const {center,elapsed}=run.course;
+    const id=run.enemies[0]?.id;
+    if(!race||race.id!==id||elapsed<race.time){
+      const log=ghostLog();
+      race={id,time:0,owner:log.owner,runners:log.on?racers(log):[],full:elapsed<1};
+      log.results=[];
+    }
+    if(elapsed-race.time>2)race.full=false;
+    race.time=elapsed;
+    const frame=Math.min(lastFrame,Math.floor(elapsed*frequency));
+    for(const {i,frames} of race.runners){
+      if(frames.length>frame*3)continue;
+      const p=run.team[i];
+      if(!p)continue;
+      const x=Math.round((p.targetX??p.x)-center.x),y=Math.round((p.targetY??p.y)-center.y);
+      const {hits}=score(p);
+      while(frames.length<=frame*3)frames.push(x,y,hits);
+    }
+  }
+  function finishGhosts(log){
+    if(!run.courseScores)log.results=[];
+    const round=race;
+    race=null;
+    if(!round||!run.courseScores||!log.on||round.owner!==log.owner)return;
+    let changed=false;
+    for(const {i,key,best,frames} of round.runners){
+      const row=run.courseScores[i];
+      if(!validScore(row))continue;
+      const {hits,attempts}=row;
+      if(!round.full||round.time<courseLength-2){
+        log.results[i]='No replay · incomplete round';
+        continue;
+      }
+      // A guest can miss the last few network frames. Hold its last known
+      // position and include any trailing hits counted at the buzzer.
+      while(frames.length<=lastFrame*3)frames.push(frames.at(-3),frames.at(-2),hits);
+      frames[lastFrame*3+2]=hits;
+      const track={key,hits,attempts,frames};
+      if(!validTrack(track))continue;
+      const delta=best?hits-best.hits:0;
+      const faster=!best||delta>0||(!delta&&hits>0&&attempts<best.attempts);
+      const margin=!best?'':delta?` · ${delta>0?'+':''}${delta} ${Math.abs(delta)===1?'hit':'hits'}`:
+        hits>0&&attempts!==best.attempts?(faster?' · Better accuracy':' · Lower accuracy'):' · Tie';
+      if(faster){
+        log.tracks=[track,...log.tracks.filter(t=>t.key!==key)].slice(0,maxTracks);
+        changed=true;
+      }
+      log.results[i]=(!best?'First ghost':faster?'New best':'Against ghost')+margin;
+    }
+    if(changed)saveGhosts(log);
+  }
+  function ghostPace(){
+    const frame=Math.min(lastFrame,Math.floor(run.course.elapsed*frequency));
+    const split=[];
+    for(const {i,best} of race?.runners??[]){
+      if(!best||!run.team[i])continue;
+      const ghost=best.frames[frame*3+2],lead=score(run.team[i]).hits-ghost;
+      const who=run.team.length>1&&!online?'P'+(i+1):'Ghost '+ghost;
+      split.push(who+' · '+(lead===0?'Even':(lead>0?'+':'')+lead));
+    }
+    return split.join('  /  ');
+  }
+  function drawGhosts(g){
+    const t=Math.min(lastFrame,run.course.elapsed*frequency),n=Math.floor(t),f=t-n;
+    for(const {i,best} of race?.runners??[]){
+      if(!best||!run.team[i])continue;
+      const data=best.frames,a=n*3,b=Math.min(lastFrame,n+1)*3;
+      const x=data[a]+(data[b]-data[a])*f,y=data[a+1]+(data[b+1]-data[a+1])*f;
+      const color=i&&!online?'#deaaff':'#78efeb';
+      g.save();
+      for(let j=1;j<=Math.min(4,n);j++){
+        g.globalAlpha=.6-.12*j;
+        ellipse(g,color,data[a-3*j],data[a-3*j+1],5-j,5-j);
+      }
+      g.translate(x,y);
+      g.globalAlpha=.48;
+      const p=run.team[i],stride=t*2.5;
+      drawAvatarLimbs(g,p.profile,stride);
+      drawBody(g,p.profile,stride);
+      g.globalAlpha=.2;
+      ellipse(g,color,0,0,31,31);
+      g.globalAlpha=.86;
+      g.lineWidth=2;g.strokeStyle=color;g.setLineDash?.([5,5]);
+      g.beginPath();g.arc(0,0,36,0,Math.PI*2);g.stroke();
+      g.font='bold 11px Consolas, monospace';g.textAlign='center';
+      g.fillStyle=color;
+      g.fillText(run.team.length>1&&!online?'P'+(i+1)+' GHOST':'GHOST',0,-41);
+      g.restore();
+    }
+  }
+
   function courseCard(){
+    const log=ghostLog();
+    finishGhosts(log);
     const waiting=guestsShopping().length,guest=online?.role==='guest';
     const blocked=guest?'Host starts when ready':waiting?`Waiting for ${waiting}`:run.trades?.length?'Finish trades first':'';
     const results=(run.courseScores??[]).map((row,i)=>{
       if(!row)return '';
       const player=run.team[i];
       return `<div class="course-score"><strong>P${i+1} · ${safe(player.nickname||player.profile.name)}</strong>
-        <span>${row.hits} / ${row.attempts} hits</span><b>${row.attempts?row.percent+'%':'—'}</b></div>`;
+        <span>${row.hits} / ${row.attempts} hits</span><b>${row.attempts?row.percent+'%':'—'}</b>
+        ${log.on&&log.results[i]?`<small class="ghost-result">${log.results[i]}</small>`:''}</div>
+        ${globalThis.kotatoCharts?.courseCompare?.(row,i)??''}`;
     }).join('');
     return `<section class="target-course">
       <div class="course-copy"><strong>Moving targets · ${courseLength}s</strong>
         <small>Tap a bullseye to focus fire. All three speed up every 10s.</small></div>
       <button data-course="start" ${blocked?'disabled':''}>${blocked||(results?'Try again':'Start course')}</button>
+      ${ghostControls(log)}
       ${results?`<div class="course-results" role="status">${results}</div>`:''}
     </section>`;
   }
@@ -219,7 +380,7 @@ globalThis.kotatoPractice = (() => {
     // Keep the training wave, its shop and earlier combat totals intact.
     const stats=run.team.map(p=>({hp:p.hp,weaponAccuracy:p.weaponAccuracy,weaponDamage:p.weaponDamage,
       damageDealt:p.damageDealt,partialAccuracy:p.partialAccuracy}));
-    run.course={center,elapsed:0,map:run.config.map,stats};
+    run.course={center,elapsed:0,map:run.config.map,stats,previous:run.courseScores?.map(row=>row?.byWeapon)};
     delete run.courseScores;
     run.config.map=0;
     run.time=courseLength;
@@ -252,6 +413,7 @@ globalThis.kotatoPractice = (() => {
       p.x=minmax(p.x,center.x-264,center.x+264);
       p.y=minmax(p.y,center.y-163,center.y+163);
     }
+    trackGhosts();
   }
   function finishCourse(){
     // Stop firing at the buzzer, then let the last rounds reach the targets.
@@ -259,6 +421,7 @@ globalThis.kotatoPractice = (() => {
     run.courseScores=run.team.map((p,i)=>{
       if(p.eliminated||p.hp<=0)return null;
       const result=score(p);
+      result.byWeapon=globalThis.kotatoCharts?.courseRows?.(p,run.course.previous?.[i]??[]);
       Object.assign(p,run.course.stats[i],{focusId:0,marketReady:false,turret:null});
       return result;
     });
@@ -269,10 +432,11 @@ globalThis.kotatoPractice = (() => {
     show('market');
   }
   function courseHud(player,partner){
+    if(online?.role==='guest')trackGhosts();
     const stage=run.time>20?'Glide':run.time>10?'Sprint':run.time>0?'Blitz':'Last shots';
     $('wave').textContent=`TARGETS · ${stage.toUpperCase()}`;
     if($('wave-threat')){
-      $('wave-threat').textContent='Tap a bullseye to focus';
+      $('wave-threat').textContent=ghostPace()||'Tap a bullseye to focus';
       $('wave-threat').title='Move closer to land more hits.';
     }
     if($('wave-progress'))$('wave-progress').style.width=`${100*run.time/courseLength}%`;
@@ -308,6 +472,7 @@ globalThis.kotatoPractice = (() => {
         box(g,color,side*244-3,y-4,6,11);
       }
     });
+    drawGhosts(g);
     g.restore();
   }
   function drawTarget(g,e){

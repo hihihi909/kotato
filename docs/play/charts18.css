@@ -43,6 +43,49 @@ html[data-vision]:not([data-vision="classic"]) .weapon-breakdown { --dmg:var(--v
 .weapon-breakdown li div>i { flex:0 0 100%; background:#3b4338; }
 .weapon-breakdown li i i { background-color:currentColor; }
 .weapon-breakdown li .w-accuracy i i { background-image:repeating-linear-gradient(120deg,transparent 0 5px,#102d2966 5px 7px); }
+.w-rank-key {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 6px;
+  margin-top:10px; color:var(--acc); font-size:12px; font-weight:800;
+}
+.w-rank-key span { color:#d6dbcb; font-weight:550; }
+.w-rank-key span::before,.w-ranked .w-accuracy>i::after {
+  content:""; display:inline-block; width:2px; height:10px; border-radius:1px;
+  background:#fffbdf; box-shadow:0 0 0 1px #0a100aba;
+}
+.w-rank-key span::before { margin:0 5px; vertical-align:middle; }
+.w-ranked .w-accuracy>i { position:relative; }
+.w-ranked .w-accuracy>i::after { position:absolute; left:calc(var(--w-average) - 1px); top:-2px; }
+.w-ranked b,.course-rank b { display:flex; align-items:center; gap:4px; flex-wrap:wrap; overflow-wrap:anywhere; }
+.w-place {
+  background:#313f38; color:var(--acc); border:1px solid #50675a; border-radius:5px;
+  padding:0 4px; min-width:20px; font:800 12px/18px system-ui,sans-serif; text-align:center;
+}
+li:first-child>b>.w-place { background:var(--acc); color:#17281e; border-color:transparent; }
+.w-difference { margin-left:auto; font-size:11px; font-style:normal; color:#d2ddcb; white-space:nowrap; }
+.course-single { padding:0 8px; color:#d1dbc4; font-size:12px; line-height:1.4; }
+.course-rank {
+  --acc:var(--vision-xp,#8fe2c7);
+  min-width:0; background:#181d15; color:#f4ebd5; font:600 13px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; border-radius:5px; overflow-wrap:anywhere;
+}
+.course-rank summary {
+  padding:11px 10px; min-height:44px; cursor:pointer; font-size:14px;
+  background:#29372c; border-radius:5px; font-weight:750; color:var(--acc);
+}
+.course-rank summary:focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+.course-rank summary span { float:right; padding:0 6px; border-radius:4px; background:#17221a; }
+.course-rank>div { padding:8px 10px 0; color:#cad5bb; font-size:12px; }
+.course-rank ul { margin:0; padding:0 10px 12px; list-style:none; }
+.course-rank li {
+  display:grid; grid-template-columns:minmax(0,1fr) auto 41px;
+  align-items:center; gap:4px 8px; margin-top:9px;
+}
+.course-rank small { color:#cdd1bb; font-size:11px; font-weight:500; }
+.course-rank strong { text-align:right; color:var(--acc); }
+.course-rank li>span { color:#d1d9c7; font-size:12px; }
+.course-rank li i { display:block; height:5px; border-radius:3px; }
+.course-rank li>i { grid-column:1/-1; background:#3b4338; }
+.course-rank li i i { background:var(--acc); }
 .w-foot { margin-top:3px; font-size:12px; line-height:1.35; color:#bac4ac; }
 .w-foot b { display:block; color:#eaecd9; }
 .w-access { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -126,6 +169,25 @@ html[data-vision]:not([data-vision="classic"]) .boss-board { --score:var(--visio
 }
 .boss-clock b { color:var(--score,var(--amber)); font-variant-numeric:tabular-nums; }
 .boss-clock em { grid-column:1/-1; color:#cbe999; font-size:12px; font-style:normal; font-weight:800; }
+.boss-splits {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,85px),1fr));
+  gap:5px;
+  margin:6px 0 10px;
+  font:600 11px/1.35 system-ui,sans-serif;
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+}
+.boss-splits>div {
+  padding:5px 6px;
+  border-inline-start:3px solid var(--weapon,#93dfcc);
+  border-radius:3px;
+  background:#0f1816aa;
+  color:#c2d6c9;
+}
+.boss-splits>div+div { border-color:var(--score,var(--amber)); }
+.boss-splits b { display:block; font-size:12px; color:#fff5dc; overflow-wrap:anywhere; }
+.boss-splits .split-live { color:#fff; background:#374934; outline:1px solid #9ec78b; }
 .player-sheet .weapon-summary summary span { float:none; display:block; margin-top:4px; }
 @container (min-width:440px) {
   .w-totals,.weapon-breakdown li { grid-template-columns:minmax(0,1.2fr) var(--cols); align-items:center; }

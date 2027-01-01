@@ -23,7 +23,7 @@ Test your aim on moving targets, remap your controller and beat your fastest bos
 
 Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically. Tap any monster to focus your attacks, then tap empty ground to let your weapons choose again. Watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
 
-Try a 30-second accuracy challenge in Practice. Choose a sight size and color, map your controller buttons and chase your best boss times. Compare boss damage by player and weapon in Stats or on the results screen.
+Race a ghost of your best round on the 30-second practice course. Compare weapons by accuracy, customize your controls and see how quickly you finish each phase of a boss fight.
 
 Build a loadout across six weapon slots. Combine your favorites, try a new weapon in the shop or spend a level-up on tougher skin, faster hands or sharper teeth. Discover 38 characters and take your build into seven arenas.
 

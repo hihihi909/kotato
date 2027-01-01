@@ -7,7 +7,9 @@ globalThis.kotatoCharts=(()=>{
   const name=id=>weapons[id]?.name??(id===-1?'Turret':id===-2?'Thorns':'Other');
   const count=(n,max=1e10)=>Number.isFinite(n)?Math.min(max,Math.max(0,Math.round(n))):0;
   const amount=n=>n.toLocaleString();
-  const rate=(hits,attempts)=>attempts?Math.round(100*hits/attempts)+'%':'—';
+  // Match the target course. A single miss always rules out a perfect score.
+  const percent=(hits,attempts)=>hits===attempts?100:Math.min(99,Math.round(100*hits/attempts));
+  const rate=(hits,attempts)=>attempts?percent(hits,attempts)+'%':'—';
   function rows(player){
     const damage=player.weaponDamage??{},accuracy=player.weaponAccuracy??{};
     const ids=new Set([...player.kit.map(slot=>slot.id),...Object.keys(damage).map(Number),...Object.keys(accuracy).map(Number)]);
@@ -25,23 +27,64 @@ globalThis.kotatoCharts=(()=>{
     return {damage,attempts,hits};
   }
   const bar=(part,whole)=>`<i aria-hidden="true"><i style="width:${whole?Math.round(part*1000/whole)/10:0}%"></i></i>`;
+  // Sort a copy so saved Movies keep their damage order. Rank by actual
+  // hit rate, with more attempts first for ties. Passive damage is unranked.
+  const fraction=row=>row[2]?row[3]/row[2]:-1;
+  function ranked(stats,render){
+    let rank=0;
+    return [...stats].sort((a,b)=>fraction(b)-fraction(a)||b[2]-a[2]).map((row,i,list)=>{
+      if(!i||fraction(row)!==fraction(list[i-1]))rank=i+1;
+      return render(row,rank);
+    }).join('');
+  }
+  const badge=rank=>`<span class="w-place">${rank}</span>`;
+  function difference(points){
+    const sign=points>0?'+':points<0?'−':'';
+    return `<em class="w-difference">${sign}${Math.abs(points)} ${Math.abs(points)===1?'pt':'pts'}</em>`;
+  }
+  // Each practice seat carries one most recent result per weapon until
+  // leaving the bench, allowing comparisons even with a one-slot loadout.
+  // These compact rows use [weapon, earlier round, attempts, hits].
+  function courseRows(player,previous=[]){
+    const latest=new Map();
+    for(const [id,,attempts,hits] of previous)latest.set(id,[id,1,attempts,hits]);
+    for(const [id,,attempts,hits] of rows(player)){
+      if(attempts)latest.set(id,[id,0,attempts,hits]);
+    }
+    return [...latest.values()];
+  }
+  function courseCompare(score,seat){
+    const stats=score.byWeapon;
+    if(!score.attempts||!Array.isArray(stats)||!stats.length||stats.length>weapons.length+1||
+      !stats.every(row=>Array.isArray(row)&&row.length===4&&validId(row[0])&&row[0]>=-1&&
+        row[2]>0&&count(row[2])===row[2]&&count(row[3],row[2])===row[3]))return '';
+    if(stats.length===1)return `<div class="course-single">${name(stats[0][0])} · Try another weapon to compare.</div>`;
+    const lines=ranked(stats,([id,earlier,a,h],rank)=>
+      `<li><b>${badge(rank)}${name(id)}${earlier?'<small>Earlier</small>':''}</b>
+        <span>${amount(h)} / ${amount(a)}</span><strong>${rate(h,a)}</strong>${bar(h,a)}</li>`);
+    return `<details class="course-rank"><summary>Compare weapons · P${seat+1} <span>${stats.length}</span></summary>
+      <div>Latest hits / attacks per weapon at this bench.</div><ul>${lines}</ul></details>`;
+  }
   function chart(data,title='Weapon stats',legacy=false){
     const {stats,partialAccuracy}=data;
     if(!stats.length)return '';
     const {damage,attempts,hits}=totals(stats);
-    const lines=stats.map(([id,d,a,h])=>{
+    const compare=stats.filter(row=>row[2]).length>1;
+    const lines=ranked(stats,([id,d,a,h],rank)=>{
       const hitCount=a?`<span>${amount(h)} / ${amount(a)}</span>`:'';
-      return `<li><b>${name(id)}</b>
+      const label=compare&&a?`${badge(rank)}${name(id)}${difference(percent(h,a)-percent(hits,attempts))}`:name(id);
+      return `<li><b>${label}</b>
         <div class="w-damage"><span class="w-access">Damage </span>${amount(d)}${bar(d,damage)}</div>
         <div class="w-accuracy"><span class="w-access">Accuracy </span>${rate(h,a)}${hitCount}${a?bar(h,a):''}</div></li>`;
-    }).join('');
+    });
     const note=legacy?'This Movie saved only damage from the final kit.':
       partialAccuracy?attempts?'Accuracy covers attacks after the update.':'Accuracy was unavailable for this run.':
       'One hit per shot, swing or beam. Copies share a row.';
     return `<section class="weapon-breakdown" aria-label="${title}"><h4>${title}</h4>
       <div class="w-totals"><div class="w-damage">Damage <strong>${amount(damage)}</strong></div>
       <div class="w-accuracy">Accuracy <strong>${rate(hits,attempts)}</strong></div></div>
-      <ul>${lines}</ul><div class="w-foot">${attempts?`<b>${amount(hits)} hits on ${amount(attempts)} attacks</b>`:''}${note}</div></section>`;
+      ${compare?'<div class="w-rank-key">Accuracy rank <span>Points vs. average</span></div>':''}
+      <ul${compare?` class="w-ranked" style="--w-average:${100*hits/attempts}%"`:''}>${lines}</ul><div class="w-foot">${attempts?`<b>${amount(hits)} hits on ${amount(attempts)} attacks</b>`:''}${note}</div></section>`;
   }
   function movie(frame){
     if(Array.isArray(frame.stats)&&frame.stats.length&&frame.stats.length<=weapons.length+3&&
@@ -71,7 +114,9 @@ globalThis.kotatoCharts=(()=>{
       if(spawn&&eligible()&&hasBossWave(run.wave)){
         const index=bossTypes.indexOf(waveIntro().type);
         if(index>=0&&(bossTypes[index]===type||run.waveEvent?.kind==='twin')){
-          Object.assign(board.current,{index,elapsed:0});
+          // An absent split marks a legacy fight. Null means Phase II has
+          // not happened, including bosses defeated by a single hit.
+          Object.assign(board.current,{index,elapsed:0,phaseOneMs:null});
         }
       }
     }
@@ -93,6 +138,34 @@ globalThis.kotatoCharts=(()=>{
   function seatForProfile(){
     return online?.role==='guest'?run.team.findIndex(p=>p.peer===online.id):0;
   }
+  const phaseMs=(n,total)=>n===null||(Number.isSafeInteger(n)&&n>=0&&n<=total);
+  const hasSplit=(pair,total)=>Array.isArray(pair)&&pair.length===2&&pair[0]===total&&phaseMs(pair[1],total);
+  // A double fight stays on a single clock. Start its second split the
+  // first time either living boss actually enters Phase II, even on a
+  // burn tick or a hit from the arena. Never restart it for the other boss.
+  function bossPhaseTwo(){
+    const fight=run.bossBoard?.current;
+    if(fight?.phaseOneMs===null&&fight.wave===run.wave&&!fight.clearMs&&Number.isFinite(fight.elapsed)){
+      fight.phaseOneMs=Math.round(fight.elapsed*1000);
+    }
+  }
+  function phaseStatus(){
+    const fight=run.bossBoard?.current;
+    if(!Number.isFinite(fight?.elapsed)||fight.wave!==run.wave||fight.clearMs||!eligible())return '';
+    const ms=Math.round(fight.elapsed*1000);
+    if(!phaseMs(fight.phaseOneMs,ms))return '';
+    const phase=fight.phaseOneMs===null?'I':'II';
+    const elapsed=timer(ms-(fight.phaseOneMs??0)).slice(0,-2);
+    return `${bossName(modes[runMode()],fight.index)} · Phase ${phase} ${elapsed}`;
+  }
+  // Keep the two phases from the same clear. Taking independent minima
+  // would display an impossible total after a replay or a cloud merge.
+  function personalSplit(index,ms){
+    const splits=run.bossBoard?.splits;
+    if(!splits)return;
+    const rows=online?[splits[seatForProfile()]]:splits;
+    for(const row of rows)if(hasSplit(row?.[index],ms))return row[index];
+  }
   function personalRunTimes(){
     const best=run.bossBoard?.best;
     if(!best)return;
@@ -110,9 +183,18 @@ globalThis.kotatoCharts=(()=>{
     let changed=false;
     for(let i=0;i<4;i++){
       const ms=times[i],key=keyFor(i);
-      if(!validMs(ms)||ms>=(save.bossTimes?.[key]??Infinity))continue;
-      save.bossTimes={...save.bossTimes,[key]:ms};
-      changed=true;
+      const previous=save.bossTimes?.[key]??Infinity;
+      if(!validMs(ms)||ms>previous)continue;
+      const split=personalSplit(i,ms);
+      if(ms<previous){
+        save.bossTimes={...save.bossTimes,[key]:ms};
+        if(save.bossSplits?.[key])delete save.bossSplits[key];
+        changed=true;
+      }
+      if(split&&!hasSplit(save.bossSplits?.[key],ms)){
+        save.bossSplits={...save.bossSplits,[key]:[...split]};
+        changed=true;
+      }
     }
     if(changed)persist();
   }
@@ -129,11 +211,25 @@ globalThis.kotatoCharts=(()=>{
       if(p.eliminated||p.hp<=0)continue;
       fight.survivors.push(seat);
       const times=board.best[seat]??={};
-      times[fight.index]=Math.min(times[fight.index]??Infinity,ms);
+      const index=fight.index;
+      if(ms>(times[index]??Infinity))continue;
+      times[index]=ms;
+      if(phaseMs(fight.phaseOneMs,ms)){
+        board.splits??=[];
+        const splits=board.splits[seat]??={};
+        if(!hasSplit(splits[index],ms))splits[index]=[ms,fight.phaseOneMs];
+      }
     }
     // Transmit only per-seat minima from this run so a guest can catch up
     // after a reconnect, even if another wave has already started.
     claimBests();
+  }
+  function splitMarkup(ms,pair,done=true){
+    if(!hasSplit(pair,ms))return '';
+    const first=pair[1];
+    const cell=(phase,value,active)=>`<div${active?' class="split-live"':''}><span>Phase ${phase}${active?' · Live':''}</span><b>${value}</b></div>`;
+    const second=first===null?(done?'Skipped':'—'):timer(ms-first);
+    return `<div class="boss-splits">${cell('I',timer(first??ms),!done&&first===null)}${cell('II',second,!done&&first!==null)}</div>`;
   }
   function timeMarkup(final){
     const fight=run.bossBoard?.current;
@@ -144,7 +240,8 @@ globalThis.kotatoCharts=(()=>{
     if(final){
       const times=personalRunTimes();
       if(!times)return '';
-      const rows=bossTypes.map((_,i)=>validMs(times[i])?row(bossName(mode,i),times[i],save.bossTimes?.[keyFor(i)]===times[i]):'').join('');
+      const rows=bossTypes.map((_,i)=>validMs(times[i])?
+        row(bossName(mode,i),times[i],save.bossTimes?.[keyFor(i)]===times[i])+splitMarkup(times[i],personalSplit(i,times[i])):'').join('');
       return rows?`<div class="boss-run-times"><h5>Fastest this run · ${label}</h5>${rows}</div>`:'';
     }
     if(!Number.isFinite(fight?.elapsed))return '';
@@ -152,8 +249,10 @@ globalThis.kotatoCharts=(()=>{
     const cleared=validMs(fight.clearMs);
     const mine=cleared&&(online?fight.survivors?.includes(seatForProfile()):fight.survivors?.length);
     const personal=mine&&fight.clearMs===best;
-    return `<div class="boss-run-times"><h5>${label}</h5>${row(cleared?'Defeated':'Fight time',cleared?fight.clearMs:Math.round(fight.elapsed*1000),personal)}
-      ${!personal&&validMs(best)?row('Personal best',best,false):''}</div>`;
+    const ms=cleared?fight.clearMs:Math.round(fight.elapsed*1000);
+    return `<div class="boss-run-times"><h5>${label}</h5>${row(cleared?'Defeated':'Fight time',ms,personal)}
+      ${splitMarkup(ms,[ms,fight.phaseOneMs],cleared)}
+      ${!personal&&validMs(best)?row('Personal best',best,false)+splitMarkup(best,save.bossSplits?.[keyFor(fight.index)]):''}</div>`;
   }
   function bossBests(){
     const groups=[];
@@ -162,8 +261,8 @@ globalThis.kotatoCharts=(()=>{
       for(const [mode,label] of Object.entries(modeNames)){
         for(let n=1;n<=4;n++){
           const entries=bossTypes.map((_,i)=>{
-            const ms=save.bossTimes?.[mode+difficulty+n+i];
-            return validMs(ms)?`<div class="boss-clock"><span>${bossName(mode,i)}</span><b>${timer(ms)}</b></div>`:'';
+            const key=mode+difficulty+n+i,ms=save.bossTimes?.[key];
+            return validMs(ms)?`<div class="boss-clock"><span>${bossName(mode,i)}</span><b>${timer(ms)}</b></div>${splitMarkup(ms,save.bossSplits?.[key])}`:'';
           }).join('');
           if(entries)lines.push(`<section><h4>${label} · ${party(n)}</h4>${entries}</section>`);
         }
@@ -172,8 +271,10 @@ globalThis.kotatoCharts=(()=>{
     }
     const tally=groups.length?groups.length+' / '+difficulties.length+' difficulties':'No times yet';
     return `<details class="boss-bests"><summary>Boss bests <span>${tally}</span></summary>
-      <p>Survive a boss fight to save your fastest time. The clock starts when the boss spawns and stops when the last boss falls. Pauses don’t count.</p>
-      ${groups.join('')}<p>Practice, Competitive, Weekly Cup and custom rules don’t set times.</p></details>`;
+      <p>Survive from the first boss spawn to the last defeat. Pauses don’t count.</p>
+      ${groups.join('')}
+      <p>Phase II starts when a boss survives a hit below half health. In a pair, the first boss to cross that mark starts Phase II for both.</p>
+      <p>Practice, Competitive, Weekly Cup and custom rules don’t set times.</p></details>`;
   }
   function bossHit(enemy,player,weaponId,dealt){
     const seat=run.team.indexOf(player);
@@ -237,5 +338,5 @@ globalThis.kotatoCharts=(()=>{
       return `<details class="weapon-summary"><summary>${playerTag}Weapon stats ${accuracy}</summary>${chart(data)}</details>`;
     }).join('');
   }
-  return {snapshot,live,movie,results,bossStart,bossHit,bossPanel,bossDefeated,claimBests,bossBests};
+  return {courseRows,courseCompare,snapshot,live,movie,results,bossStart,bossPhaseTwo,phaseStatus,bossHit,bossPanel,bossDefeated,claimBests,bossBests};
 })();

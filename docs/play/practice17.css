@@ -52,6 +52,23 @@
 }
 .course-score strong { overflow-wrap:anywhere; }
 .course-score b { color:#beea85;text-align:right; }
+.ghost-controls {
+  display:flex;align-items:center;gap:10px;grid-column:1/-1;padding-top:8px;
+  border-top:1px solid #77725470;
+}
+.target-course .ghost-controls button {
+  flex:0 0 auto;width:auto;padding:6px 11px;min-height:44px;
+  color:#dfdbc7;font-size:14px;background:#24261f;border:1px solid #7f8069;
+}
+.target-course .ghost-controls button[aria-pressed="true"] {
+  color:#a2f9ed;background:#1b3835;border-color:#77c4b7;
+}
+.ghost-controls button::before {
+  content:"";display:inline-block;width:10px;height:10px;border:2px dashed currentColor;
+  margin-right:6px;border-radius:50%;vertical-align:-2px;
+}
+.ghost-controls small,.course-score .ghost-result { font-size:14px;line-height:1.3;color:#e3e5d6; }
+.course-score .ghost-result { grid-column:1/-1;color:#9deee1; }
 @media (max-width:640px){
   .target-course { grid-template-columns:1fr; }
   .target-course button { width:100%; }

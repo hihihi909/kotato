@@ -410,6 +410,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [29,'Race your ghost','Run Moving targets twice with the same kit to race your best round. Compare weapon accuracy and see how long each boss phase takes. After wave 3 on Normal and above, monsters move faster and give you less time between attacks.'],
       [28,'Beat your best','Test your accuracy on moving targets in Practice. Remap controller buttons in Controls and compare boss times in Achievements. From wave 4 on Normal and above, packs close in faster and bosses fire more often.'],
       [27,'Pick your shot','Fast targets can dodge. Adjust your sight in Controls, cycle with the bumpers and check boss damage in Stats. Watch for Razorwing, Ember Smith and Thornburst in the later waves.'],
       [26,'Focus fire','Tap or click a monster to concentrate fire. Gold means a weapon can reach it. Tap again or tap the ground to clear your target. Expect faster packs, pincer attacks and tougher bosses from wave 4 onward. Scout keeps its gentler pace.'],
@@ -428,7 +429,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v28')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v29')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

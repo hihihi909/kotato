@@ -27,6 +27,10 @@ Apple’s [App privacy details](https://developer.apple.com/app-store/app-privac
 - **Contact and policy.** Add a monitored private support and privacy channel to [player support](https://hihihi909.github.io/kotato/support/) and identify the responsible publisher in the [privacy policy](https://hihihi909.github.io/kotato/privacy/). Verify both links from the signed app. Determine whether public bug reports or other support channels warrant a Customer Support disclosure. Do not request personal details in public issues.
 - **Final review.** Review the archive’s privacy report and all included SDKs. Compare it with the live policy and the [App Store Connect answers](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/). Check the intended audience, age rating and distribution territories before submission. Revisit disclosures when online or storage behavior changes.
 
+## Build 29
+
+Practice ghosts store movement and hit counts for up to eight loadouts on this device. Players can turn them off at the bench. Phase times sync with boss records. Players in an online practice room can see round scores and per-weapon accuracy.
+
 ## Build 28
 
 Boss fight times can sync with player profiles. Review those times alongside other gameplay data. Online rooms share accuracy scores for the practice round. Controller layouts stay on the device.
