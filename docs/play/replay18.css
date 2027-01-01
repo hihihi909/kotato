@@ -78,3 +78,62 @@
 @media(max-width:390px){
   .clip-banner button {flex:1;white-space:nowrap}
 }
+
+/* Keep both recordings in view, even on a narrow portrait screen. */
+.movie-clip [data-compare] {
+  display:flex;align-items:center;gap:8px;width:100%;margin:0 0 14px;min-height:46px;
+  padding:10px 12px;color:#ffe3ae;background:linear-gradient(115deg,#423520,#27291c);
+  border-color:#a78551;box-shadow:inset 4px 0 #eebb65;text-align:left
+}
+.movie-clip [data-compare] svg {width:23px;height:23px;flex:none}
+.movie-clip [data-compare] span {margin-left:auto;font-weight:600;font-size:13px;color:#fff6dd}
+.versus {container-type:inline-size;min-width:0}
+.versus-head {display:flex;align-items:center;justify-content:space-between;gap:8px 2px;flex-wrap:wrap;margin-bottom:10px}
+.versus .versus-head h4 {margin:0;font-size:17px;color:#ffe0af}
+.versus-head button {padding:8px 10px;font-size:14px;min-height:42px}
+.versus-head button[aria-pressed="true"] {color:#fff0c0;background:#55401f;border-color:#dfa052}
+.versus-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.versus-lane {
+  --lane:#8beace;--line:#406b5b;display:grid;gap:5px;min-width:0;
+  color:var(--lane);background:#16211c;border:1px solid var(--line);border-radius:9px;padding:9px
+}
+.versus-lane+.versus-lane {--lane:#ffc083;--line:#875935;background:#291f17}
+@supports (grid-template-rows:subgrid) {
+  .versus-lane {grid-row:span 7;grid-template-rows:subgrid}
+}
+.versus-lane label {display:grid;align-items:center;gap:7px;grid-template-columns:auto minmax(0,1fr)}
+.versus-lane label span {display:none}
+.versus-lane label b {
+  display:grid;place-items:center;width:23px;height:23px;font-size:15px;
+  color:#171b17;background:var(--lane);border-radius:5px
+}
+.versus-lane select {
+  border:1px solid var(--line);color:#f9f6db;background:#12150f;cursor:pointer;
+  min-width:0;width:100%;min-height:42px;border-radius:5px;font:560 14px/1.3 system-ui,sans-serif;
+  padding:6px 4px;text-overflow:ellipsis
+}
+.versus-lane strong {font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.versus-lane small,.versus>small {font:500 13px/1.35 system-ui,sans-serif;color:#e5e0ce;overflow-wrap:anywhere}
+.versus-lane .clip-stage {border-color:var(--line);border-radius:5px;align-self:stretch;min-width:0}
+.versus-lane .clip-stage :is(video,img) {max-height:38dvh;min-width:0}
+.versus-meter {height:4px;background:#070c08;border-radius:3px;overflow:hidden}
+.versus-meter i {display:block;height:100%;background:var(--lane)}
+.versus-score {display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap;font-weight:700;font-variant-numeric:tabular-nums}
+.versus .clip-controls {margin:5px 0 9px}
+@container (max-width:450px) {
+  .versus-grid {column-gap:5px}
+  .versus-lane {padding:6px}
+  .versus-lane label {gap:3px;position:relative}
+  .versus-lane label b {font-size:13px;width:19px;height:21px}
+  .versus-lane strong {font-size:14px}
+  .versus-lane small,.versus-score {font-size:12px}
+  .versus-head button {font-size:13px;padding:6px 8px}
+  .versus .versus-head h4 {font-size:15px}
+  .versus-lane label span {
+    display:block;position:absolute;pointer-events:none;left:26px;color:#f9f6db;
+    font:600 13px/1.3 system-ui,sans-serif
+  }
+  .versus-lane label:after {content:'⌄';position:absolute;right:5px;pointer-events:none;color:#f9f6db}
+  .versus-lane select {appearance:none;color:transparent;font-size:16px}
+  .versus-lane option {color:#f9f6db}
+}

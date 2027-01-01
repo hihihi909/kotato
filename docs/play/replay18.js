@@ -272,6 +272,7 @@ globalThis.kotatoReplay=(()=>{
     if(start<0||end<start)return;
     const from=frames[start],to=frames[end],phase=b.phase-shift;
     return {wave:b.wave,types:b.types,start,end,from,to,
+      entry:b.start-shift>=from&&b.start-shift<to?b.start-shift-from:null,
       phase:phase>from&&phase<to?phase-from:null};
   }
   function saveClip(s,id,movie){
@@ -364,23 +365,9 @@ globalThis.kotatoReplay=(()=>{
     else abandon();
   }
   const bossName=b=>b.types.map(type=>waveIntroductions.find(e=>e.type===type)?.name??'Boss').join(' + ');
-  function player(box,clip,boss,back,record){
-    const strip=!!clip.frames, offset=boss?.from??0, first=boss?.start??0;
-    const duration=Math.max(100,boss?boss.to-offset:clip.ms);
-    const recorded=strip?clip.frames.map(f=>f[0]):clip.times;
-    const times=boss?recorded.slice(first,boss.end+1).map(ms=>ms-offset):recorded;
-    // Older native clips have no capture timeline. Use the original target
-    // rate and label the estimates rather than inventing exact frame numbers.
-    const count=times?.length||Math.ceil(duration*24/1000);
-    const at=i=>times?.[i]??i*1000/24;
+  function transport(duration){
     const stepIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4v16l12-8zM17 4h3v16h-3z"/></svg>';
-    const title=boss?`${bossName(boss)} · Wave ${boss.wave}`:'Final wave';
-    box.innerHTML=`${record?`<div class="best-caption"><strong>Personal best · ${record.time}</strong>
-      <span>${record.category} · ${record.partial?'Partial clip':'Recorded highlight'}</span></div>`:''}
-      ${boss?`<div class="boss-clip-head"><b>${title}</b>
-      ${boss.phase!==null?`<button data-phase>Jump to phase 2</button>`:''}</div>`:''}
-      <div class="clip-stage">${strip?`<img alt="${title} replay">`:`<video muted playsinline preload="metadata" aria-label="${title} replay"></video>`}</div>
-      <div class="clip-controls" role="group" aria-label="Replay controls">
+    return `<div class="clip-controls" role="group" aria-label="Replay controls">
         <div class="clip-timeline">
           <output aria-live="off">0:00.00</output>
           <input type="range" min="0" max="${Math.ceil(duration)}" value="0" step="1" aria-label="Replay position">
@@ -393,7 +380,228 @@ globalThis.kotatoReplay=(()=>{
           <button data-rate title="Playback speed" aria-label="Playback speed, 1×">1×</button>
           <button data-hide aria-label="Close replay" title="Close replay"><span>Close</span><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><path d="M3 3l14 14M3 17L17 3" stroke="currentColor" stroke-width="3"/></svg></button>
         </div>
-      </div>
+      </div>`;
+  }
+  // A comparison never loads the whole library. Only the two clips selected
+  // from this profile's Movie IDs and personal records are read into memory.
+  function pairsFor(all,movie,records){
+    const mine=save.movies??[],byId=new Map(records.map(row=>[row.id,row]));
+    const rows=[];
+    for(const row of all){
+      const index=mine.findIndex(m=>m.id===row.movie);
+      const label=byId.get(row.id)?.label;
+      if(index<0&&!label)continue;
+      if(row.best&&row.best.owner!==kotatoAccount.checkpointOwner)continue;
+      const b=row.boss;
+      if(!(b.to>b.from&&b.end>b.start)||rows.some(r=>r.id===row.id))continue;
+      const run=index>=0?mine[index]:null;
+      const tag=run?'Run '+(index+1):'Best';
+      const who=run?classes[run.avatar]?.name:null;
+      const date=new Date(row.at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      const caption=['Wave '+b.wave,date,who,run?difficulties[run.difficulty]?.name:label?.category].filter(Boolean).join(' · ');
+      rows.push({id:row.id,boss:b,movie:row.movie,record:label?row.best:null,
+        title:bossName(b),tag,caption,highlight:label?.time,selected:row.movie===movie?.id});
+    }
+    return rows.sort((a,b)=>Number(b.selected)-Number(a.selected));
+  }
+  function defaultPair(rows){
+    for(let i=0;i<rows.length;i++){
+      const j=rows.findIndex((b,k)=>k!==i&&rows[i].title===b.title);
+      if(j>=0)return [i,j];
+    }
+    return [0,1];
+  }
+  function compareAvailable(row){
+    return !!((row.movie&&save.movies?.some(m=>m.id===row.movie))||currentLabel(row.record));
+  }
+  async function loadPair(box,rows,indices,back,phase=false){
+    close();
+    const version=generation,owner=kotatoAccount.checkpointOwner;
+    const current=()=>version===generation&&mode==='movie'&&owner===kotatoAccount.checkpointOwner;
+    const selected=indices.map(i=>rows[i]);
+    if(!selected.every(compareAvailable))return back();
+    box.innerHTML='<p role="status">Loading both fights…</p>';
+    const clips=await Promise.all(selected.map(row=>read(row.id)));
+    if(!current())return;
+    if(!selected.every(compareAvailable)||clips.some(c=>!c?.boss||!c.data)){
+      box.innerHTML='<p role="status">One recording is no longer on this device.</p><button data-hide>Back to Movie</button>';
+      box.querySelector('[data-hide]').onclick=()=>{close();show('movie')};
+      return;
+    }
+    const options=rows.map((r,i)=>`<option value="${i}">${r.tag} · W${r.boss.wave} · ${r.title}</option>`).join('');
+    const hasPhase=clips.every(c=>c.boss.phase!=null);
+    const fromBoss=clips.every(c=>c.boss.entry!=null);
+    const tracks=clips.map((clip,i)=>{
+      const b=clip.boss,strip=!!clip.frames;
+      const start=b.from+(phase?b.phase:fromBoss?b.entry:0);
+      const times=strip?clip.frames.map(f=>f[0]):clip.times;
+      const duration=b.to-start;
+      const row=selected[i];
+      const letter=i?'B':'A';
+      const desc=`${letter} · ${row.title} · Wave ${b.wave}`;
+      const markup=`<div class="versus-lane">
+        <label><b>${letter}</b><span>${row.tag}</span><select data-pick="${i}" aria-label="Fight ${letter}">${options}</select></label>
+        <strong>${row.title}</strong><small>${row.caption}</small>
+        <div class="clip-stage">${strip?`<img data-track="${i}" alt="${desc}">`:`<video data-track="${i}" playsinline muted preload="auto" aria-label="${desc}"></video>`}</div>
+        <div class="versus-meter"><i data-meter="${i}"></i></div>
+        <div class="versus-score"><span data-elapsed="${i}"></span><span data-state="${i}"></span></div>
+        ${row.highlight?`<small>Best ${row.highlight}${row.record.partial?' · Partial':''}</small>`:''}
+      </div>`;
+      return {start,duration,times,strip,markup,clip,b,frame:-1};
+    });
+    const duration=Math.max(...tracks.map(t=>t.duration));
+    // Use captured times to step either lane when it changes. Older native
+    // videos without an index use nominal 24 fps steps between seeks.
+    const frames=[...new Set([0,...tracks.flatMap(t=>t.times?
+      t.times.slice(t.b.start,t.b.end+1).map(ms=>ms-t.start).filter(ms=>ms>0):
+      Array.from({length:Math.ceil(t.duration*24/1000)},(_,i)=>i*1000/24)),duration])].sort((a,b)=>a-b);
+    box.innerHTML=`<section class="versus">
+      <div class="versus-head"><h4>Compare boss fights</h4>
+      ${hasPhase?`<button data-align aria-pressed="${phase}">${phase?'Reset to start':'Align phase 2'}</button>`:''}</div>
+      <div class="versus-grid">${tracks.map(t=>t.markup).join('')}</div>
+      ${transport(duration)}
+      <small role="status">${phase?'Both clips start at phase 2.':fromBoss?'Aligned at first boss sighting.':'Aligned at highlight start.'} Timers show recorded footage.</small>
+      </section>`;
+    const get=s=>box.querySelector(s);
+    const button=get('[data-play]'),rate=get('[data-rate]'),seek=get('input'),clock=get('output');
+    const prev=get('[data-prev]'),next=get('[data-next]'),counter=get('[data-frame]'),status=get('[role="status"]');
+    const videos=tracks.filter(t=>!t.strip);
+    let pos=0,frame=0,speed=1,playing=false,last=0,raf,closed=false;
+    function release(t){
+      if(t.url)URL.revokeObjectURL(t.url);
+      t.url=null;
+    }
+    // One clock for both tracks. Correct a drifting video against that clock,
+    // but don't force a decoder seek on every paint or while one is pending.
+    function render(seeking=false){
+      clock.textContent=preciseTime(pos)+' / '+preciseTime(duration);
+      seek.value=String(Math.round(pos));
+      seek.setAttribute?.('aria-valuetext',clock.textContent);
+      while(frame&&frames[frame]>pos)frame--;
+      while(frame+1<frames.length&&frames[frame+1]<=pos)frame++;
+      prev.disabled=pos<=0;next.disabled=pos>=duration;
+      counter.textContent='Step '+(frame+1)+' / '+frames.length;
+      for(const t of tracks){
+        const age=Math.min(pos,t.duration),at=t.start+age,done=age>=t.duration;
+        t.meter.style.width=(100*age/t.duration)+'%';
+        t.elapsed.textContent=preciseTime(age);
+        t.state.textContent=done?'End':t.b.phase!=null&&at>=t.b.from+t.b.phase?'Phase 2':'';
+        if(t.strip){
+          let i=Math.max(t.b.start,t.frame);
+          while(i>t.b.start&&t.times[i]-t.start>age)i--;
+          while(i<t.b.end&&t.times[i+1]-t.start<=age)i++;
+          if(t.frame===i)continue;
+          t.frame=i;
+          const [,a,b]=t.clip.frames[i];release(t);
+          t.url=URL.createObjectURL(t.clip.data.slice(a,b,'image/jpeg'));
+          t.media.src=t.url;
+        }else if(t.media.readyState){
+          if(done)t.media.pause();
+          if(seeking||(!t.media.seeking&&Math.abs(t.media.currentTime*1000-at)>90))
+            t.media.currentTime=at/1000;
+        }
+      }
+    }
+    function pausePair(){
+      playing=false;cancelAnimationFrame(raf);
+      for(const {media} of videos)media.pause();
+      button.textContent=pos>=duration?'Replay':'Play';
+    }
+    function step(now){
+      if(!playing||closed)return;
+      if(!current()||!selected.every(compareAvailable)){close();box.innerHTML='';return;}
+      if(document.hidden){pausePair();return;}
+      if(videos.every(t=>pos>=t.duration||t.media.ended||t.media.readyState>=2&&!t.media.seeking))
+        pos=Math.min(duration,pos+Math.max(0,now-last)*speed);
+      last=now;
+      render();
+      if(pos>=duration){pausePair();return;}
+      raf=requestAnimationFrame(step);
+    }
+    function start(){
+      if(closed)return;
+      if(pos>=duration){pos=frame=0;render(true);}
+      playing=true;last=performance.now();button.textContent='Pause';
+      for(const t of videos){
+        if(pos>=t.duration)continue;
+        t.media.playbackRate=speed;
+        t.media.play().catch(()=>{
+          if(!closed&&playing&&t.media.paused&&pos<t.duration){
+            pausePair();status.textContent='Press Play to start both recordings.';
+          }
+        });
+      }
+      raf=requestAnimationFrame(step);
+    }
+    function jump(ms){
+      pos=Math.min(duration,Math.max(0,ms));pausePair();render(true);
+    }
+    function advance(dir){
+      const target=dir<0&&frames[frame]<pos?frame:frame+dir;
+      if(target>=0&&target<frames.length)jump(frames[target]);
+    }
+    dismiss=()=>{
+      closed=true;pausePair();box.onkeydown=null;
+      for(const t of tracks){
+        t.media.onloadedmetadata=t.media.onerror=null;
+        t.media.removeAttribute('src');release(t);
+      }
+    };
+    for(const [i,t] of tracks.entries()){
+      t.media=get('[data-track="'+i+'"]');t.elapsed=get('[data-elapsed="'+i+'"]');
+      t.state=get('[data-state="'+i+'"]');t.meter=get('[data-meter="'+i+'"]');
+      const pick=get('[data-pick="'+i+'"]');
+      pick.value=String(indices[i]);
+      pick.onchange=()=>{
+        const choice=Number(pick.value);
+        if(!rows[choice]||choice===indices[i])return;
+        const pair=indices.slice();
+        if(choice===pair[1-i])pair[1-i]=indices[i];
+        pair[i]=choice;
+        return loadPair(box,rows,pair,back);
+      };
+      if(!t.strip){
+        t.media.muted=true;t.media.playsInline=true;
+        t.media.onloadedmetadata=()=>{t.media.currentTime=(t.start+Math.min(pos,t.duration))/1000};
+        t.media.onerror=()=>{pausePair();status.textContent='This browser cannot play one of these recordings.'};
+        t.url=URL.createObjectURL(t.clip.data);t.media.src=t.url;
+      }
+    }
+    get('[data-hide]').onclick=()=>{close();back()};
+    if(hasPhase)get('[data-align]').onclick=()=>loadPair(box,rows,indices,back,!phase);
+    button.onclick=()=>playing?pausePair():start();
+    rate.onclick=()=>{
+      speed=speed===1?.5:speed===.5?2:1;
+      rate.textContent=speed+'×';rate.setAttribute?.('aria-label','Playback speed, '+rate.textContent);
+      for(const t of videos)t.media.playbackRate=speed;
+    };
+    seek.oninput=()=>jump(Number(seek.value));
+    prev.onclick=()=>advance(-1);next.onclick=()=>advance(1);
+    box.onkeydown=event=>{
+      if(event.target.tagName==='SELECT'||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();advance(event.key==='ArrowLeft'?-1:1);
+    };
+    button.focus?.({preventScroll:true});
+    box.scrollIntoView?.({block:'nearest'});
+    render(true);start();
+  }
+  function player(box,clip,boss,back,record){
+    const strip=!!clip.frames, offset=boss?.from??0, first=boss?.start??0;
+    const duration=Math.max(100,boss?boss.to-offset:clip.ms);
+    const recorded=strip?clip.frames.map(f=>f[0]):clip.times;
+    const times=boss?recorded?.slice(first,boss.end+1).map(ms=>ms-offset):recorded;
+    // Older native clips have no capture timeline. Use the original target
+    // rate and label the estimates rather than inventing exact frame numbers.
+    const count=times?.length||Math.ceil(duration*24/1000);
+    const at=i=>times?.[i]??i*1000/24;
+    const title=boss?`${bossName(boss)} · Wave ${boss.wave}`:'Final wave';
+    box.innerHTML=`${record?`<div class="best-caption"><strong>Personal best · ${record.time}</strong>
+      <span>${record.category} · ${record.partial?'Partial clip':'Recorded highlight'}</span></div>`:''}
+      ${boss?`<div class="boss-clip-head"><b>${title}</b>
+      ${boss.phase!==null?`<button data-phase>Jump to phase 2</button>`:''}</div>`:''}
+      <div class="clip-stage">${strip?`<img alt="${title} replay">`:`<video muted playsinline preload="metadata" aria-label="${title} replay"></video>`}</div>
+      ${transport(duration)}
       <small role="status">${clip.temporary?'Temporary clip · Device storage unavailable':(boss?'Boss fight':'Final wave')+' · Saved on this device'}</small>`;
     const media=box.querySelector(strip?'img':'video'),button=box.querySelector('[data-play]');
     const rate=box.querySelector('[data-rate]'),seek=box.querySelector('input'),clock=box.querySelector('output');
@@ -503,7 +711,7 @@ globalThis.kotatoReplay=(()=>{
   const bestHint=()=>!Object.keys(save.bossTimes??{}).length?'':enabled?
     'Match or beat a boss time here to record a personal best. Clips stay on this device.':
     'To save boss replays, turn recording on in Settings → Display & power.';
-  function offer(box,clip,chapters,records){
+  function offer(box,clip,chapters,records,pairs){
     const glyph='<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M2 5 11 9 16 3 21 9 30 5 26 20 21 27H11L6 20Z" fill="#251d1a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path fill="currentColor" d="m9 13 6 3-1 3-4-1zm14 0-6 3 1 3 4-1zM13 22h6v3h-6z"/></svg>';
     const rows=chapters.map(({boss:b},i)=>`<button data-boss-clip="${i}" aria-label="Play ${bossName(b)} on wave ${b.wave}">
       ${glyph}<span><strong>${bossName(b)}</strong><small>Wave ${b.wave} · ${time(Math.max(1000,b.to-b.from))}${b.phase!==null?' · 2 phases':''}</small></span>
@@ -519,7 +727,14 @@ globalThis.kotatoReplay=(()=>{
       (clip?`<div class="clip-banner"><div><small>Final wave · ${time(clip.ms)}</small>
       <b>${clip.temporary?'Saved for this visit':'On this device'}</b></div><button class="primary" data-watch>Watch replay</button></div>`:'')+
       (rows?`<div class="boss-clips"><h4>Boss battles</h4>${rows}</div>`:'');
-    const back=()=>offer(box,clip,chapters,records.filter(row=>currentLabel(row.best)));
+    const available=pairs.filter(compareAvailable);
+    const back=()=>offer(box,clip,chapters,records.filter(row=>currentLabel(row.best)),available);
+    if(available.length>=2){
+      box.innerHTML='<button data-compare><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="8" height="14" rx="2"/><rect x="14" y="5" width="8" height="14" rx="2"/></svg>Compare boss fights <span>'+available.length+' clips</span></button>'+box.innerHTML;
+      box.querySelector('[data-compare]').onclick=()=>loadPair(box,available,defaultPair(available),back);
+    }else if(available.length===1){
+      box.innerHTML+='<p class="best-hint">Record one more boss fight to compare two clips side by side.</p>';
+    }
     if(clip)box.querySelector('[data-watch]').onclick=()=>{close();player(box,clip,null,back)};
     const link=(row,i,record=false)=>{
       const control=box.querySelector(`[data-${record?'best':'boss'}-clip="${i}"]`);
@@ -556,7 +771,8 @@ globalThis.kotatoReplay=(()=>{
       button.append(badge);
     }
     const records=fastest(all);
-    if(clip||battles.length||records.length)offer(box,clip,battles,records);
+    const pairs=pairsFor(all,movie,records);
+    if(clip||battles.length||records.length||pairs.length>=2)offer(box,clip,battles,records,pairs);
     else box.textContent=bestHint()||(movie?'No clip on this device. Replays stay in the app or browser where you played.':'');
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

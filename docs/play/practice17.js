@@ -217,31 +217,39 @@ globalThis.kotatoPractice = (() => {
   const newSeed=()=>1+Math.floor(Math.random()*1048575);
   const validGoal=hits=>Number.isInteger(hits)&&hits>=0&&hits<=63;
   const targetText=hits=>(hits===63?'Match ':'Beat ')+hits+(hits===1?' hit':' hits');
+  // K31 keeps K30 target motion and changes the start position. A room
+  // uses the host's UTC day, including through midnight. No network lookup.
+  const utcDay=()=>Math.floor(Date.now()/86400000);
+  const dailySeed=day=>1+(day*7919+301001)%1048575;
+  const validDay=day=>Number.isInteger(day)&&day>=0&&day<=100000000;
+  const fixedGear=kind=>kind==='challenge'||kind==='daily';
   function courseSetup(){
     const s=run.courseSetup;
+    if(s?.mode==='daily'&&validDay(s.day)&&s.seed===dailySeed(s.day)&&s.goal===52)return s;
     if(Number.isInteger(s?.seed)&&s.seed>0&&s.seed<=1048575&&
        (s.mode==='shuffle'||s.mode==='challenge'&&validGoal(s.goal)))return s;
     return {mode:'classic'};
   }
-  function challengeCode(seed,hits){
+  function challengeCode(seed,hits,version){
     const track=[15,10,5,0].map(shift=>alphabet[(seed>>shift)&31]).join('');
     const score=String(hits).padStart(2,'0');
-    let check=0;
+    // Preserve the original K30 checksum and catch a mistyped version.
+    let check=version===31?1:0;
     for(const c of track+score)check=(check*3+alphabet.indexOf(c))%32;
-    return 'K30-'+track+'-'+score+alphabet[check];
+    return (version===31?'K31-':'K30-')+track+'-'+score+alphabet[check];
   }
   function parseCode(value){
     const raw=String(value).trim().toUpperCase().replace(/[\s‐‑–-]/g,'');
-    if(!/^K30[A-Z0-9]{4}[0-9]{2}[A-Z0-9]$/.test(raw))return;
+    if(!/^K3[01][A-Z0-9]{4}[0-9]{2}[A-Z0-9]$/.test(raw))return;
     let seed=0;
     for(const c of raw.slice(3,7)){
       const digit=alphabet.indexOf(c);
       if(digit===-1)return;
       seed=seed*32+digit;
     }
-    const goal=Number(raw.slice(7,9));
-    if(seed&&validGoal(goal)&&raw===challengeCode(seed,goal).replaceAll('-',''))
-      return {mode:'challenge',seed,goal};
+    const goal=Number(raw.slice(7,9)),version=Number(raw.slice(1,3));
+    if(seed&&validGoal(goal)&&raw===challengeCode(seed,goal,version).replaceAll('-',''))
+      return {mode:'challenge',seed,goal,version};
   }
   async function shareChallenge(action){
     const code=$('course-code'),message=$('course-message');
@@ -262,7 +270,7 @@ globalThis.kotatoPractice = (() => {
   function chooseCourse(action){
     if(mode!=='market'||!isPractice())return;
     const current=courseSetup();
-    if(current.mode==='challenge'&&(action==='copy'||action==='share')){
+    if(fixedGear(current.mode)&&(action==='copy'||action==='share')){
       void shareChallenge(action);
       return;
     }
@@ -273,13 +281,17 @@ globalThis.kotatoPractice = (() => {
       if(current.mode!=='challenge'||!input)return;
       next=parseCode(input.value);
       if(!next){
-        $('course-message').textContent='Check the whole K30 code, including the last letter or number.';
+        $('course-message').textContent='Check the whole K30 or K31 code, including the last letter or number.';
         input.setAttribute('aria-invalid','true');input.focus?.();return;
       }
     }else{
-      if(action===current.mode)return;
+      if(action===current.mode&&(action!=='daily'||current.day===utcDay()))return;
       const kind=action==='new'?current.mode:action;
-      if(kind==='challenge')next={mode:kind,seed:newSeed(),goal:52};
+      if(kind==='daily'){
+        if(action==='new')return;
+        const day=utcDay();
+        next={mode:kind,day,seed:dailySeed(day),goal:52,version:31};
+      }else if(kind==='challenge')next={mode:kind,seed:newSeed(),goal:52};
       else if(kind==='shuffle')next={mode:kind,seed:newSeed()};
       else if(kind!=='classic'||action==='new')return;
     }
@@ -293,28 +305,35 @@ globalThis.kotatoPractice = (() => {
     panel.querySelector('[data-course="'+(action==='load'?'start':action)+'"]')?.focus();
     if(action==='load')$('course-message').textContent='Code loaded. '+targetText(next.goal)+'.';
   }
-  function courseControls(guest){
-    const {mode:kind,seed,goal}=courseSetup();
-    const tabs=guest?'<small class="course-host">Host selected '+(kind==='classic'?'Classic':kind==='shuffle'?'Shuffle':'Challenge')+'</small>':
-      '<div role="group" aria-label="Target pattern" class="course-tabs">'+['Classic','Shuffle','Challenge'].map(name=>
+  function courseControls(guest,log){
+    const {mode:kind,seed,goal,day,version}=courseSetup(),daily=kind==='daily';
+    const names=['Classic','Shuffle','Challenge','Daily'];
+    const tabs=guest?'<small class="course-host">Host selected '+names.find(name=>kind===name.toLowerCase())+'</small>':
+      '<div role="group" aria-label="Target pattern" class="course-tabs">'+names.map(name=>
         `<button data-course="${name.toLowerCase()}" aria-pressed="${kind===name.toLowerCase()}">${name}</button>`).join('')+'</div>';
     if(kind==='classic')return tabs;
     const fresh=guest?'':'<button data-course="new">New pattern</button>';
     if(kind==='shuffle')return tabs+`<div class="course-mix"><small>Surprise turns with your own gear. Try again to repeat this pattern.</small>${fresh}</div>`;
     const seat=online?.role==='host'?0:myMarketSeat(),row=run.courseScores?.[seat];
-    const hasScore=validGoal(row?.hits);
-    const code=challengeCode(seed,hasScore?row.hits:goal);
+    const hits=daily?dailyBest(log,day,seat)?.hits:row?.hits;
+    const hasScore=validGoal(hits),code=challengeCode(seed,hasScore?hits:goal,version);
     const draft=$('course-entry')?.value??'';
-    return tabs+`<div class="course-duel">
-      <div class="course-mix"><b>${targetText(goal)}</b>${fresh}</div>
-      <small>Everyone gets Quarryhand and a Cinder Pistol for this pattern. Your gear returns after the round.</small>
-      <label for="course-code">${hasScore?'Share P'+(seat+1)+' · '+row.hits+' hits':'Share this challenge'}</label>
+    const date=daily?new Date(day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}):'';
+    return tabs+`<div class="course-duel${daily?' course-daily':''}">
+      ${daily?`<div class="daily-line">
+        <div class="daily-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg><b>${date}</b></div>
+        <span>Daily best <strong>${hasScore?hits+' / 63':'—'}</strong></span>
+      </div>
+      <small>${targetText(goal)} with Quarryhand and a Cinder Pistol. New course at 00:00 UTC.</small>`:
+      `<div class="course-mix"><b>${targetText(goal)}</b>${fresh}</div>
+      <small>Everyone gets Quarryhand and a Cinder Pistol for this pattern. Your gear returns after the round.</small>`}
+      <label for="course-code">${daily?(hasScore?'Share '+(online||run.team.length===1?'your':'P'+(seat+1)+'’s')+' daily best':'Share daily course'):hasScore?'Share P'+(seat+1)+' · '+row.hits+' hits':'Share this challenge'}</label>
       <div class="course-code-row">
         <input id="course-code" readonly value="${code}">
         <button data-course="copy">Copy</button>
         ${(navigator.share||globalThis.kotatoShareChallenge)?'<button data-course="share">Share</button>':''}
       </div>
-      ${guest?'':`<div class="course-code-row">
+      ${guest||daily?'':`<div class="course-code-row">
         <input id="course-entry" aria-label="Friend’s challenge code" placeholder="Enter friend’s code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${safe(draft)}">
         <button data-course="load">Load code</button>
       </div>`}
@@ -334,6 +353,12 @@ globalThis.kotatoPractice = (() => {
       Array.isArray(track.frames)&&track.frames.length===(lastFrame+1)*3&&
       track.frames.every((n,i)=>Number.isInteger(n)&&(i%3===2?n>=0&&n<=track.hits:Math.abs(n)<=264));
   }
+  // Daily gear and starts are identical, so a profile carries its record
+  // between solo, host and guest. Couch partners have their own local slots.
+  const dailySlot=i=>online?0:i;
+  function dailyBest(log,day,i){
+    if(log.daily?.day===day)return log.daily.seats[dailySlot(i)];
+  }
   function ghostLog(){
     const owner=kotatoAccount.checkpointOwner;
     if(logbook?.owner===owner)return logbook;
@@ -343,32 +368,46 @@ globalThis.kotatoPractice = (() => {
       const saved=JSON.parse(localStorage.getItem('kotato-ghost-v1-'+owner));
       log.on=saved?.on!==false;
       if(Array.isArray(saved?.tracks))log.tracks=saved.tracks.slice(0,maxTracks).filter(validTrack);
+      if(validDay(saved?.daily?.day)&&Array.isArray(saved.daily.seats)){
+        const seats=saved.daily.seats.slice(0,4).map(row=>{
+          if(!validScore(row)||row.attempts>63)return null;
+          return validTrack(row)?row:{hits:row.hits,attempts:row.attempts};
+        });
+        log.daily={day:saved.daily.day,seats};
+      }
     }catch{}
     return log;
   }
   function saveGhosts(log){
     if(log.owner==='guest')return;
     try{
-      localStorage.setItem('kotato-ghost-v1-'+log.owner,JSON.stringify({on:log.on,tracks:log.tracks}));
+      localStorage.setItem('kotato-ghost-v1-'+log.owner,JSON.stringify({on:log.on,tracks:log.tracks,daily:log.daily}));
       log.temporary=false;
     }catch{log.temporary=true;}
   }
   function racers(log){
     const local=online?.role==='guest'?myMarketSeat():0;
-    const {mode:kind,seed}=courseSetup();
+    const {mode:kind,seed,day,version}=courseSetup();
     return run.team.flatMap((p,i)=>{
       if(p.eliminated||p.hp<=0||(online&&i!==local))return [];
+      if(kind==='daily'){
+        const record=dailyBest(log,day,i);
+        return [{i,key:'daily',day,best:record?.frames?record:null,frames:[]}];
+      }
       // Seat and party size fix the start position. A different potato, item
       // or upgrade gets its own time trial, even with the same gun equipped.
       const gear=kind==='challenge'?[]:[p.profile.name,snapshot(p,false)];
-      const key=JSON.stringify([run.team.length,i,...gear,...(seed?[kind,seed]:[])]);
+      const key=JSON.stringify([run.team.length,i,...gear,...(seed?[kind,seed]:[]),...(version===31?[31]:[])]);
       return [{i,key,best:log.tracks.find(track=>track.key===key),frames:[]}];
     });
   }
   function ghostControls(log){
+    const daily=courseSetup().mode==='daily';
     const records=log.on?racers(log).filter(r=>r.best).map(({i,best})=>
       `${!online&&run.team.length>1?'P'+(i+1)+' ':''}Best · ${best.hits} ${best.hits===1?'hit':'hits'} · ${accuracy(best.hits,best.attempts)}%`):[];
-    const summary=!log.on?'Recording and playback paused.':records.length?
+    const summary=daily?(!log.on?'Ghost paused. Scores still count.':
+      (records.length?'Race your daily best.':'Finish a round to record your ghost.')+(log.temporary?' This visit only.':'')):
+      !log.on?'Recording and playback paused.':records.length?
       records.join('  /  ')+(log.temporary?' · This visit only':''):
       `Race your best for this build ${log.temporary?'this visit':'on this device'}. More hits win. Accuracy breaks ties.`;
     return `<div class="ghost-controls"><button data-course="ghost" aria-pressed="${log.on}">Ghost ${log.on?'on':'off'}</button>
@@ -401,6 +440,36 @@ globalThis.kotatoPractice = (() => {
     if(!run.courseScores)log.results=[];
     const round=race;
     race=null;
+    if(run.courseScores&&courseSetup().mode==='daily'){
+      // A final room score is enough to keep the result. Only save a path
+      // when the client also received the whole round with recording enabled.
+      let changed=false;
+      for(const {i,day} of racers(log)){
+        const row=run.courseScores[i];
+        if(!validScore(row)||row.attempts>63)continue;
+        const {hits,attempts}=row,record=dailyBest(log,day,i);
+        const delta=hits-(record?.hits??0);
+        const faster=!record||delta>0||(!delta&&attempts<record.attempts);
+        const entry=round?.owner===log.owner?round.runners.find(r=>r.day===day&&r.i===i):null;
+        if(round)log.results[i]=!record?'First daily score':faster?'New daily best'+(delta?' · +'+delta:''):
+          delta?(-delta)+' behind daily best':'Matched daily hits';
+        if(!faster&&(delta||attempts!==record.attempts||record.frames))continue;
+        const track={hits,attempts,key:'daily'};
+        if(log.on&&entry?.frames.length&&round.full&&round.time>=courseLength-2){
+          const {frames}=entry;
+          while(frames.length<=lastFrame*3)frames.push(frames.at(-3),frames.at(-2),hits);
+          frames[lastFrame*3+2]=hits;
+          track.frames=frames;
+          if(!validTrack(track))delete track.frames;
+        }
+        if(!faster&&!track.frames)continue;
+        if(log.daily?.day!==day)log.daily={day,seats:[]};
+        log.daily.seats[dailySlot(i)]=track;
+        changed=true;
+      }
+      if(changed)saveGhosts(log);
+      return;
+    }
     if(!round||!run.courseScores||!log.on||round.owner!==log.owner)return;
     let changed=false;
     for(const {i,key,best,frames} of round.runners){
@@ -472,25 +541,25 @@ globalThis.kotatoPractice = (() => {
   function courseCard(){
     const log=ghostLog();
     finishGhosts(log);
-    const {mode:kind,goal}=courseSetup();
+    const {mode:kind,goal,day}=courseSetup(),daily=kind==='daily';
     const waiting=guestsShopping().length,guest=online?.role==='guest';
     const blocked=guest?'Host starts when ready':waiting?`Waiting for ${waiting}`:run.trades?.length?'Finish trades first':'';
     const results=(run.courseScores??[]).map((row,i)=>{
       if(!row)return '';
       const player=run.team[i];
-      const outcome=kind!=='challenge'?'':row.hits>goal?'Challenge beaten · +'+(row.hits-goal):
+      const outcome=!fixedGear(kind)?'':row.hits>goal?(daily?'Daily goal beaten':'Challenge beaten')+' · +'+(row.hits-goal):
         row.hits===goal?'Matched the score':(goal-row.hits)+' short of a tie';
       return `<div class="course-score"><strong>P${i+1} · ${safe(player.nickname||player.profile.name)}</strong>
         <span>${row.hits} / ${row.attempts} hits</span><b>${row.attempts?row.percent+'%':'—'}</b>
         ${outcome?`<small class="course-outcome">${outcome}</small>`:''}
-        ${log.on&&log.results[i]?`<small class="ghost-result">${log.results[i]}</small>`:''}</div>
-        ${kind==='challenge'?'':globalThis.kotatoCharts?.courseCompare?.(row,i)??''}`;
+        ${(daily||log.on)&&log.results[i]?`<small class="ghost-result">${log.results[i]}</small>`:''}</div>
+        ${fixedGear(kind)?'':globalThis.kotatoCharts?.courseCompare?.(row,i)??''}`;
     }).join('');
     return `<section class="target-course">
       <div class="course-copy"><strong>Moving targets · ${courseLength}s</strong>
         <small>${kind==='classic'?'Tap a bullseye to focus fire.':'Watch for sudden reversals.'} All three speed up every 10s.</small></div>
-      ${courseControls(guest)}
-      <button data-course="start" ${blocked?'disabled':''}>${blocked||(results?'Try again':'Start course')}</button>
+      ${courseControls(guest,log)}
+      <button data-course="start" ${blocked?'disabled':''}>${blocked||(daily&&day!==utcDay()?'Today’s course':results?'Try again':'Start course')}</button>
       ${ghostControls(log)}
       ${results?`<div class="course-results" role="status">${results}</div>`:''}
     </section>`;
@@ -502,8 +571,14 @@ globalThis.kotatoPractice = (() => {
     if(mode!=='market'||!isPractice()||!run.practiceReady||online?.role==='guest'||
        guestsShopping().length||run.trades?.length||!run.team.some(p=>!p.eliminated&&p.hp>0))return;
     const center={x:world.w/2,y:world.h/2};
-    const {mode:kind,seed,goal}=courseSetup();
-    const challenge=kind==='challenge';
+    // Crossing midnight never changes a round in progress. Refresh the next
+    // attempt here and let online guests confirm the new route first.
+    if(courseSetup().mode==='daily'&&courseSetup().day!==utcDay()){
+      chooseCourse('daily');
+      if(guestsShopping().length)return;
+    }
+    const {mode:kind,seed,goal,version}=courseSetup();
+    const challenge=fixedGear(kind);
     // Keep the training wave, its shop and earlier combat totals intact.
     const stats=challenge?null:run.team.map(p=>({hp:p.hp,weaponAccuracy:p.weaponAccuracy,weaponDamage:p.weaponDamage,
       damageDealt:p.damageDealt,partialAccuracy:p.partialAccuracy}));
@@ -530,7 +605,7 @@ globalThis.kotatoPractice = (() => {
     globalThis.kotatoWorld?.startWave();
     run.team.forEach((p,i)=>{
       if(p.eliminated||p.hp<=0)return;
-      Object.assign(p,{x:center.x+(challenge?0:(i-(run.team.length-1)/2)*64),y:center.y+65,focusId:0,slowTime:0,
+      Object.assign(p,{x:center.x+(challenge?0:(i-(run.team.length-1)/2)*64),y:center.y+(version===31?-150:65),focusId:0,slowTime:0,
         weaponAccuracy:{},weaponDamage:{},damageDealt:0,partialAccuracy:false});
       p.kit.forEach((slot,j)=>Object.assign(slot,{fireIn:j*.08,heat:0,flash:0}));
     });
@@ -584,7 +659,7 @@ globalThis.kotatoPractice = (() => {
   function courseHud(player,partner){
     if(online?.role==='guest')trackGhosts();
     const stage=run.time>20?'Glide':run.time>10?'Sprint':run.time>0?'Blitz':'Last shots';
-    const label=run.course.challenge?'GOAL '+run.course.goal:run.course.seed?'SHUFFLE':'TARGETS';
+    const label=courseSetup().mode==='daily'?'DAILY '+run.course.goal:run.course.challenge?'GOAL '+run.course.goal:run.course.seed?'SHUFFLE':'TARGETS';
     $('wave').textContent=`${label} · ${stage.toUpperCase()}`;
     if($('wave-threat')){
       $('wave-threat').textContent=ghostPace()||'Tap a bullseye to focus';

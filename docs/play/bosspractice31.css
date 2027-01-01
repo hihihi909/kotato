@@ -1,0 +1,39 @@
+.boss-drill {
+  display:grid;gap:10px;min-width:0;padding:12px;margin:10px 0;
+  color:#f6ecd5;background:linear-gradient(110deg,#393127,#22241f);
+  border:1px solid #936948;border-radius:8px;text-align:left;
+}
+.drill-header,.drill-launch,.drill-outcome {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.drill-header strong { color:#ffbe80;font-size:17px; }
+.drill-header span { font-size:13px;color:#f0d095;font-weight:700; }
+.drill-select { display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr)); }
+.boss-drill .drill-select button {
+  display:grid;gap:3px;justify-items:center;align-content:center;padding:6px 3px 9px;
+  color:#f7eed9;background:radial-gradient(ellipse at 50% 32%,#484e37,#22241d 76%);
+  border:1px solid #776c50;min-width:0;border-radius:6px;box-shadow:none;
+  white-space:normal;font-size:14px;line-height:1.15;overflow-wrap:anywhere;
+}
+.boss-drill .drill-select button:disabled { opacity:1;cursor:default; }
+.boss-drill .drill-select button:not([data-drill]) { background:#201f1b;color:#bfb5a2;border-color:#534b3e; }
+.boss-drill .drill-select button[aria-pressed="true"] {
+  background:radial-gradient(ellipse at 50% 35%,#66472d,#332817 75%);
+  border-color:#ffbe75;color:#ffdc9c;box-shadow:inset 0 -3px #e8a45c;
+}
+.boss-drill .drill-select button:enabled:hover { border-color:#ffcd94; }
+.boss-drill .drill-select canvas,.drill-lock { width:100%;height:64px;display:grid;place-items:center;object-fit:contain; }
+.drill-lock { color:#96896f; }
+.boss-drill small { color:#e2d8c4;font-size:14px;line-height:1.35;font-weight:400; }
+.boss-drill .drill-select small { font-size:12px;color:#c8bda4; }
+.drill-outcome { padding:10px;background:#191c16;color:#f6c384;border-radius:5px;font-size:14px; }
+.drill-outcome span { color:#ece7d5; }
+.drill-launch { padding-top:8px;border-top:1px solid #635142; }
+.drill-launch small { flex:1 1 160px; }
+.boss-drill [data-drill="start"] { padding:8px 18px;min-height:44px;font-size:16px;background:#574028;color:#ffe1ad;border-color:#ecb065; }
+@media(max-width:600px){
+  .boss-drill { padding:10px;gap:8px; }
+  .drill-select { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .boss-drill .drill-select canvas,.drill-lock { height:54px; }
+  .boss-drill [data-drill="start"] { flex:1 0 100%; }
+}

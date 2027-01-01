@@ -411,6 +411,7 @@ globalThis.kotatoPrefs = (() => {
   }
   function versions(){
     const entries=[
+      [31,'Daily targets and boss practice','Play the same 30-second course as your friends each day. Revisit bosses you’ve defeated at the Practice bench. Open Movie to compare two boss replays side by side.'],
       [30,'Take the challenge','In Moving targets, pick Shuffle for surprise turns or Challenge to send a friend the same course and a score to beat. Watch your fastest boss fights in Movie. From wave 4 on Normal and above, swarms close in faster and bosses attack more often.'],
       [29,'Race your ghost','Run Moving targets twice with the same kit to race your best round. Compare weapon accuracy and see how long each boss phase takes. After wave 3 on Normal and above, monsters move faster and give you less time between attacks.'],
       [28,'Beat your best','Test your accuracy on moving targets in Practice. Remap controller buttons in Controls and compare boss times in Achievements. From wave 4 on Normal and above, packs close in faster and bosses fire more often.'],
@@ -431,7 +432,7 @@ globalThis.kotatoPrefs = (() => {
       [14,'Offline play','Install the game for offline play and sync player progress when a connection returns. Discover monsters as you reach their waves.'],
       [13,'Device saves','Play with an account on this device when the cloud is unavailable.']
     ];
-    panel.innerHTML=head('Update history','settings','Kotato · v30')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
+    panel.innerHTML=head('Update history','settings','Kotato · v31')+`<div class="update-log">${entries.map(([id,title,desc])=>`<section><b>v${id}</b><div><h3>${title}</h3><p>${desc}</p></div></section>`).join('')}</div>`;
   }
   function recovery(make) {
     panel.innerHTML=head(make?'Recovery code':'Reset password',make?'profile':'signin','Kotato account')+

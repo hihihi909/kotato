@@ -137,7 +137,7 @@ final class Battlefield: UIViewController, WKNavigationDelegate {
         case "challenge":
             guard presentedViewController == nil, let code = message["value"],
                   code.utf8.count == 12,
-                  code.range(of: "^K30-[0-9A-HJKMNP-TV-Z]{4}-[0-9]{2}[0-9A-HJKMNP-TV-Z]$", options: .regularExpression) != nil else { return }
+                  code.range(of: "^K3[01]-[0-9A-HJKMNP-TV-Z]{4}-[0-9]{2}[0-9A-HJKMNP-TV-Z]$", options: .regularExpression) != nil else { return }
             let challenge = UIActivityViewController(activityItems: [code], applicationActivities: nil)
             challenge.popoverPresentationController?.sourceView = view
             challenge.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)

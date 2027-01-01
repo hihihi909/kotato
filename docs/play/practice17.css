@@ -40,7 +40,7 @@
 .course-copy { position:relative;padding-left:48px;font-size:17px; }
 .target-course [data-course="start"] { grid-area:1 / 2; }
 .course-tabs,.course-mix,.course-duel,.course-host { grid-column:1/-1;min-width:0; }
-.course-tabs { display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:4px; }
+.course-tabs { display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr;gap:4px; }
 .target-course .course-tabs button,.target-course .course-duel button,.target-course .course-mix button {
   min-height:44px;padding:6px 8px;font-size:14px;width:auto;
   background:#292c21;color:#eee9d1;border:1px solid #777959;
@@ -48,6 +48,19 @@
 .target-course .course-tabs button[aria-pressed="true"] {
   background:#493c1f;color:#ffe09e;border-color:#e7b561;box-shadow:inset 0 -3px #e7b561;
 }
+.target-course .course-tabs [data-course="daily"] { color:#8de6db;border-color:#547d72; }
+.target-course .course-tabs [data-course="daily"][aria-pressed="true"] {
+  background:#1e423d;color:#c0fcf4;border-color:#7ce4d6;box-shadow:inset 0 -3px #7ce4d6;
+}
+.target-course .course-daily {
+  background:linear-gradient(110deg,#1a3430,#19201a 90%);border-color:#4c8173;
+}
+.daily-line,.daily-date { display:flex;align-items:center;gap:7px; }
+.daily-line { flex-wrap:wrap;justify-content:space-between; }
+.daily-date { color:#a6f6e8; }
+.daily-date svg { width:22px;height:22px; }
+.daily-line span { font-size:14px;color:#e2e7d8; }
+.daily-line strong { margin-left:4px;font-size:17px;font-variant-numeric:tabular-nums;color:#f7ce83; }
 .course-mix { display:flex;align-items:center;justify-content:space-between;gap:10px; }
 .course-mix button { flex:none; }
 .course-duel {
@@ -106,4 +119,7 @@
   .target-course [data-course="start"] { grid-area:auto; }
   .target-course .course-tabs button { padding-inline:2px; }
   .target-course .course-code-row button { flex:auto; }
+}
+@media (max-width:359px){
+  .course-tabs { grid-template-columns:1fr 1fr; }
 }

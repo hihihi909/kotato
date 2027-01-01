@@ -17,13 +17,13 @@ Use these fields for the iPhone and iPad build after testing the signed app. Thi
 
 ### Promotional text
 
-Share a challenge code, dodge faster swarms and replay your best boss fights. Play solo or with up to three friends.
+Take on a new shooting course every day. Practice against bosses you’ve beaten and compare recordings side by side.
 
 ### Description
 
 Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically. Tap any monster to focus your attacks, then tap empty ground to let your weapons choose again. Watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
 
-Send a friend a 30-second shooting challenge with the same gear and targets. Practice with your own weapons in Shuffle and race a ghost of your best round. Compare weapons by accuracy, customize your controls and see how quickly you finish each phase of a boss fight.
+Try the daily 30-second shooting course and share your score with friends. Bring your gear to a boss rematch in Practice or review two recorded fights together in Movie. Compare weapons by accuracy, customize your controls and see how quickly you finish each phase of a boss fight.
 
 Build a loadout across six weapon slots. Combine your favorites, try a new weapon in the shop or spend a level-up on tougher skin, faster hands or sharper teeth. Discover 38 characters and take your build into seven arenas.
 
