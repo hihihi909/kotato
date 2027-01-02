@@ -27,6 +27,10 @@ Apple’s [App privacy details](https://developer.apple.com/app-store/app-privac
 - **Contact and policy.** Add a monitored private support and privacy channel to [player support](https://hihihi909.github.io/kotato/support/) and identify the responsible publisher in the [privacy policy](https://hihihi909.github.io/kotato/privacy/). Verify both links from the signed app. Determine whether public bug reports or other support channels warrant a Customer Support disclosure. Do not request personal details in public issues.
 - **Final review.** Review the archive’s privacy report and all included SDKs. Compare it with the live policy and the [App Store Connect answers](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/). Check the intended audience, age rating and distribution territories before submission. Revisit disclosures when online or storage behavior changes.
 
+## Build 32
+
+Daily score history, no-hit practice records and replay bookmarks stay on the device. Bookmarks point to times in existing local clips and disappear when their clips expire. A room shares the host’s choice of challenge and who took the first hit.
+
 ## Build 31
 
 Daily scores stay on this device with the profile’s practice data. Players can share a daily pattern and score by code. The comparison view reads two local recordings. In an online practice room, each player confirms that they have unlocked the chosen boss when they ready up.

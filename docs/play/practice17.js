@@ -222,6 +222,9 @@ globalThis.kotatoPractice = (() => {
   const utcDay=()=>Math.floor(Date.now()/86400000);
   const dailySeed=day=>1+(day*7919+301001)%1048575;
   const validDay=day=>Number.isInteger(day)&&day>=0&&day<=100000000;
+  const firstOfWeek=day=>day-(day+3)%7; // Day zero was a Thursday. Start on Monday.
+  const calendarWeeks=4;
+  const dayLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
   const fixedGear=kind=>kind==='challenge'||kind==='daily';
   function courseSetup(){
     const s=run.courseSetup;
@@ -270,6 +273,14 @@ globalThis.kotatoPractice = (() => {
   function chooseCourse(action){
     if(mode!=='market'||!isPractice())return;
     const current=courseSetup();
+    if(current.mode==='daily'&&(action==='week-prev'||action==='week-next')){
+      const log=ghostLog();
+      log.weekOffset=minmax(log.weekOffset+(action==='week-prev'?1:-1),0,calendarWeeks-1);
+      renderMarket();
+      const focus=log.weekOffset===0?'week-prev':log.weekOffset===calendarWeeks-1?'week-next':action;
+      panel.querySelector('[data-course="'+focus+'"]')?.focus({preventScroll:true});
+      return;
+    }
     if(fixedGear(current.mode)&&(action==='copy'||action==='share')){
       void shareChallenge(action);
       return;
@@ -318,13 +329,14 @@ globalThis.kotatoPractice = (() => {
     const hits=daily?dailyBest(log,day,seat)?.hits:row?.hits;
     const hasScore=validGoal(hits),code=challengeCode(seed,hasScore?hits:goal,version);
     const draft=$('course-entry')?.value??'';
-    const date=daily?new Date(day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}):'';
+    const date=daily?dayLabel.format(day*86400000):'';
     return tabs+`<div class="course-duel${daily?' course-daily':''}">
       ${daily?`<div class="daily-line">
         <div class="daily-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg><b>${date}</b></div>
         <span>Daily best <strong>${hasScore?hits+' / 63':'—'}</strong></span>
       </div>
-      <small>${targetText(goal)} with Quarryhand and a Cinder Pistol. New course at 00:00 UTC.</small>`:
+      <small>${targetText(goal)} with Quarryhand and a Cinder Pistol. New course at 00:00 UTC.</small>
+      ${calendar(log,day,seat,goal)}`:
       `<div class="course-mix"><b>${targetText(goal)}</b>${fresh}</div>
       <small>Everyone gets Quarryhand and a Cinder Pistol for this pattern. Your gear returns after the round.</small>`}
       <label for="course-code">${daily?(hasScore?'Share '+(online||run.team.length===1?'your':'P'+(seat+1)+'’s')+' daily best':'Share daily course'):hasScore?'Share P'+(seat+1)+' · '+row.hits+' hits':'Share this challenge'}</label>
@@ -357,31 +369,76 @@ globalThis.kotatoPractice = (() => {
   // between solo, host and guest. Couch partners have their own local slots.
   const dailySlot=i=>online?0:i;
   function dailyBest(log,day,i){
-    if(log.daily?.day===day)return log.daily.seats[dailySlot(i)];
+    const best=log.daily?.day===day?log.daily:log.history.find(item=>item.day===day);
+    return best?.seats[dailySlot(i)];
+  }
+  function calendar(log,day,seat,goal){
+    const start=firstOfWeek(day)-log.weekOffset*7;
+    const label=d=>dayLabel.format(minmax(d,0,100000000)*86400000);
+    let wins=0;
+    const cells=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((name,i)=>{
+      const d=start+i,hits=dailyBest(log,d,seat)?.hits;
+      const played=validGoal(hits),won=played&&hits>goal;
+      if(won)wins++;
+      const desc=played?`${hits} ${hits===1?'hit':'hits'}${won?', goal beaten':hits===goal?', tied the goal':''}`:d>day?'Upcoming':'No score';
+      return `<li class="${won?'won':played?'played':d>day?'upcoming':'empty'}" ${d===day?'aria-current="date"':''}>
+        <span class="sr-only">${name} ${label(d)}, ${desc}</span>
+        <span class="daily-cell" aria-hidden="true">
+          <span>${name.slice(0,2)}</span>
+          <span>${new Date(d*86400000).getUTCDate()}</span>
+          <strong>${played?hits:'—'}</strong>
+          ${won?'<svg viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 5l3 3 7-6"/></svg>':''}
+        </span>
+      </li>`;
+    }).join('');
+    const title=!online&&run.team.length>1?'P'+(seat+1)+' · ':'';
+    return `<section class="daily-calendar" aria-label="${title}Daily scores on this device">
+      <div class="daily-week-nav">
+        <button data-course="week-prev" aria-describedby="daily-week-range" aria-label="Previous week" ${log.weekOffset===calendarWeeks-1?'disabled':''}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M13 4l-6 6 6 6"/></svg></button>
+        <div id="daily-week-range" aria-live="polite" aria-atomic="true"><strong>${label(start)} – ${label(start+6)}</strong>
+          <span>${title}Goals beaten · ${wins} / 7</span></div>
+        <button data-course="week-next" aria-describedby="daily-week-range" aria-label="Next week" ${log.weekOffset===0?'disabled':''}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 4l6 6-6 6"/></svg></button>
+      </div>
+      <ol class="daily-week" role="list" aria-label="Best hits by day">${cells}</ol>
+    </section>`;
+  }
+  // Keep the most recent day's ghost in the v31 location. Older days only
+  // need scores. Rejoining a room with a different UTC day can revisit one.
+  function dailyScores(entry,withGhost=false){
+    if(!validDay(entry?.day)||!Array.isArray(entry.seats))return;
+    const seats=entry.seats.slice(0,4).map(row=>{
+      if(!validScore(row)||row.attempts>63)return null;
+      return withGhost&&validTrack(row)?row:{hits:row.hits,attempts:row.attempts};
+    });
+    return {day:entry.day,seats};
+  }
+  function rotateDaily(log,day){
+    if(log.daily?.day===day)return;
+    const next=log.history.find(item=>item.day===day);
+    log.history=log.history.filter(item=>item.day!==day);
+    if(log.daily)log.history.unshift(dailyScores(log.daily));
+    log.history=log.history.slice(0,calendarWeeks*7-1);
+    log.daily=next??{day,seats:[]};
   }
   function ghostLog(){
     const owner=kotatoAccount.checkpointOwner;
     if(logbook?.owner===owner)return logbook;
     race=null;
-    const log=logbook={owner,on:true,tracks:[],results:[],temporary:owner==='guest'};
+    const log=logbook={owner,on:true,tracks:[],results:[],history:[],weekOffset:0,temporary:owner==='guest'};
     if(!log.temporary)try{
       const saved=JSON.parse(localStorage.getItem('kotato-ghost-v1-'+owner));
       log.on=saved?.on!==false;
       if(Array.isArray(saved?.tracks))log.tracks=saved.tracks.slice(0,maxTracks).filter(validTrack);
-      if(validDay(saved?.daily?.day)&&Array.isArray(saved.daily.seats)){
-        const seats=saved.daily.seats.slice(0,4).map(row=>{
-          if(!validScore(row)||row.attempts>63)return null;
-          return validTrack(row)?row:{hits:row.hits,attempts:row.attempts};
-        });
-        log.daily={day:saved.daily.day,seats};
-      }
+      log.daily=dailyScores(saved?.daily,true);
+      if(Array.isArray(saved?.history))log.history=saved.history.slice(0,calendarWeeks*7-1)
+        .map(item=>dailyScores(item)).filter(item=>item&&item.day!==log.daily?.day);
     }catch{}
     return log;
   }
   function saveGhosts(log){
     if(log.owner==='guest')return;
     try{
-      localStorage.setItem('kotato-ghost-v1-'+log.owner,JSON.stringify({on:log.on,tracks:log.tracks,daily:log.daily}));
+      localStorage.setItem('kotato-ghost-v1-'+log.owner,JSON.stringify({on:log.on,tracks:log.tracks,daily:log.daily,history:log.history}));
       log.temporary=false;
     }catch{log.temporary=true;}
   }
@@ -463,7 +520,7 @@ globalThis.kotatoPractice = (() => {
           if(!validTrack(track))delete track.frames;
         }
         if(!faster&&!track.frames)continue;
-        if(log.daily?.day!==day)log.daily={day,seats:[]};
+        rotateDaily(log,day);
         log.daily.seats[dailySlot(i)]=track;
         changed=true;
       }
@@ -542,6 +599,11 @@ globalThis.kotatoPractice = (() => {
     const log=ghostLog();
     finishGhosts(log);
     const {mode:kind,goal,day}=courseSetup(),daily=kind==='daily';
+    if(!daily||log.viewDay!==day||log.roundId!==run.serial){
+      log.weekOffset=0;
+      log.viewDay=day;
+      log.roundId=run.serial;
+    }
     const waiting=guestsShopping().length,guest=online?.role==='guest';
     const blocked=guest?'Host starts when ready':waiting?`Waiting for ${waiting}`:run.trades?.length?'Finish trades first':'';
     const results=(run.courseScores??[]).map((row,i)=>{

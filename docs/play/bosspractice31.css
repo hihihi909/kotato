@@ -28,6 +28,27 @@
 .boss-drill .drill-select small { font-size:12px;color:#c8bda4; }
 .drill-outcome { padding:10px;background:#191c16;color:#f6c384;border-radius:5px;font-size:14px; }
 .drill-outcome span { color:#ece7d5; }
+.boss-drill [data-drill="nohit"] {
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;
+  padding:10px 12px;background:#201f1b;border-color:#70604a;box-shadow:none;
+  color:#f0ddbe;text-align:left;font-size:15px;line-height:1.25;
+}
+.boss-drill [data-drill="nohit"]:disabled { opacity:1; }
+.boss-drill [data-drill="nohit"] svg { width:100%; }
+.boss-drill [data-drill="nohit"] small { display:block;font-size:13px; }
+.boss-drill [data-drill="nohit"]:enabled:hover { background:#393326;border-color:#ffcd94; }
+.drill-switch {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+  padding:4px 7px;min-width:54px;border-radius:24px;font-size:13px;
+  background:#534f45;color:#f9edda;
+}
+.drill-switch::before { content:"";width:13px;height:13px;border-radius:50%;background:currentColor; }
+.boss-drill [data-drill="nohit"][aria-checked="true"] { color:#a9f6e5;background:#172e26;border-color:#75cdb9; }
+.boss-drill [aria-checked="true"] .drill-switch { flex-direction:row-reverse;color:#163127;background:#91eed6; }
+.boss-drill .drill-best { font-variant-numeric:tabular-nums; }
+.drill-best b,.drill-clear b { color:#a9f6e5; }
+.drill-clear { background:#15322a;border-left:3px solid #91eed6; }
+.drill-hit { color:#ffb09b;background:#38201b;border-left:3px solid #ff947c; }
 .drill-launch { padding-top:8px;border-top:1px solid #635142; }
 .drill-launch small { flex:1 1 160px; }
 .boss-drill [data-drill="start"] { padding:8px 18px;min-height:44px;font-size:16px;background:#574028;color:#ffe1ad;border-color:#ecb065; }
@@ -36,4 +57,5 @@
   .drill-select { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .boss-drill .drill-select canvas,.drill-lock { height:54px; }
   .boss-drill [data-drill="start"] { flex:1 0 100%; }
+  .boss-drill [data-drill="nohit"] { gap:7px;grid-template-columns:20px minmax(0,1fr) auto;padding:8px; }
 }

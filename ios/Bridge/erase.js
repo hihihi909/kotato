@@ -22,7 +22,7 @@ async function erase(password){
       const k=localStorage.key(i);
       if(k?.startsWith(prefix)||k==='kotato-profile-v1-'+id||k==='kotato-cup-pending-v1-'+id||
          k.startsWith('kotato-local-run-v1-'+id+'-')||k.startsWith('kotato-hero-'+id+'-')||
-         k.startsWith('kotato-ghost-v1-'+id+'-'))localStorage.removeItem(k);
+         k.startsWith('kotato-ghost-v1-'+id+'-')||k.startsWith('kotato-nohit-v1-'+id+'-'))localStorage.removeItem(k);
     }
   }catch{}
 }

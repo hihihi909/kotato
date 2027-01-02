@@ -5,7 +5,7 @@
 globalThis.kotatoReplay=(()=>{
   const pref='kotato-record-v18', MB=1024*1024;
   const pending=new Map(), volatile=new Map(), staged=[];
-  const writingBests=new Set();
+  const writingBests=new Set(),writingMarks=new Set();
   let enabled=true, live=null, dismiss=null, generation=0;
   try{enabled=localStorage.getItem(pref)!=='off'}catch{}
   function toggle(){
@@ -14,7 +14,7 @@ globalThis.kotatoReplay=(()=>{
     if(!enabled)abandon();
   }
   const setting=()=>`<button data-pref="record" aria-pressed="${enabled}">Boss & final-wave replays <b>${enabled?'On':'Off'}</b></button>
-    <p>Movie keeps the last wave and up to four boss fights per finished run. It also keeps your four fastest recorded boss clears. Silent clips share 128 MB on this device. Turning recording off keeps saved clips.</p>`;
+    <p>Movie keeps the last wave and up to four boss fights per finished run. It also keeps your four fastest recorded boss clears. Silent clips share 128 MB on this device. Bookmarks stay with their clips. Turning recording off keeps saved clips.</p>`;
 
   // Keep clips out of the small profile and service worker cache. The randomly
   // assigned Movie ID survives sign-in, sync, offline registration and restores.
@@ -118,11 +118,54 @@ globalThis.kotatoReplay=(()=>{
       });
     }catch{ /* The device may only have temporary storage. */ }
   }
-  async function chapters(){
+  // Keep bookmarks in the small local index. Eviction, Movie rotation and
+  // account deletion then remove them with the recording. A bookmark never
+  // pins a video, copies its bytes or writes to the player's cloud save.
+  const maxMarks=8;
+  function readMarks(row,owner){
+    if(!owner||owner==='guest'||row.markOwner!==owner||!Array.isArray(row.marks))return [];
+    return row.marks.filter(m=>Number.isFinite(m?.at)&&m.at>=0&&Number.isSafeInteger(m.saved)).slice(0,maxMarks);
+  }
+  async function library(owner){
     let rows=[];
     try{rows=await transaction('readonly',(_,index)=>index.getAll?.())??[];}catch{}
-    for(const {id,movie,boss,best,at} of volatile.values())rows.push({id,movie,boss,best,at,temporary:true});
-    return rows.filter(row=>(row.movie||row.best)&&row.boss).sort((a,b)=>a.boss.wave-b.boss.wave);
+    for(const {id,movie,boss,best,at,marks,markOwner} of volatile.values())
+      rows.push({id,movie,boss,best,at,marks,markOwner,temporary:true});
+    return rows.filter(row=>row.movie||row.best).map(row=>({
+      ...row,book:{id:row.id,owner,temporary:row.temporary,marks:readMarks(row,owner)}
+    }));
+  }
+  async function editMark(book,mark,remove){
+    const {id,owner}=book;
+    let message='Clip no longer on this device.',result;
+    function edit(row,write){
+      if(!row||!owner||owner==='guest'||owner!==kotatoAccount.checkpointOwner||
+         row.best&&row.best.owner!==owner||row.markOwner&&row.markOwner!==owner)return;
+      const marks=readMarks(row,owner);
+      const idx=marks.findIndex(m=>Math.floor(m.at/10)===Math.floor(mark.at/10));
+      if(remove){
+        if(idx<0)return marks;
+        marks.splice(idx,1);message='Bookmark removed.';
+      }else{
+        if(idx>=0){message='Already bookmarked.';return marks;}
+        if(marks.length>=maxMarks){message='8 bookmarks per clip. Remove one to add another.';return marks;}
+        marks.push(mark);
+        message=book.temporary?'Saved for this visit.':'Saved on this device.';
+      }
+      write({...row,markOwner:marks.length?owner:undefined,marks});
+      return marks;
+    }
+    if(book.temporary)result=edit(volatile.get(id),row=>volatile.set(id,row));
+    else{
+      // Read and write in the same transaction so two open tabs never
+      // replace each other's marks or restore an already evicted clip.
+      await transaction('readwrite',(_,index)=>{
+        const req=index.get(id);
+        req.onsuccess=()=>{result=edit(req.result,row=>index.put(row,id))};
+      });
+    }
+    book.marks=result??[];
+    return message;
   }
   async function eraseBests(owner){
     if(!owner||owner==='guest')return;
@@ -365,12 +408,60 @@ globalThis.kotatoReplay=(()=>{
     else abandon();
   }
   const bossName=b=>b.types.map(type=>waveIntroductions.find(e=>e.type===type)?.name??'Boss').join(' + ');
+  const markerIcon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18l-6-4-6 4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  // Times are absolute within one recording. A final wave, a boss highlight
+  // and a phase-aligned comparison can all seek to the very same frame.
+  function bookmarks(box,tracks,position,seekTo){
+    const get=s=>box.querySelector(s),tools=get('[data-marks]');
+    if(!tools||tracks.some(t=>!t.book))return;
+    const version=generation,paired=tracks.length===2;
+    const valid=()=>generation===version&&mode==='movie'&&tracks[0].book.owner===kotatoAccount.checkpointOwner;
+    tools.innerHTML=`<div class="mark-actions">${tracks.map((_,i)=>
+      `<button data-bookmark="${i}">${markerIcon}Bookmark${paired?i?' B':' A':''}</button>`).join('')}
+      <small data-mark-note role="status"></small></div><div data-mark-list></div>`;
+    const note=get('[data-mark-note]'),list=get('[data-mark-list]');
+    async function change(i,mark,remove=false){
+      if(!valid())return;
+      const done=editMark(tracks[i].book,mark,remove);
+      writingMarks.add(done);
+      try{
+        const message=await done;
+        if(!valid())return;
+        render();note.textContent=message;
+        if(remove)get('[data-bookmark="'+i+'"]').focus?.({preventScroll:true});
+      }catch{if(valid())note.textContent='Couldn’t save the change on this device.'}
+      finally{writingMarks.delete(done)}
+    }
+    function render(){
+      const entries=tracks.flatMap(({book,start,duration},i)=>book.marks.map(mark=>({
+        mark,i,ms:mark.at-start,limit:duration
+      }))).filter(m=>m.ms>=0&&m.ms<=m.limit+.001).sort((a,b)=>a.ms-b.ms);
+      const duration=Math.max(...tracks.map(t=>t.duration));
+      get('[data-mark-ticks]').innerHTML=entries.map(({i,ms})=>
+        `<i data-lane="${i}" style="left:${100*ms/duration}%"></i>`).join('');
+      list.innerHTML=entries.map(({i,ms},j)=>{
+        const label=(paired?i?'B · ':'A · ':'')+preciseTime(ms);
+        return `<span data-lane="${i}"><button data-mark-jump="${j}" aria-label="Jump to ${label}">${label}</button>
+          <button data-mark-remove="${j}" aria-label="Remove bookmark ${label}" title="Remove bookmark">×</button></span>`;
+      }).join('');
+      entries.forEach(({i,ms,mark},j)=>{
+        get('[data-mark-jump="'+j+'"]').onclick=()=>{if(valid()){seekTo(ms);note.textContent='Paused at '+preciseTime(ms);}};
+        get('[data-mark-remove="'+j+'"]').onclick=()=>change(i,mark,true);
+      });
+    }
+    tracks.forEach(({start,duration},i)=>{
+      get('[data-bookmark="'+i+'"]').onclick=()=>change(i,{
+        at:start+Math.min(duration,position()),saved:Date.now(),boss:paired||!!tracks[i].boss
+      });
+    });
+    render();
+  }
   function transport(duration){
     const stepIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4v16l12-8zM17 4h3v16h-3z"/></svg>';
     return `<div class="clip-controls" role="group" aria-label="Replay controls">
         <div class="clip-timeline">
           <output aria-live="off">0:00.00</output>
-          <input type="range" min="0" max="${Math.ceil(duration)}" value="0" step="1" aria-label="Replay position">
+          <div class="clip-track"><input type="range" min="0" max="${Math.ceil(duration)}" value="0" step="1" aria-label="Replay position"><span data-mark-ticks aria-hidden="true"></span></div>
           <span data-frame></span>
         </div>
         <div class="clip-transport">
@@ -380,6 +471,7 @@ globalThis.kotatoReplay=(()=>{
           <button data-rate title="Playback speed" aria-label="Playback speed, 1×">1×</button>
           <button data-hide aria-label="Close replay" title="Close replay"><span>Close</span><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><path d="M3 3l14 14M3 17L17 3" stroke="currentColor" stroke-width="3"/></svg></button>
         </div>
+        <div data-marks></div>
       </div>`;
   }
   // A comparison never loads the whole library. Only the two clips selected
@@ -399,7 +491,7 @@ globalThis.kotatoReplay=(()=>{
       const who=run?classes[run.avatar]?.name:null;
       const date=new Date(row.at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
       const caption=['Wave '+b.wave,date,who,run?difficulties[run.difficulty]?.name:label?.category].filter(Boolean).join(' · ');
-      rows.push({id:row.id,boss:b,movie:row.movie,record:label?row.best:null,
+      rows.push({id:row.id,boss:b,movie:row.movie,record:label?row.best:null,book:row.book,
         title:bossName(b),tag,caption,highlight:label?.time,selected:row.movie===movie?.id});
     }
     return rows.sort((a,b)=>Number(b.selected)-Number(a.selected));
@@ -447,7 +539,7 @@ globalThis.kotatoReplay=(()=>{
         <div class="versus-score"><span data-elapsed="${i}"></span><span data-state="${i}"></span></div>
         ${row.highlight?`<small>Best ${row.highlight}${row.record.partial?' · Partial':''}</small>`:''}
       </div>`;
-      return {start,duration,times,strip,markup,clip,b,frame:-1};
+      return {start,duration,times,strip,markup,clip,b,book:row.book,frame:-1};
     });
     const duration=Math.max(...tracks.map(t=>t.duration));
     // Use captured times to step either lane when it changes. Older native
@@ -582,11 +674,12 @@ globalThis.kotatoReplay=(()=>{
       if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();advance(event.key==='ArrowLeft'?-1:1);
     };
+    bookmarks(box,tracks,()=>pos,jump);
     button.focus?.({preventScroll:true});
     box.scrollIntoView?.({block:'nearest'});
     render(true);start();
   }
-  function player(box,clip,boss,back,record){
+  function player(box,clip,boss,back,record,book,favorite){
     const strip=!!clip.frames, offset=boss?.from??0, first=boss?.start??0;
     const duration=Math.max(100,boss?boss.to-offset:clip.ms);
     const recorded=strip?clip.frames.map(f=>f[0]):clip.times;
@@ -596,7 +689,9 @@ globalThis.kotatoReplay=(()=>{
     const count=times?.length||Math.ceil(duration*24/1000);
     const at=i=>times?.[i]??i*1000/24;
     const title=boss?`${bossName(boss)} · Wave ${boss.wave}`:'Final wave';
-    box.innerHTML=`${record?`<div class="best-caption"><strong>Personal best · ${record.time}</strong>
+    box.innerHTML=`${favorite&&favorite.run>=0?`<div class="best-caption"><strong>Bookmark · Run ${favorite.run+1}</strong>
+      <span>Wave ${favorite.wave} · ${preciseTime(favorite.mark.at-offset)}</span></div>`:''}
+      ${record?`<div class="best-caption"><strong>Personal best · ${record.time}</strong>
       <span>${record.category} · ${record.partial?'Partial clip':'Recorded highlight'}</span></div>`:''}
       ${boss?`<div class="boss-clip-head"><b>${title}</b>
       ${boss.phase!==null?`<button data-phase>Jump to phase 2</button>`:''}</div>`:''}
@@ -696,7 +791,9 @@ globalThis.kotatoReplay=(()=>{
     seek.oninput=()=>jump(Number(seek.value));
     if(boss?.phase!=null)box.querySelector('[data-phase]').onclick=()=>jump(boss.phase);
     box.querySelector('[data-hide]').onclick=()=>{close();back()};
+    bookmarks(box,[{book,start:offset,duration,boss}],()=>pos,ms=>{pausePlayback();jump(ms)});
     button.focus?.({preventScroll:true});
+    if(favorite){jump(favorite.mark.at-offset);return;}
     if(offset)jump(0);
     start();
   }
@@ -711,7 +808,25 @@ globalThis.kotatoReplay=(()=>{
   const bestHint=()=>!Object.keys(save.bossTimes??{}).length?'':enabled?
     'Match or beat a boss time here to record a personal best. Clips stay on this device.':
     'To save boss replays, turn recording on in Settings → Display & power.';
-  function offer(box,clip,chapters,records,pairs){
+  function favorites(entries,records){
+    const result=[];
+    for(const row of entries){
+      if(!row.book.marks.length||row.book.owner!==kotatoAccount.checkpointOwner)continue;
+      if(row.best&&row.best.owner!==row.book.owner)continue;
+      const run=save.movies?.findIndex(movie=>movie.id===row.movie)??-1;
+      const record=records.find(r=>r.id===row.id);
+      if(run<0&&!record)continue;
+      for(const mark of row.book.marks){
+        const boss=mark.boss||row.movie!==row.id?row.boss:null;
+        if(boss&&(mark.at<boss.from||mark.at>boss.to+.001))continue;
+        if(!boss&&run<0)continue;
+        const wave=Number(boss?.wave??save.movies[run]?.wave)||1;
+        result.push({row,mark,boss,record,run,wave});
+      }
+    }
+    return result.sort((a,b)=>b.mark.saved-a.mark.saved);
+  }
+  function offer(box,clip,chapters,records,pairs,entries,movie){
     const glyph='<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M2 5 11 9 16 3 21 9 30 5 26 20 21 27H11L6 20Z" fill="#251d1a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path fill="currentColor" d="m9 13 6 3-1 3-4-1zm14 0-6 3 1 3 4-1zM13 22h6v3h-6z"/></svg>';
     const rows=chapters.map(({boss:b},i)=>`<button data-boss-clip="${i}" aria-label="Play ${bossName(b)} on wave ${b.wave}">
       ${glyph}<span><strong>${bossName(b)}</strong><small>Wave ${b.wave} · ${time(Math.max(1000,b.to-b.from))}${b.phase!==null?' · 2 phases':''}</small></span>
@@ -727,28 +842,45 @@ globalThis.kotatoReplay=(()=>{
       (clip?`<div class="clip-banner"><div><small>Final wave · ${time(clip.ms)}</small>
       <b>${clip.temporary?'Saved for this visit':'On this device'}</b></div><button class="primary" data-watch>Watch replay</button></div>`:'')+
       (rows?`<div class="boss-clips"><h4>Boss battles</h4>${rows}</div>`:'');
-    const available=pairs.filter(compareAvailable);
-    const back=()=>offer(box,clip,chapters,records.filter(row=>currentLabel(row.best)),available);
+    const available=pairs.filter(compareAvailable),saved=favorites(entries,records);
+    const back=()=>writingMarks.size?mount(movie):offer(box,clip,chapters,records.filter(row=>currentLabel(row.best)),available,entries,movie);
+    if(saved.length){
+      const items=saved.map(({row,run,mark,boss,wave},i)=>{
+        const name=boss?bossName(boss):'Final wave';
+        const tag=run<0?'Personal best':'Run '+(run+1);
+        return `<button data-favorite="${i}"><span>${name}</span>
+          <small>${tag} · Wave ${wave}${row.temporary?' · This visit':''}</small>
+          <b>${preciseTime(mark.at-(boss?.from??0))}</b></button>`;
+      }).join('');
+      box.innerHTML=`<details class="clip-favorites"><summary>${markerIcon}Bookmarks <b>${saved.length}</b></summary>
+        <small>All runs on this device. Bookmarks expire with their clips.</small>
+        <div>${items}</div></details>`+box.innerHTML;
+    }
     if(available.length>=2){
       box.innerHTML='<button data-compare><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="8" height="14" rx="2"/><rect x="14" y="5" width="8" height="14" rx="2"/></svg>Compare boss fights <span>'+available.length+' clips</span></button>'+box.innerHTML;
       box.querySelector('[data-compare]').onclick=()=>loadPair(box,available,defaultPair(available),back);
     }else if(available.length===1){
       box.innerHTML+='<p class="best-hint">Record one more boss fight to compare two clips side by side.</p>';
     }
-    if(clip)box.querySelector('[data-watch]').onclick=()=>{close();player(box,clip,null,back)};
-    const link=(row,i,record=false)=>{
-      const control=box.querySelector(`[data-${record?'best':'boss'}-clip="${i}"]`);
+    if(clip)box.querySelector('[data-watch]').onclick=()=>{
+      close();player(box,clip,null,back,null,entries.find(r=>r.id===movie.id)?.book);
+    };
+    const link=(row,i,record=false,favorite=null)=>{
+      const kind=favorite?'favorite':record?'best-clip':'boss-clip';
+      const control=box.querySelector(`[data-${kind}="${i}"]`);
       control.onclick=async()=>{
         close();
         const n=generation;
         const data=await read(row.id);
-        if(n!==generation||mode!=='movie')return;
+        if(n!==generation||mode!=='movie'||row.book.owner!==kotatoAccount.checkpointOwner)return;
         if(record&&!currentLabel(row.best)){back();return;}
-        if(!data?.boss){control.disabled=true;control.textContent='Clip no longer on this device';return;}
-        player(box,data,data.boss,back,record?{...row.label,partial:row.best.partial}:null);
+        const full=favorite&&!favorite.boss;
+        if(!data?.data||!full&&!data.boss){control.disabled=true;control.textContent='Clip no longer on this device';return;}
+        player(box,data,full?null:data.boss,back,record?{...row.label,partial:row.best.partial}:null,row.book,favorite);
         box.scrollIntoView?.({block:'nearest'});
       };
     };
+    saved.forEach((item,i)=>link(item.run<0?item.record:item.row,i,item.run<0,item));
     chapters.forEach((row,i)=>link(row,i));
     records.forEach((row,i)=>link(row,i,true));
   }
@@ -757,9 +889,11 @@ globalThis.kotatoReplay=(()=>{
     const n=generation,box=panel.querySelector?.('.movie-clip');
     if(!box?.querySelector)return;
     box.textContent=pending.has(movie?.id)||writingBests.size?'Finishing replay…':'Checking for a replay…';
-    await Promise.all([pending.get(movie?.id),...writingBests]);
-    const [clip,all]=await Promise.all([movie?read(movie.id):null,chapters()]);
-    if(n!==generation||mode!=='movie')return;
+    const owner=kotatoAccount.checkpointOwner;
+    await Promise.allSettled([pending.get(movie?.id),...writingBests,...writingMarks]);
+    const [clip,entries]=await Promise.all([movie?read(movie.id):null,library(owner)]);
+    if(n!==generation||mode!=='movie'||owner!==kotatoAccount.checkpointOwner)return;
+    const all=entries.filter(row=>row.boss).sort((a,b)=>a.boss.wave-b.boss.wave);
     const battles=movie?all.filter(row=>row.movie===movie.id):[];
     for(const button of panel.querySelectorAll?.('[data-reel]')??[]){
       const id=save.movies?.[Number(button.dataset.reel)]?.id;
@@ -772,7 +906,8 @@ globalThis.kotatoReplay=(()=>{
     }
     const records=fastest(all);
     const pairs=pairsFor(all,movie,records);
-    if(clip||battles.length||records.length||pairs.length>=2)offer(box,clip,battles,records,pairs);
+    if(clip||battles.length||records.length||pairs.length>=2||favorites(entries,records).length)
+      offer(box,clip,battles,records,pairs,entries,movie);
     else box.textContent=bestHint()||(movie?'No clip on this device. Replays stay in the app or browser where you played.':'');
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

@@ -7,7 +7,7 @@ on:
       tag:
         description: Existing release tag on main
         required: true
-        default: v1.0.31
+        default: v1.0.32
       intel_cross_build:
         description: Build the Apple silicon DMG on an Intel Mac if native runners are unavailable
         type: boolean
@@ -137,9 +137,9 @@ jobs:
           if gh release view "$KOTATO_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Skipping an existing release to preserve its signed update and checksums."
           else
-            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Open Practice arena → Moving targets → Daily. Try the same 30-second course as your friends and share your best score. The course changes at midnight UTC.
+            gh release create "$KOTATO_TAG" "${files[@]}" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kotato v${KOTATO_TAG##*.} for desktop ($KOTATO_TAG)" --notes 'Try No-hit in Boss practice. If anyone takes damage, the whole team returns to the bench. Check four weeks of scores under Daily and bookmark your favorite moments in Movie.
 
-          Revisit bosses you have defeated from Boss practice at the bench. Compare two recorded boss fights side by side in Movie on the device where you played.
+          From wave 4 on Normal and above, packs move faster and appear more often. Watch for quicker volleys in the second phase of each boss fight. Scout keeps its usual pace.
 
           On desktop v22 or newer, open Kotato online to download the signed update in the background, then restart the app. Keep your save data. Check manually in Settings → Desktop updates. Have everyone update before playing together. Solo play works offline. Cloud saves and online rooms need a connection to the Kotato server.
 

@@ -17,13 +17,13 @@ Use these fields for the iPhone and iPad build after testing the signed app. Thi
 
 ### Promotional text
 
-Take on a new shooting course every day. Practice against bosses you’ve beaten and compare recordings side by side.
+Can you beat a boss without taking a hit? Track your Daily scores by week and bookmark your best dodges in Movie.
 
 ### Description
 
 Pick a potato, grab a weapon and keep moving. Each of the quarry’s 20 waves brings a new threat. Your weapons fire automatically. Tap any monster to focus your attacks, then tap empty ground to let your weapons choose again. Watch the ground for spawn marks, dodge the swarm and scoop up experience before the next rush.
 
-Try the daily 30-second shooting course and share your score with friends. Bring your gear to a boss rematch in Practice or review two recorded fights together in Movie. Compare weapons by accuracy, customize your controls and see how quickly you finish each phase of a boss fight.
+Try the daily 30-second shooting course and track your best scores on the calendar. Challenge a friend to beat your score. Together, take on a boss in Practice and see if you can both survive without taking damage. In Movie, bookmark a moment or watch two recorded fights side by side. Compare weapons by accuracy, customize your controls and see how quickly you finish each phase of a boss fight.
 
 Build a loadout across six weapon slots. Combine your favorites, try a new weapon in the shop or spend a level-up on tougher skin, faster hands or sharper teeth. Discover 38 characters and take your build into seven arenas.
 

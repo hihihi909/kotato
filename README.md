@@ -1,6 +1,6 @@
 # Kotato
 
-**[Play Kotato v31 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=31)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
+**[Play Kotato v32 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=32)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
 [Firebase web game](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
 
@@ -8,10 +8,19 @@ Survive 20 waves solo or team up with friends. To invite a friend, choose **Mult
 
 **Switching sites or apps?** Local saves don’t transfer automatically. Keep your old app and browser data until you see your progress in the new game. Wait for **Cloud saved** on the original device and sign in on the new site or app, or [move an offline copy](https://hihihi909.github.io/kotato/support/#copy). Cloud saves and online rooms still use the same [online service](https://hihihi909.github.io/kotato/support/#connection).
 
+## v32 · The no-hit challenge
+
+- **Dodge every hit.** In **Practice arena → Boss practice**, pick a defeated boss, turn on **No-hit challenge** and choose **Start no-hit**. The first point of damage sends the whole team back to the bench. Beat the boss to set a local best for your difficulty and team size. [Boss practice](https://hihihi909.github.io/kotato/support/#boss-practice)
+- **Track your aim.** In **Moving targets → Daily**, browse this week and the previous three weeks. Each day shows your best score on this device. Earn a gold check by landing at least 53 hits. [Daily help](https://hihihi909.github.io/kotato/support/#moving-targets)
+- **Bookmark a close call.** Save up to eight moments per clip, including either side of a comparison. Open **Movie → Bookmarks** to jump back while that recording is on your device. [Replay help](https://hihihi909.github.io/kotato/support/#movie)
+- **Stay ahead of the pack.** From wave 4 on Normal and above, packs move faster, shooters fire more often and bosses shorten the gap between phase two volleys. At wave 10, packs arrive about 3.5% more often than in v31. Scout keeps its usual pace.
+
+![The Daily score calendar showing a gold check for 58 hits out of 63](docs/graphics/calendar-v32.png)
+
 ## v31 · Daily targets and boss rematches
 
 - **Play today’s course.** Open **Practice arena → Moving targets → Daily**. Beat 52 hits in 30 seconds with Quarryhand and a Cinder Pistol. Everyone gets the same course until midnight UTC. Your daily best stays on this device. Send the code to a friend to replay the pattern in Challenge. [How to play](https://hihihi909.github.io/kotato/support/#moving-targets)
-- **Practice against a boss.** Visit **Boss practice** at the bench. Pick a boss you’ve beaten, equip your gear and choose **Fight boss**. In an online room, everyone fighting needs that boss unlocked. Win or lose, you return to your bench with your original gear. Practice gives no rewards or records.
+- **Practice against a boss.** Visit **Boss practice** at the bench. Pick a boss you’ve beaten, equip your gear and choose **Fight boss**. In an online room, everyone fighting needs that boss unlocked. Win or lose, you return to your bench with your original gear. Practice keeps your campaign records and rewards unchanged.
 - **Compare two fights.** Open **Movie → Compare boss fights** with two recorded boss clips on this device. Pick a fight on each side, scrub them together or step frame by frame. Choose **Align phase 2** if both clips include it. [Replay help](https://hihihi909.github.io/kotato/support/#movie)
 
 ![Two clips of Cinder Hive and Sump Warden at the one-second mark with shared controls](docs/graphics/compare-v31.png)
@@ -89,7 +98,7 @@ Kotato now requires a profile to play. Choose **Sign in** for an existing accoun
 
 **Offline?** You can sign up and save on this device, or sign in to a profile already stored here. Kotato retries pending sign-ups and saves when the account service reconnects. You can still [open an offline copy](https://hihihi909.github.io/kotato/support/#copy) on another device.
 
-## Download Kotato v31 for desktop
+## Download Kotato v32 for desktop
 
 **Already on desktop v22 or newer?** Open Kotato online to download available game updates. Each update takes effect the next time you open the app. On v21 or earlier, install the latest desktop version once on the same computer. Keep your game data. You don’t need to uninstall the old app.
 
@@ -136,7 +145,7 @@ Open **Settings → Combat effects** and choose **Full** to see the new animatio
 Kotato retries interrupted sign-ins and keeps your remembered login if your device temporarily can’t read it. You can also move progress to a new device using a password-protected file.
 
 1. On the original device, sign in and wait for **Cloud saved**. With no changes pending, choose **Profile → Save offline copy**.
-2. Transfer the file privately to your new device. Open [Kotato v31](https://hihihi909.github.io/kotato/play/index.html?update=31), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
+2. Transfer the file privately to your new device. Open [Kotato v32](https://hihihi909.github.io/kotato/play/index.html?update=32), then choose **Sign in → Open offline copy**. Use the same Kotato email and password.
 
 The copy includes levels, stats, unlocks, styles and basic settings. Videos, run history, Practice slots, active runs and friends stay out of the file. Opening a copy won’t replace an existing profile. The file contains no password or access token. Kotato keeps it local unless you share it. Keep it private.
 
@@ -185,7 +194,7 @@ The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store ed
 
 ## Offline play on iPhone and iPad
 
-[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=31), then tap **Share → Add to Home Screen → Add**.
+[Open Kotato in Safari](https://hihihi909.github.io/kotato/play/index.html?update=32), then tap **Share → Add to Home Screen → Add**.
 
 Open Kotato online and wait for **Offline ready** on the welcome screen. If you play from your Home Screen, do this inside the installed app. Use the same app or browser each time so it can find your local progress.
 
@@ -201,6 +210,6 @@ Keep the game version, `package.json` and the lockfile in sync. Run `npm run tes
 
 The desktop launcher checks the signature using `desktop-update.pub`. Keep the matching private key in the repository secret `KOTATO_UPDATE_KEY` and restrict workflow changes to trusted maintainers. Changing that key requires a launcher migration. When game files need new native capabilities, increase the launcher requirement in `desktop-update-format.cjs` so older apps can offer the download page.
 
-## Ideas for v32
+## Ideas for v33
 
-A weekly calendar of your Daily scores, a no-hit boss challenge and bookmarks for favorite replay moments.
+Replay a past day’s target course from the calendar, name your bookmarks and race a ghost of your fastest no-hit boss fight.

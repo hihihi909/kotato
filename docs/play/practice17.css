@@ -61,6 +61,41 @@
 .daily-date svg { width:22px;height:22px; }
 .daily-line span { font-size:14px;color:#e2e7d8; }
 .daily-line strong { margin-left:4px;font-size:17px;font-variant-numeric:tabular-nums;color:#f7ce83; }
+.daily-calendar { min-width:0;font-variant-numeric:tabular-nums;container-type:inline-size; }
+.daily-week-nav { display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:center; }
+.target-course .daily-week-nav button {
+  display:grid;place-items:center;padding:0;color:#9ff2e7;background:#1e3631;border-color:#52877e;
+}
+.daily-week-nav button svg { width:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round; }
+.daily-week-nav div { display:grid;text-align:center;line-height:1.3;gap:2px; }
+.daily-week-nav strong { color:#f6f2df;font-size:15px; }
+.daily-week-nav span { color:#ffda90;font-size:13px; }
+.daily-week {
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;
+  padding:0;margin:7px 0 3px;list-style:none;text-align:center;
+}
+.daily-week li { background:#101f1b;color:#c1d7ce;border:1px solid #38534a;border-radius:5px; }
+.daily-week .upcoming { background:transparent;border-style:dashed;color:#abc7bf; }
+.daily-week .played { background:#20423b;color:#b9efdf; }
+.daily-week .won { background:linear-gradient(#493b22,#332b1d);color:#ffdb90;border-color:#a88547; }
+.daily-week [aria-current] { border-color:#91f7ec;box-shadow:inset 0 0 0 1px #91f7ec; }
+.daily-cell { display:grid;gap:2px;justify-items:center;padding:5px 0;line-height:1.1;font-size:13px; }
+.daily-cell span:first-child { font-weight:700; }
+.daily-cell strong { font-size:18px;padding-top:2px; }
+.daily-cell svg { width:14px;height:10px; }
+@container (min-width:420px) {
+  .daily-cell { grid-template-columns:1fr 1fr;gap:2px 4px; }
+  .daily-cell span:first-child { justify-self:end; }
+  .daily-cell span:nth-child(2) { justify-self:start; }
+  .daily-cell strong,.daily-cell svg { grid-column:1/-1; }
+}
+@container (max-width:300px) {
+  .daily-week { gap:2px; }
+  .daily-cell { font-size:12px; }
+  .daily-cell strong { font-size:15px; }
+  .daily-week-nav strong { font-size:13px; }
+  .daily-week-nav span { font-size:12px; }
+}
 .course-mix { display:flex;align-items:center;justify-content:space-between;gap:10px; }
 .course-mix button { flex:none; }
 .course-duel {

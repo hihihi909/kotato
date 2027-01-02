@@ -398,7 +398,7 @@ const kotatoAccount = (() => {
       }
       session.local = snapshot(session.base);
       if(result.token && cached?.salt && salt!==cached.salt) {
-        for(const key of ['kotato-local-run-v1-','kotato-hero-','kotato-ghost-v1-'])try {
+        for(const key of ['kotato-local-run-v1-','kotato-hero-','kotato-ghost-v1-','kotato-nohit-v1-'])try {
           const prefix=key+id+'-';
           const previous=localStorage.getItem(prefix+cached.salt);
           if(previous && !localStorage.getItem(prefix+salt)){

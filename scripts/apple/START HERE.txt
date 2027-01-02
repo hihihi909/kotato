@@ -1,9 +1,9 @@
 Kotato for iPhone and iPad
 ---------------------------
 
-This project builds Kotato 1.0.0 (31). Test on iPhone and iPad before distributing it.
+This project builds Kotato 1.0.0 (32). Test on iPhone and iPad before distributing it.
 
-- Play Daily on two devices and compare the course. Test an unlocked boss in Practice. Record two boss fights and compare them in Movie.
+- Finish a Daily round, reopen the game and check your calendar. Try No-hit with an unlocked boss. Bookmark a moment in Movie and check that it reopens.
 - Remap the controller and reopen the app. Check both boss phase times in Achievements after defeating a boss.
 - Move with the joystick while tapping a monster to focus fire. Tap empty ground to clear the target. Try separate targets in an online room and check the tougher waves, especially waves 8–10.
 - Change sight size and color in Settings → Controls. Check that fast targets can dodge shots. On a paired controller, cycle targets with the shoulder buttons and press the right stick to clear.
