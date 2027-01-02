@@ -1,3 +1,4 @@
+// Settings connectivity refresh 2027-01-02
 'use strict';
 
 const version = 32;
