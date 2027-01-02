@@ -2,7 +2,7 @@
 
 **[Play Kotato v32 on GitHub Pages](https://hihihi909.github.io/kotato/play/index.html?update=32)** · [Install or download](https://hihihi909.github.io/kotato/) · [Check your connection](https://hihihi909.github.io/kotato/play/check.html) · [Browse the web game files](docs/play/)
 
-[Firebase web game](https://kotato-game.web.app/) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
+[Play Kotato v32 on Firebase](https://kotato-game.web.app/?update=32) · [Desktop downloads on Firebase](https://kotato-game.web.app/download/)
 
 Survive 20 waves solo or team up with friends. To invite a friend, choose **Multiplayer** and share your room link.
 
@@ -188,7 +188,7 @@ To load a saved build, select **Practice** as the mode. Old Movies use tier I fo
 
 ## iPhone and iPad app
 
-Developers can download the [v31 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v31-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/53121195255) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/53121195226). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
+Developers can download the [v32 iPhone and iPad signing kit for Xcode](https://github.com/hihihi909/kotato/releases/download/ios-v32-preview/Kotato-Apple-Setup.zip) on a Mac. The ZIP includes the game files and signing instructions. The [unsigned device archive check](https://github.com/hihihi909/kotato/actions/runs/53221571400) passed. [View iPhone and iPad simulator checks](https://github.com/hihihi909/kotato/actions/runs/53221571424). Players can use the web app now. A TestFlight or App Store release still requires signing and submission.
 
 The [Xcode project](ios/) packages the game for iOS and iPadOS. The App Store edition is in development. Players can use the Safari web app below. [Player support](https://hihihi909.github.io/kotato/support/) · [Privacy](https://hihihi909.github.io/kotato/privacy/)
 
