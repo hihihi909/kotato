@@ -120,3 +120,79 @@
   }
   void install();
 })();
+
+// Scrap Games: Settings connectivity readout. Measures the host, not game-room latency.
+(() => {
+  'use strict';
+  const panel = document.getElementById('panel');
+  if (!panel) return;
+  let status = 'Checking…', lastProbe = -Infinity, pending = null;
+  const paint = () => {
+    const el = panel.querySelector('[data-scrap-ping]');
+    if (el && el.textContent !== status) el.textContent = status;
+  };
+  const set = value => { status = value; paint(); };
+  const settingsOpen = () => document.visibilityState !== 'hidden' &&
+    panel.querySelector('[data-scrap-ping]')?.getClientRects().length > 0;
+  function mount() {
+    const heading = panel.querySelector('h2');
+    if (!heading || heading.textContent.trim() !== 'Settings' || panel.querySelector('[data-scrap-ping]')) return;
+    // The game recreates this panel when a preference is changed. Reinsert only the readout.
+    const row = document.createElement('div');
+    row.setAttribute('data-scrap-connectivity','');
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label','Connectivity');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;padding:12px;margin-block:8px;border:1px solid currentColor;border-radius:10px;box-sizing:border-box';
+    const label = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = 'Connectivity';
+    title.style.display = 'block';
+    const note = document.createElement('small');
+    note.textContent = 'Game host response time · not multiplayer ping';
+    note.style.cssText = 'display:block;font-weight:400;font-size:.78rem;line-height:1.42;opacity:.82;margin-top:3px';
+    label.append(title,note);
+    const value = document.createElement('b');
+    value.setAttribute('data-scrap-ping','');
+    value.setAttribute('aria-live','polite');
+    value.style.cssText = 'white-space:nowrap;text-align:right;font:700 .94rem system-ui,sans-serif';
+    value.textContent = status;
+    row.append(label,value);
+    heading.after(row);
+  }
+  async function probe() {
+    if (pending || !settingsOpen()) return;
+    if (navigator.onLine === false) { set('Offline'); return; }
+    if (!/^https?:$/.test(location.protocol)) { set('Unavailable'); return; }
+    lastProbe = performance.now();
+    const controller = new AbortController();
+    pending = controller;
+    const timer = setTimeout(() => controller.abort(),5000);
+    const start = performance.now();
+    try {
+      const url = new URL('./',location.href);
+      url.searchParams.set('scrap_probe',Math.random().toString(36).slice(2));
+      const response = await fetch(url.href,{method:'HEAD',cache:'no-store',credentials:'same-origin',redirect:'error',signal:controller.signal});
+      if (!response.ok || response.redirected) throw new Error('No valid host response');
+      set(navigator.onLine === false ? 'Offline' : Math.max(1,Math.round(performance.now()-start))+' ms');
+    } catch {
+      set(navigator.onLine === false ? 'Offline' : 'Unavailable');
+    } finally {
+      clearTimeout(timer);
+      pending = null;
+    }
+  }
+  function tick() {
+    mount();
+    if (navigator.onLine === false) { set('Offline'); return; }
+    if (!settingsOpen()) return;
+    if (status === 'Offline') { status = 'Checking…'; lastProbe = -Infinity; }
+    paint();
+    if (performance.now()-lastProbe >= 10000) void probe();
+  }
+  new MutationObserver(tick).observe(panel,{childList:true});
+  addEventListener('offline',() => { pending?.abort(); set('Offline'); });
+  addEventListener('online',() => { lastProbe = -Infinity; set('Checking…'); tick(); });
+  document.addEventListener('visibilitychange',tick);
+  setInterval(tick,500);
+  tick();
+})();
